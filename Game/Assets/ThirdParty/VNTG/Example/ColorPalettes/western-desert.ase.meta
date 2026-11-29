@@ -1,0 +1,11 @@
+fileFormatVersion: 2
+guid: 2b413ef622f6cd14694c58569756c4c6
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: fadb2f0f22040bc4db7fefb6950c6189, type: 3}
+  distanceMetric: 4
