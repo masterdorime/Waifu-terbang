@@ -8,7 +8,9 @@
 
 ## 1. Summary
 
-Sora Circuit GP is a 2–4 player online arcade air racer for PC. Players pilot planes through winding canyon courses at high speed. The core mechanic is **slip-angle drift**: holding a drift rotates the plane's nose ahead of its velocity vector, and the resulting slip angle charges a tiered boost that pays out on release. Characters ("pilots") differentiate racers through three stats and one signature ultimate, presented as illustrated cards plus 3D podium models.
+Sora Circuit GP is a 2–4 player online arcade air racer for PC. Players pilot planes through winding canyon courses at high speed. The core mechanic is **slip-angle drift**: holding a drift rotates the plane's nose ahead of its velocity vector, and the resulting slip angle charges a tiered boost. Three further layers sit on top — a sweet-spot charge band, a perfect-release window, and **Flow**, a chain state where consecutive boosts hold a persistent speed floor. Characters ("pilots") differentiate racers through three stats and one signature ultimate, presented as illustrated cards plus 3D podium models.
+
+**Core mechanic depth:** see `2026-11-29-drift-and-flow-design.md`. The one-sentence version is a tutorial; the four layers are the game.
 
 **One-line pitch:** *Umamusume, if the horses were planes — drift the canyon, bank the boost, take the line.*
 
@@ -32,6 +34,7 @@ No weapons, no damage, no death, no open world, no flight-sim fidelity, no mobil
 ### In scope (v1)
 
 - 1 course, closed loop, desert canyon theme (~6 km)
+- Drift & Flow system: sweet-spot charge, three tiers, perfect release, 5-level chain (see companion doc)
 - 4–6 characters, each with 3 stats and 1 ultimate
 - 2–4 player online lobbies (friends-only), host-authoritative
 - Solo time trial with local ghost replay
@@ -150,8 +153,8 @@ PlaneState {
 
    The angle between nose and velocity **is** the slip angle. It is emergent, never scripted.
 8. **Auto-level**: gentle torque aligning body-up toward world-up, scaled down while drifting and while inverted (so loops are possible but not mandatory).
-9. **Boost charging**: while drifting, `chargeRate ∝ clamp(|slipAngleDeg| / profile.maxSlipDeg, 0, 1) * speedFactor`. Tier boundaries at 0.8 s / 1.8 s / 3.0 s of qualifying drift. Charge decays if drift is released without payout.
-10. **Boost payout**: release → additive forward acceleration for `tierDuration` seconds. Tier 3 is a real catch-up tool, not a lap-invalidating one.
+9. **Charge, release, and chain**: fully specified in `2026-11-29-drift-and-flow-design.md`. Summary: charge peaks in a sweet-spot slip band, scaled by spline corner difficulty; three tiers; a ±120 ms perfect-release window upgrades payout; and consecutive boosts inside a 1.6 s window build **Flow**, a persistent speed floor. Charge is never linear in slip time.
+10. **Boost payout**: release → additive forward acceleration for `tierDuration` seconds, extended by Flow.
 11. **Ultimate meter**: fills from boost charge spent and from clean-lap progress. Not from raw time, so camping never charges it.
 
 ### 6.3 Collision — analytic
@@ -199,8 +202,9 @@ Starting values (to be felt in M1, not trusted):
 | `driftGrip` | 2.2 /s | |
 | `gripRampIn` / `gripRampOut` | 0.12 s / 0.18 s | drift engage/release feel |
 | `maxSlipDeg` | 55° | charge scaling ceiling |
-| `boostTiers` | 3 | durations 1.2 / 1.8 / 2.6 s |
 | `gravityScale` | 0.5 | flight feel without sim fidelity |
+
+Drift-specific tuning (sweet spot, corner factor, tiers, Flow, perfect window) lives in `2026-11-29-drift-and-flow-design.md` §11. None of it is flight-model geometry; it is a curve evaluated on top of the slip value.
 
 ---
 
@@ -301,6 +305,8 @@ Three stats only, each mapping to an existing flight-model value:
 | Grip | `normalGrip` and drift grip floor |
 | Boost gain | charge rate and tier payout |
 
+Additionally, drift-feel parameters (`sweetPeakDeg`, `sweetWidthDeg`, `perfectWindowMs`, `chainWindowMs`, `maxFlow`, `boostPayoutMultiplier`) are per-profile. **This is where characters become "chains differently" rather than "faster/slower."**
+
 Archetypes: interceptor (fast, slippery), drifter (low grip floor, huge charge), accelerator (strong thrust, modest boost). Three stats is enough for real differentiation without a balance spreadsheet.
 
 ### 10.3 Ultimates
@@ -365,7 +371,7 @@ Name, layout, and landmark list to be authored in M3.
 | # | Milestone | Est. | Gate |
 |---|---|---|---|
 | M0 | Bootstrap: project via CLI, URP, packages, folders, git | 0.5 wk | Editor opens, builds a player |
-| M1 | **Feel core**: flight sim, slip-angle drift, boost tiers, graybox corridor, debug HUD | 1–1.5 wk | **Is it fun solo? If no, stop.** |
+| M1 | **Feel core**: flight sim, slip-angle drift, sweet spot, tiers, perfect release, Flow chain, graybox corridor, debug HUD | 1.5–2 wk | **"Does chaining feel like the thing I want to do every corner?" If no, stop.** |
 | M2 | **Online**: Fusion, 2–4 lobbies, prediction on graybox | 1–1.5 wk | **Racing a friend feels right** |
 | M3 | **Track toolkit v1**: spline editor, corridor gen, gates, analytic collision, canyon theme, bake | 1.5–2 wk | A generated 6 km course is raceable |
 | M4 | **Race rules**: laps, checkpoints, positions, results, restart | 1 wk | 3-lap race, 4 players, end to end |
@@ -373,7 +379,7 @@ Name, layout, and landmark list to be authored in M3.
 | M6 | Pixelator + art pass: palette, quantization, props, post | 1.5 wk | Screenshots match the reference |
 | M7 | Meta & polish: menus, cards, options, audio, ship a build | 1.5–2 wk | A friend installs and plays |
 
-**Vertical slice** = M0–M4: one generated course, four players, no art. **~8–10 weeks** total.
+**Vertical slice** = M0–M4: one generated course, four players, no art. **~9–11 weeks** total.
 
 ---
 
@@ -395,6 +401,7 @@ Name, layout, and landmark list to be authored in M3.
 ## 15. Verification strategy
 
 - **Sim determinism:** run identical input sequences twice → identical state hash. Unit test, no scene.
+- **Drift and Flow:** charge arithmetic, perfect-window boundaries at 119/120/121 ms, chain rules at 1.59/1.61 s, and a scripted anti-snake test asserting that wiggling on a straight earns strictly less charge per metre than a corner traversal. See `2026-11-29-drift-and-flow-design.md` §13.
 - **Sim invariants:** no NaN, no unbounded speed, boost tier arithmetic, corridor clamp idempotence.
 - **Track bake:** golden-hash test on compiled course data; readability rules emit failures on a deliberately bad test course.
 - **Flight feel:** played, not tested — M1 gate is a human judgement call, recorded as a decision.
@@ -417,4 +424,4 @@ Name, layout, and landmark list to be authored in M3.
 
 ## 17. Definition of done (v1)
 
-A stranger installs a build, picks a character, joins a friend's lobby by room code, races three laps through a generated canyon at 400 km/h, charges boost by drifting, fires one ultimate, sees a results podium with their pilot model, and wants to do it again.
+A stranger installs a build, picks a character, joins a friend's lobby by room code, races three laps through a generated canyon at 400 km/h, **learns that chaining boosts makes them visibly faster**, fires one ultimate, sees a results podium with their pilot model, and wants to do it again.
