@@ -1,0 +1,259 @@
+using NUnit.Framework;
+using UnityEngine;
+using Sora.Sim;
+
+namespace Sora.Sim.Tests
+{
+    /// <summary>
+    /// Guards on the flight core. These are the tests that make the M1 "is it fun" gate
+    /// meaningful: real numbers, determinism, and the anti-snake rule.
+    /// </summary>
+    public class FlightSimTests
+    {
+        const float Dt = FlightSim.FixedDelta;
+
+        static PlaneProfile P() => PlaneProfile.CreateDefault();
+
+        static PlaneState Fresh(PlaneProfile p) =>
+            FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 90f, p);
+
+        /// <summary>Deterministic scripted input: a banked drift held for the whole run.</summary>
+        static FlightInput DriftInput(int tick) => new FlightInput
+        {
+            throttle = 1f,
+            roll = 0.55f,
+            pitch = Mathf.Sin(tick * 0.05f) * 0.08f,
+            drift = true
+        };
+
+        // ---------------------------------------------------------------------
+        // Determinism — the property that makes ghosts, replays and host
+        // re-simulation possible.
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void SameInputTwice_ProducesIdenticalStateHash()
+        {
+            var p = P();
+
+            ulong RunOnce()
+            {
+                var s = Fresh(p);
+                for (int t = 0; t < 900; t++)
+                    FlightSim.Step(ref s, DriftInput(t), p, Dt, 1.0f);
+                return s.Hash();
+            }
+
+            Assert.AreEqual(RunOnce(), RunOnce(), "simulation is not deterministic");
+        }
+
+        [Test]
+        public void Step_NeverProducesNaN()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            for (int t = 0; t < 2000; t++)
+            {
+                var input = new FlightInput
+                {
+                    throttle = Mathf.Abs(Mathf.Sin(t * 0.11f)),
+                    roll = Mathf.Sin(t * 0.37f),
+                    pitch = Mathf.Cos(t * 0.23f),
+                    drift = (t / 40) % 2 == 0
+                };
+
+                FlightSim.Step(ref s, input, p, Dt, 1.0f);
+
+                Assert.IsFalse(float.IsNaN(s.position.x) || float.IsNaN(s.velocity.x),
+                    $"NaN at tick {t}");
+                Assert.IsFalse(float.IsInfinity(s.velocity.magnitude), $"infinite speed at tick {t}");
+            }
+        }
+
+        [Test]
+        public void Speed_StaysBounded_ByDragModel()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            var level = new FlightInput { throttle = 1f };
+            for (int t = 0; t < 60 * 30; t++)
+                FlightSim.Step(ref s, level, p, Dt, 1f);
+
+            // Drag should cap forward speed near topSpeedReference rather than growing forever.
+            Assert.Less(s.Speed, p.topSpeedReference * 1.25f,
+                "drag did not bound the top speed");
+        }
+
+        // ---------------------------------------------------------------------
+        // Drift charge
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void SweetSpot_PeaksAtConfiguredAngle_AndFallsOffBothSides()
+        {
+            var p = P();
+
+            float atPeak = DriftModel.SweetSpot(p.sweetPeakDeg, p);
+            float tooShallow = DriftModel.SweetSpot(p.sweetPeakDeg - p.sweetWidthDeg, p);
+            float tooDeep = DriftModel.SweetSpot(p.sweetPeakDeg + p.sweetWidthDeg, p);
+
+            Assert.AreEqual(1f, atPeak, 1e-3f);
+            Assert.Less(tooShallow, atPeak);
+            Assert.Less(tooDeep, atPeak);
+            Assert.GreaterOrEqual(tooShallow, p.sweetFloor);
+            Assert.GreaterOrEqual(tooDeep, p.sweetFloor);
+        }
+
+        [Test]
+        public void Drifting_AccumulatesCharge_StraightFlyingDoesNot()
+        {
+            var p = P();
+
+            var straight = Fresh(p);
+            var level = new FlightInput { throttle = 1f };
+            for (int t = 0; t < 120; t++)
+                FlightSim.Step(ref straight, level, p, Dt, 1f);
+            Assert.AreEqual(0f, straight.charge, 1e-4f, "flying level charged a boost");
+
+            var drift = Fresh(p);
+            for (int t = 0; t < 120; t++)
+                FlightSim.Step(ref drift, DriftInput(t), p, Dt, 1f);
+            Assert.Greater(drift.charge, 0f, "drifting produced no charge");
+        }
+
+        [Test]
+        public void Drift_ReachesTierOne_WithinThreeSeconds()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            int ticks = 0;
+            while (s.tier < 1 && ticks < 60 * 6)
+            {
+                FlightSim.Step(ref s, DriftInput(ticks), p, Dt, 1f);
+                ticks++;
+            }
+
+            Assert.GreaterOrEqual(s.tier, 1, "could not reach tier 1 by drifting");
+            Assert.Less(ticks, 60 * 3, "tier 1 took longer than 3 seconds");
+        }
+
+        // ---------------------------------------------------------------------
+        // Perfect release
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void PerfectRelease_GivesLongerBoostThanLateRelease()
+        {
+            var p = P();
+
+            float BoostAfterRelease(int extraTicksAfterTier)
+            {
+                var s = Fresh(p);
+                int t = 0;
+
+                while (s.tier < 1 && t < 60 * 6)
+                {
+                    FlightSim.Step(ref s, DriftInput(t), p, Dt, 1f);
+                    t++;
+                }
+
+                for (int i = 0; i < extraTicksAfterTier; i++)
+                {
+                    FlightSim.Step(ref s, DriftInput(t), p, Dt, 1f);
+                    t++;
+                }
+
+                var release = new FlightInput { throttle = 1f, drift = false };
+                FlightSim.Step(ref s, release, p, Dt, 1f);
+                return s.boostTimer;
+            }
+
+            float perfect = BoostAfterRelease(1);   // ~17ms after the tier boundary
+            float late = BoostAfterRelease(20);     // ~330ms after the boundary
+
+            Assert.Greater(perfect, late,
+                "perfect release did not out-pay a late release");
+        }
+
+        // ---------------------------------------------------------------------
+        // Anti-snake: the economic defence, encoded as a regression guard.
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void SameDrift_OnStraight_ChargesLessThanOnCorner()
+        {
+            var p = P();
+
+            float ChargeForCorner(float cornerFactor)
+            {
+                var s = Fresh(p);
+                for (int t = 0; t < 90; t++)
+                    FlightSim.Step(ref s, DriftInput(t), p, Dt, cornerFactor);
+                return s.charge;
+            }
+
+            float onStraight = ChargeForCorner(0.55f);
+            float onHairpin = ChargeForCorner(1.45f);
+
+            Assert.Less(onStraight, onHairpin,
+                "straight-line charging is not penalised — snaking would be viable");
+            Assert.Less(onStraight, onHairpin * 0.7f,
+                "straight penalty is too small to discourage snaking");
+        }
+
+        // ---------------------------------------------------------------------
+        // Flow chain
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void ConsecutiveBoosts_RaiseFlowLevel()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            for (int boost = 0; boost < 2; boost++)
+            {
+                DriftToTier(ref s, p, ref _tick, 1);
+                FlightSim.Step(ref s, new FlightInput { throttle = 1f, drift = false }, p, Dt, 1f);
+            }
+
+            Assert.GreaterOrEqual(s.flow, 1, "chaining two boosts did not raise Flow");
+            Assert.Greater(s.peakFlow, 0);
+        }
+
+        int _tick;
+
+        [Test]
+        public void WallContact_BreaksChainAndClearsCharge()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            DriftToTier(ref s, p, ref _tick, 1);
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, drift = false }, p, Dt, 1f);
+            Assert.Greater(s.flow + s.boostTimer, 0f, "precondition: chain should be alive");
+
+            bool hit = FlightSim.ResolveWall(ref s, halfWidth: 50f, lateral: 4000f,
+                                             lateralAxis: Vector3.right, p: p);
+
+            Assert.IsTrue(hit, "wall was not detected");
+            Assert.AreEqual(0, s.flow, "wall contact did not break the chain");
+            Assert.AreEqual(0f, s.boostTimer, "wall contact did not cancel the boost");
+            Assert.AreEqual(0f, s.charge, 1e-4f, "wall contact left charge");
+        }
+
+        static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
+        {
+            int guard = 0;
+            while (s.tier < tier && guard < 60 * 8)
+            {
+                FlightSim.Step(ref s, DriftInput(tick), p, Dt, 1f);
+                tick++;
+                guard++;
+            }
+        }
+    }
+}
