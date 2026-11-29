@@ -1,0 +1,36 @@
+GIMP Palette
+Name: Sora Circuit GP 32
+Columns: 8
+#
+ 18  19  22	A1 near-black
+ 35  38  43	A2 charcoal
+ 62  67  72	A3 mid grey
+107 112 117	A4 light grey
+169 173 168	A5 pale grey
+242 238 232	A6 warm white
+ 80   0  24	B1 darkest red
+112  40  56	B2 deep maroon
+152  56  72	B3 maroon
+200  96 112	B4 pink-red
+176 120 104	C1 skin shadow
+232 192 176	C2 skin mid
+240 208 192	C3 skin light
+ 74  58  50	D1 dark brown
+ 96  72  64	D2 leather dark
+152 120  96	D3 leather mid
+216 196 168	E1 canvas
+200 184 184	E2 trim white
+138 144 152	E3 steel
+192 200 204	E4 bright metal
+ 74  42  38	F1 canyon floor dark
+110  58  48	F2 deep rock shadow
+152  80  60	F3 red rock
+184 112  80	F4 terracotta
+216 154 108	F5 sand mid
+240 192 144	F6 sunlit sand
+232 216 192	G1 dust haze
+136 152 176	G2 distant mesa
+ 90 108 136	G3 sky zenith
+168  80  96	S1 racing red
+240 200  56	S2 signal yellow
+255 255 255	S3 pure white

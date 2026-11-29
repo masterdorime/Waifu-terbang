@@ -141,6 +141,38 @@ At ~400 km/h a reference object passes in under a second. What survives is **rep
 
 ---
 
+## 6. Corridor scale sheet
+
+The Lowbit kit is human-scale and **must not be scaled up** — stretching a 4 m module to 40 m destroys its texel density and turns 32 px tiles into blur. So the canyon is built in three tiers with three different sources.
+
+| Tier | Height | Source | Texel density |
+|---|---|---|---|
+| **1 — Floor band** | 0–15 m | Lowbit modules at **1:1** (rock, adobe, sand, arches, rubble) | Unchanged |
+| **2 — Mid-wall** | 15–80 m | **Generated sweep**, banded strata texture | Fixed, tiled by world distance |
+| **3 — Rim + backdrop** | 80–220 m + distant ring | Generated silhouette, flat ramp colours, no texture detail | None — colour only |
+
+**Dimensions at ~400 km/h (111 m/s):**
+
+| Feature | Value | Why |
+|---|---|---|
+| Corridor width — sweep | 140–260 m | Room for a full chain without touching a wall |
+| Corridor width — technical | 90–140 m | Forces commitment; still clears an 11 m wingspan at 55° slip |
+| Corner radius — full speed | 300–600 m | Roughly 2–4 g arcade lateral load |
+| Corner radius — technical | 120–250 m | Requires airbrake or a slower entry |
+| Wall height | 60–180 m | Encloses the plane; a 15 m wall reads as a curb |
+| Gate opening | 45–70 m wide, 30–45 m tall | Must subtend enough screen angle at 111 m/s to be read |
+| Gate spacing | 300–600 m (~3–6 s) | Even **time**, not distance, keeps perceived speed constant |
+| Landmark height | 150–400 m | Arch, monolith, mesa — one per ~800 m |
+| Floor ribbon | 60–120 m wide | Without a visible floor, altitude and speed are unreadable |
+| Fog start / full | 1.2–1.8 km / 4–5 km | Keeps tier 3 soft without hiding a gate |
+| Distant ring | 3–6 km | Parallax only; never approachable |
+
+**Strata band height: 8–20 m.** At 111 m/s a band passes the camera every 0.07–0.18 s. That frequency is the cheapest speed cue in the entire project and it must be tuned as a *time* value, not a texture value.
+
+**Texel rule:** every surface holds a fixed texels-per-metre figure across all three tiers. Tier 1 gets 32 px tiles at 1:1, tier 2 tiles its band texture by world distance, tier 3 has no texture at all. This is why the world can be 180 m tall without looking like four different games stacked.
+
+---
+
 ## Licensing review needed
 
 | Item | Status |
