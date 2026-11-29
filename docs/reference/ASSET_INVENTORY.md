@@ -63,7 +63,7 @@ Until these arrive, M1 uses a greybox primitive (a box with a nose and two wings
 
 ## 5. Inaccessible or unverified locations
 
-- **No Unity install directories were inventoried.** The editor exists at `C:\Program Files\Unity\Hub\Editor\6000.4.4f1` but contains engine files, not project assets.
+- **No Unity install directories were inventoried.** Engine files are not project assets. Editors present at time of writing: `6000.4.4f1` (end-of-life, superseded) and `6000.3.29f1` (6.3 LTS, the pinned project version).
 - **No search was performed outside this repository** other than the two screenshots the owner pointed at. If plane or pilot models exist elsewhere on the machine, this inventory does not know about them. Tell me the path and it gets recorded.
 - **OneDrive folders were not enumerated.** Browsing a personal sync folder without being asked is out of scope; the two known screenshots are recorded by explicit owner reference.
 

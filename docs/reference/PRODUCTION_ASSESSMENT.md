@@ -112,7 +112,7 @@ These are the honest gaps. Each has a named owner action.
 Ordered, and deliberately small:
 
 1. **Buy the Lowbit pack and download the free sampler** (`$3.99`). Zero risk, immediate.
-2. **Integrate VNTG into a null Unity project and test on 6000.4.4f1.** This is the one technical unknown that could invalidate the whole look pipeline. One afternoon.
+2. **Integrate VNTG into a null Unity project on 6000.3.29f1 and confirm it renders.** This is the one technical unknown that could invalidate the whole look pipeline. One afternoon.
 3. **Extract and extend the palette** from the two screenshots to 24–32 swatches covering desert + character + HUD roles. Requires owner sign-off because environment hues are invented, not sampled.
 4. **Answer the model-format question** (FBX / .blend / GLB / VRM).
 5. **Watch the two Speed Drifters videos and fill the timing table.**
@@ -132,7 +132,8 @@ Ordered, and deliberately small:
 - Skydrifty exists, is mobile, is AI-rival-based, and covers our pitch.
 
 **ASSUMED (flag these before they harden)**
-- That VNTG works on Unity 6.4 — version skew is a real risk.
+- That VNTG renders correctly on 6.3 LTS — the pack targets 6.3+, so skew should be nil, but it is unverified until M0.
+- **Resolved since first draft:** the editor version. 6.4 was end-of-life and outside Fusion's support matrix; the project is pinned to 6.3 LTS (see spec §4.1).
 - That Lowbit's 4 m modular kit can be extended to canyon scale without looking absurd.
 - That the owner's supplied models will be in a usable format and rigged.
 - That a 32-colour palette can cover desert terrain, six character palettes and a five-state HUD without muddying.

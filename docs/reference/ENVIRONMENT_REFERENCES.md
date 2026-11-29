@@ -62,10 +62,10 @@ Scope: the desert canyon, its track-side geology, distant scenery, surface treat
 **Licence:** shader code **Unlicense** (public domain); example assets **CC0 1.0**. Commercial use, modification and redistribution permitted, no credit required.
 
 **Limitations / risk.**
-- Distributed as `.unitypackage` built for Unity **6.2** and **6.3+**; our editor is **6000.4.4f1**. Version skew is the single most likely reason this integrates badly. **Test in M0 before committing to it.**
+- Distributed as `.unitypackage` built for Unity **6.2** and **6.3+**; our editor is **6000.3.29f1 (6.3 LTS)**, so we use the 6.3+ package and skew is minimal. Its README claims Render Graph support, which 6.4+ requires (6.4 removed URP Compatibility Mode entirely). **Still verify in M0 before committing to it** — this pack is holding up the entire look pipeline.
 - It is a shader pack, not an art direction. It will make anything look PSX; it will not make anything look *good*.
 
-**Production decision:** integrate in M0, ahead of any modelling. If it fails on 6.4, fall back to `RTWarner/DitherDown-URP` (public-domain dithering + quantisation for Unity 6, with documented nearest-neighbour render-scale setup) plus a hand-rolled vertex-snap shader.
+**Production decision:** integrate in M0, ahead of any modelling. If it fails on 6.3 LTS, fall back to `RTWarner/DitherDown-URP` (public-domain dithering + quantisation for Unity 6, with documented nearest-neighbour render-scale setup) plus a hand-rolled vertex-snap shader.
 
 **Alternatives checked (in order of preference):**
 

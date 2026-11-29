@@ -59,7 +59,7 @@ No weapons, no damage, no death, no open world, no flight-sim fidelity, no mobil
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Engine | Unity 6000.4.4f1 | Already installed; driven by `unity` CLI 1.0.0 |
+| Engine | Unity **6000.3.29f1 (6.3 LTS)** | Pinned. Chosen because it is the oldest release that satisfies every critical dependency *and* is long-term supported |
 | Render pipeline | URP | Custom low-res upsample pass for the PSX look |
 | Input | Unity Input System | Gamepad + KB&M, rebinding-ready |
 | Splines | `com.unity.splines` | Course spline evaluation |
@@ -69,6 +69,19 @@ No weapons, no damage, no death, no open world, no flight-sim fidelity, no mobil
 | VCS | git | Local repo, Unity `.gitignore` |
 
 **Netcode exit path:** if Fusion's manual-prediction pattern proves unworkable in M2, swap to FishNet on a self-hosted VPS. The flight sim is written so that only the network adapter layer changes.
+
+### 4.1 Version policy
+
+> **Pin the oldest Unity release that supports every critical dependency. Upgrade only when a dependency requires it — never to chase a release.**
+
+Why this exists, concretely:
+
+- Unity 6.4 (the editor originally installed) reached end of support on 17 June 2026 and is **not** in Photon Fusion's supported matrix, which lists `2021.3.45 / 2022.3.45 / 6.0.x / 6.3.x`.
+- Unity 7 exists only as `7000.0` **alpha**. Serialisation formats can still change, no vendor tests it, and Unity has no downgrade path.
+- 6.3 LTS is supported until December 2027 (December 2028 with Enterprise/Industry) and is explicitly Fusion-supported.
+- The next planned LTS is 6.7, currently in beta. Re-evaluate only once it ships stable **and** Photon lists it.
+
+The exact patch is pinned in `ProjectSettings/ProjectVersion.txt` and must match across every machine and build agent. Version changes are one-way; treat an upgrade as a milestone, not a chore.
 
 ---
 
