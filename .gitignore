@@ -59,3 +59,9 @@ Thumbs.db
 *.raw
 *.data
 *.bak
+
+# Local editor/model config (contains credentials)
+opencode.json
+.env
+.env.*
+!.env.example
