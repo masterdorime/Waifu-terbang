@@ -21,6 +21,15 @@ namespace ColbyO.VNTG.Editor
 
         private static void CheckPipeline()
         {
+            // SORA: DISABLED. This pack prompts to replace the project's global render
+            // pipeline with its own VNTG_RPAsset, which references a renderer asset that
+            // does not exist in our copy of the pack -> "Default Renderer is missing" and a
+            // black Game view. Our renderer is Assets/Settings/PC_Renderer and VNTG's PSX/CRT
+            // renderer features are added to it deliberately instead.
+            //
+            // Original behaviour retained below for reference only.
+            return;
+#pragma warning disable CS0162
             if (Application.isBatchMode)
                 return;
 
@@ -40,6 +49,7 @@ namespace ColbyO.VNTG.Editor
 
 
             EditorUserSettings.SetConfigValue(Key, "true");
+#pragma warning restore CS0162
         }
 
         private static void AssignPipeline()

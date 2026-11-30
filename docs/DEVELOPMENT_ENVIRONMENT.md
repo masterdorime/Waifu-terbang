@@ -114,5 +114,14 @@ Two local modifications were required and **must not be reverted on update**:
 
 1. **Assembly definitions removed** (`ColbyO.VNTG.asmdef`, `.Editor.asmdef`, `.Example.asmdef`). They reference Unity package assemblies by GUID from the author's project; those GUIDs don't resolve here, so the runtime assembly never linked and ~90 CS0234/CS0246 errors appeared. Dropping the asmdefs compiles everything into the default assemblies.
 2. **Two editor shaders patched** — `ColorBarShader.shader` and `ColorWheelShader.shader` hardcode `Assets/ColbyO/VNTG/...`; rewritten to `Assets/ThirdParty/VNTG/...`.
+3. **`VNTGPipelineSetup.cs` dialog disabled.** On first load the pack prompts "switch to the included Render Pipeline asset?" and, if accepted, sets **both** `GraphicsSettings.defaultRenderPipeline` and `QualitySettings.renderPipeline` to `VNTG_RPAsset`. That asset is **broken as shipped in the GitHub repo**: all four entries in its `m_RendererDataList` point at renderer assets that do not exist, so URP reports `Default Renderer is missing ... VNTG_RPAsset` and the Game view renders black. The prompt is now short-circuited.
+
+**Consequence:** never assign `VNTG_RPAsset`. Use `Assets/Settings/PC_RPAsset` + `PC_Renderer`, and add the pack's PSX/CRT renderer features to **that** renderer deliberately.
+
+If the Game view is black, check in this order:
+
+1. Project Settings → **Graphics** → Default Render Pipeline = `PC_RPAsset`
+2. Project Settings → **Quality** → Render Pipeline Asset (active level) = `PC_RPAsset`
+3. Console message naming any *other* RP asset — that is the one doing the damage.
 
 Verified compiling and rendering on 6.3.29f1.

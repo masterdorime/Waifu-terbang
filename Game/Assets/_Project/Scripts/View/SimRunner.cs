@@ -1,0 +1,128 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Sora.Sim;
+
+namespace Sora.Gameplay
+{
+    /// <summary>
+    /// Drives <see cref="FlightSim"/> at a fixed 60 Hz and interpolates the visual transform.
+    /// This is the only place where real time meets simulated time.
+    /// </summary>
+    public class SimRunner : MonoBehaviour
+    {
+        public PlaneProfile profile = PlaneProfile.CreateDefault();
+        public CorridorCourse course;
+
+        [Tooltip("Auto throttle during the M1 feel test.")]
+        [Range(0f, 1f)] public float throttle = 1f;
+
+        PlaneState _current;
+        PlaneState _previous;
+        float _accumulator;
+
+        public PlaneState Current => _current;
+        public PlaneState Previous => _previous;
+
+        /// <summary>Slip angle of the current state, for the HUD.</summary>
+        public float SlipDeg
+        {
+            get
+            {
+                Vector3 local = Quaternion.Inverse(_current.orientation) * _current.velocity;
+                return DriftModel.SlipYawDeg(local);
+            }
+        }
+
+        void Awake()
+        {
+            if (course == null) course = FindFirstObjectByType<CorridorCourse>();
+            ResetToStart();
+        }
+
+        public void ResetToStart()
+        {
+            Vector3 start = course != null ? course.PointAt(0f) : new Vector3(0f, 0f, -40f);
+            Quaternion rot = course != null ? course.RotationAt(0f) : Quaternion.identity;
+
+            _current = FlightSim.CreateAt(start, rot, 80f, profile);
+            _previous = _current;
+            _accumulator = 0f;
+            ApplyVisual(1f);
+        }
+
+        void Update()
+        {
+            var input = ReadInput();
+
+            _accumulator += Time.deltaTime;
+
+            // Cap catch-up so a frame hitch cannot freeze the game in a long catch-up loop.
+            int maxSteps = 5;
+            int steps = 0;
+
+            while (_accumulator >= FlightSim.FixedDelta && steps < maxSteps)
+            {
+                _accumulator -= FlightSim.FixedDelta;
+                steps++;
+
+                _previous = _current;
+
+                float cornerFactor = course != null ? course.CornerFactorAt(_current.position) : 1f;
+                FlightSim.Step(ref _current, input, profile, FlightSim.FixedDelta, cornerFactor);
+
+                if (course != null)
+                    course.Resolve(ref _current, profile);
+            }
+
+            if (steps == maxSteps)
+                _accumulator = 0f;
+
+            ApplyVisual(Mathf.Clamp01(_accumulator / FlightSim.FixedDelta));
+        }
+
+        void ApplyVisual(float t)
+        {
+            transform.position = Vector3.Lerp(_previous.position, _current.position, t);
+            transform.rotation = Quaternion.Slerp(_previous.orientation, _current.orientation, t);
+        }
+
+        FlightInput ReadInput()
+        {
+            float pitch = 0f;
+            float roll = 0f;
+            bool drift = false;
+
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.wKey.isPressed) pitch += 1f;
+                if (kb.sKey.isPressed) pitch -= 1f;
+                if (kb.dKey.isPressed) roll += 1f;
+                if (kb.aKey.isPressed) roll -= 1f;
+                drift |= kb.leftShiftKey.isPressed || kb.spaceKey.isPressed;
+
+                if (kb.rKey.wasPressedThisFrame && course != null)
+                    ResetToStart();
+            }
+
+            var gp = Gamepad.current;
+            if (gp != null)
+            {
+                Vector2 stick = gp.leftStick.ReadValue();
+                roll += stick.x;
+                pitch += stick.y;
+                drift |= gp.rightTrigger.ReadValue() > 0.35f
+                         || gp.buttonSouth.isPressed
+                         || gp.leftShoulder.isPressed;
+            }
+
+            return new FlightInput
+            {
+                pitch = Mathf.Clamp(pitch, -1f, 1f),
+                roll = Mathf.Clamp(roll, -1f, 1f),
+                throttle = throttle,
+                drift = drift
+            };
+        }
+    }
+}
