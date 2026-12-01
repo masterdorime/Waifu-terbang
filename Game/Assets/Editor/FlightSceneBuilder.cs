@@ -7,15 +7,30 @@ using Sora.Gameplay;
 using Sora.Sim;
 
 /// <summary>
-/// Builds the M1 playable test scene headlessly:
-///   Unity.exe -batchmode -nographics -projectPath Game -executeMethod FlightSceneBuilder.BuildFlightTest
+/// Builds the M1 playable test scenes headlessly:
+///   Unity.exe -batchmode -nographics -projectPath Game -executeMethod FlightSceneBuilder.BuildAll
 /// </summary>
 public static class FlightSceneBuilder
 {
-    const string ScenePath = "Assets/_Project/Scenes/FlightTest.unity";
+    const string RingPath = "Assets/_Project/Scenes/FlightTest.unity";
+    const string HairpinPath = "Assets/_Project/Scenes/HairpinTest.unity";
 
-    [MenuItem("Sora/Build/Flight Test Scene")]
-    public static void BuildFlightTest()
+    [MenuItem("Sora/Build/All Test Scenes")]
+    public static void BuildAll()
+    {
+        BuildRing();
+        BuildHairpin();
+    }
+
+    [MenuItem("Sora/Build/Flight Test Scene (ring)")]
+    public static void BuildRing() =>
+        Build(RingPath, CourseShape.Circle, radius: 600f, straight: 0f, halfWidth: 110f);
+
+    [MenuItem("Sora/Build/Hairpin Test Scene (stadium)")]
+    public static void BuildHairpin() =>
+        Build(HairpinPath, CourseShape.Stadium, radius: 80f, straight: 900f, halfWidth: 48f);
+
+    static void Build(string scenePath, CourseShape shape, float radius, float straight, float halfWidth)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -39,13 +54,18 @@ public static class FlightSceneBuilder
         var courseGo = new GameObject("Course");
         courseGo.AddComponent<MeshFilter>();
         var courseRenderer = courseGo.AddComponent<MeshRenderer>();
-        courseRenderer.sharedMaterial = MakeMaterial(
-            new Color(0.55f, 0.40f, 0.33f), "GrayboxCourse");
+        courseRenderer.sharedMaterial = MakeMaterial(new Color(0.55f, 0.40f, 0.33f), "GrayboxCourse");
+
         var course = courseGo.AddComponent<CorridorCourse>();
+        course.shape = shape;
+        course.radius = radius;
+        course.straightLength = straight;
+        course.halfWidth = halfWidth;
+        course.segments = shape == CourseShape.Stadium ? 480 : 320;
 
         // ---- Player plane ---------------------------------------------------
         var planeRoot = new GameObject("PlayerPlane");
-        planeRoot.transform.position = course.PointAt(0f);
+        planeRoot.transform.position = course.SpawnPoint;
         planeRoot.transform.rotation = course.RotationAt(0f);
 
         MakeBox(planeRoot.transform, "Fuselage", new Vector3(0f, 0f, 0f),
@@ -58,10 +78,8 @@ public static class FlightSceneBuilder
                 new Vector3(0.22f, 2.2f, 1.8f), new Color(0.80f, 0.78f, 0.75f));
         MakeBox(planeRoot.transform, "TailPlane", new Vector3(0f, 0.2f, -4f),
                 new Vector3(3.4f, 0.18f, 1.2f), new Color(0.80f, 0.78f, 0.75f));
-
-        var exhaust = MakeBox(planeRoot.transform, "Exhaust", new Vector3(0f, 0f, -4.9f),
+        MakeBox(planeRoot.transform, "Exhaust", new Vector3(0f, 0f, -4.9f),
                 new Vector3(1.1f, 1.1f, 1.2f), new Color(0.45f, 0.16f, 0.19f));
-        exhaust.name = "Exhaust";
 
         var runner = planeRoot.AddComponent<SimRunner>();
         runner.course = course;
@@ -76,7 +94,7 @@ public static class FlightSceneBuilder
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.53f, 0.61f, 0.72f);
         cam.fieldOfView = 70f;
-        camGo.transform.position = course.PointAt(0f) + Vector3.up * 5f - Vector3.forward * 17f;
+        camGo.transform.position = course.SpawnPoint + Vector3.up * 5f - Vector3.forward * 17f;
 
         var chase = camGo.AddComponent<ChaseCamera>();
         chase.target = runner;
@@ -84,25 +102,17 @@ public static class FlightSceneBuilder
         var hud = camGo.AddComponent<DebugHud>();
         hud.runner = runner;
 
-        AddLightRigHelper(camGo);
-
         // ---- Save -----------------------------------------------------------
         System.IO.Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");
-        EditorSceneManager.SaveScene(scene, ScenePath);
+        EditorSceneManager.SaveScene(scene, scenePath);
 
-        EditorBuildSettings.scenes = new[]
-        {
-            new EditorBuildSettingsScene(ScenePath, true)
-        };
+        var existing = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        if (!existing.Exists(e => e.path == scenePath))
+            existing.Add(new EditorBuildSettingsScene(scenePath, true));
+        EditorBuildSettings.scenes = existing.ToArray();
 
         AssetDatabase.SaveAssets();
-        Debug.Log("[Sora] Flight test scene built: " + ScenePath);
-    }
-
-    static void AddLightRigHelper(GameObject camGo)
-    {
-        // Camera follows the runner; nothing else needed yet.
-        camGo.isStatic = false;
+        Debug.Log("[Sora] Scene built: " + scenePath);
     }
 
     static GameObject MakeBox(Transform parent, string name, Vector3 localPos,
@@ -115,17 +125,21 @@ public static class FlightSceneBuilder
         go.transform.localPosition = localPos;
         go.transform.localScale = size;
 
-        var mr = go.GetComponent<MeshRenderer>();
-        mr.sharedMaterial = MakeMaterial(color, name + "_Mat");
+        go.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial(color, name + "_Mat");
         return go;
     }
 
     static Material MakeMaterial(Color color, string name)
     {
-        Shader shader = FindFirstShader(
-            "Universal Render Pipeline/Lit",
-            "Universal Render Pipeline/Unlit",
-            "Standard");
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                        ?? Shader.Find("Universal Render Pipeline/Unlit")
+                        ?? Shader.Find("Standard");
+
+        if (shader == null)
+        {
+            Debug.LogError("[Sora] No usable shader found.");
+            return null;
+        }
 
         var mat = new Material(shader) { name = name };
 
@@ -134,22 +148,5 @@ public static class FlightSceneBuilder
         if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
 
         return mat;
-    }
-
-    static Shader FindFirstShader(params string[] candidates)
-    {
-        var found = new List<string>();
-        foreach (string name in candidates)
-        {
-            Shader s = Shader.Find(name);
-            if (s != null)
-            {
-                found.Add(name);
-                return s;
-            }
-        }
-
-        Debug.LogError("[Sora] No shader found among: " + string.Join(", ", candidates));
-        return null;
     }
 }

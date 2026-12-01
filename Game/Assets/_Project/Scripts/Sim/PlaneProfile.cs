@@ -49,6 +49,30 @@ namespace Sora.Sim
                  "Makes a drift cost speed so a boost feels like recovery.")]
         public float driftScrub = 7f;
 
+        // -- Post-stall reversal (Herbst / J-turn), held on the drift button -------------
+        [Header("Post-stall reversal")]
+        [Tooltip("Angle of attack the nose pitches to. X-31 flew the Herbst at ~70 degrees.")]
+        public float pivotAlphaDeg = 72f;
+        [Tooltip("Seconds to reach that alpha.")]
+        public float pivotPitchTime = 0.35f;
+        [Tooltip("Yaw ceiling while pivoting, deg/s. The nose swings while the velocity does not.")]
+        public float pivotYawRate = 110f;
+        [Tooltip("Yaw authority multiplier applied while pivoting.")]
+        public float pivotYawMultiplier = 4f;
+        [Tooltip("Lateral grip while pivoting: near zero, so the velocity keeps its heading.")]
+        public float pivotGrip = 0.5f;
+        [Tooltip("Thrust retained while pivoting.")]
+        public float pivotThrustScale = 0.15f;
+        [Tooltip("Constant deceleration while pivoting, m/s^2 — the airframe as an air brake. " +
+                 "~60 bleeds 112 m/s to near zero in about 1.6 s.")]
+        public float pivotBrake = 60f;
+        [Tooltip("Gravity scale while pivoting. Real post-stall flight sinks; we soften it so the move stays usable.")]
+        public float pivotGravityScale = 0.25f;
+        [Tooltip("Below this entry speed the reversal cannot be initiated.")]
+        public float pivotMinEntrySpeed = 55f;
+        [Tooltip("Degrees of heading swept per charge unit. 60 -> a 180 degree reversal is tier 3.")]
+        public float pivotChargeDegPerUnit = 60f;
+
         // -- Drift charge (see docs/superpowers/specs/...-drift-and-flow-design.md) --
         [Header("Drift charge")]
         public float sweetPeakDeg = 34f;

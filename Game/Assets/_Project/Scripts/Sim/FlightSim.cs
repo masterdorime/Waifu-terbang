@@ -32,41 +32,70 @@ namespace Sora.Sim
             };
         }
 
-        /// <summary>
-        /// Advance one fixed tick.
-        /// </summary>
-        /// <param name="cornerFactor">Course curvature 0.55 (straight) .. 1.45 (hairpin).
-        /// Supplied by the course so the sim never reads the track itself.</param>
+        /// <summary>Advance one fixed tick.</summary>
+        /// <param name="cornerFactor">Course curvature 0.55 (straight) .. 1.45 (hairpin).</param>
         public static void Step(ref PlaneState s, in FlightInput input, PlaneProfile p,
                                 float dt, float cornerFactor = 1f)
         {
+            float speedIn = s.velocity.magnitude;
+
             Vector3 forward = s.orientation * Vector3.forward;
             Vector3 up = s.orientation * Vector3.up;
 
-            // ---- 1. Orientation -------------------------------------------------
-            // Bank angle, signed around the nose. Positive when the plane is rolled left.
-            float bankDeg = Vector3.SignedAngle(Vector3.up, up, forward);
+            float alphaDeg = speedIn > 1f ? Vector3.Angle(forward, s.velocity) : 0f;
 
-            // Yaw is driven by bank, not by a raw axis — this is what makes it read as flight.
-            // Drifting raises both the authority and the ceiling so the nose can lead far
-            // enough to actually read as a slip angle.
-            float yawAuthority = input.drift ? p.driftYawMultiplier : 1f;
-            float yawCeiling = input.drift ? p.driftMaxYawRate : p.maxYawRate;
-            float yawRate = Mathf.Clamp(-bankDeg * p.yawFromBank * yawAuthority,
-                                        -yawCeiling, yawCeiling);
+            // ---- 0. Post-stall reversal (Herbst / J-turn) -----------------------
+            // Once engaged it stays engaged until the button is released, even as speed
+            // collapses — otherwise the move would cancel itself halfway.
+            bool pivoting = input.drift && (s.pivoting || speedIn >= p.pivotMinEntrySpeed);
 
-            Vector3 targetAngular = new Vector3(
-                -input.pitch * p.pitchRate,   // +pitch input = nose up
-                yawRate,                      // bank right (bankDeg<0) = yaw right
-                -input.roll * p.rollRate);    // +roll input = roll right
-
-            // Gentle auto-level: torque back toward world-up when not drifting.
-            if (!input.drift)
+            if (pivoting && !s.pivoting)
             {
-                Vector3 worldUpInBody = Quaternion.Inverse(s.orientation) * Vector3.up;
-                float rollError = Mathf.Atan2(worldUpInBody.x, Mathf.Max(worldUpInBody.y, 0.0001f))
-                                  * Mathf.Rad2Deg;
-                targetAngular.z -= rollError * p.autoLevelStrength;
+                s.headingSweptDeg = 0f;
+                s.charge = 0f;
+                s.tier = 0;
+            }
+
+            // ---- 1. Orientation -------------------------------------------------
+            float bankDeg = Vector3.SignedAngle(Vector3.up, up, forward);
+            float yawApplied;
+            Vector3 targetAngular;
+
+            if (pivoting)
+            {
+                // Pitch up to the post-stall angle of attack, then hold it. The airframe
+                // becomes a brake; the nose swings while the velocity vector does not.
+                // Guard on speed: with velocity near zero the angle measurement is meaningless
+                // and would command continuous pitch, tumbling the aircraft in place.
+                bool needPitch = speedIn > 8f && alphaDeg < p.pivotAlphaDeg - 2f;
+                float pitchCmd = needPitch
+                    ? -(p.pivotAlphaDeg / Mathf.Max(p.pivotPitchTime, 0.05f))
+                    : 0f;
+
+                yawApplied = Mathf.Clamp(-bankDeg * p.yawFromBank * p.pivotYawMultiplier,
+                                         -p.pivotYawRate, p.pivotYawRate);
+
+                targetAngular = new Vector3(pitchCmd, yawApplied, -input.roll * p.rollRate * 0.5f);
+            }
+            else
+            {
+                float yawAuthority = input.drift ? p.driftYawMultiplier : 1f;
+                float yawCeiling = input.drift ? p.driftMaxYawRate : p.maxYawRate;
+
+                yawApplied = Mathf.Clamp(-bankDeg * p.yawFromBank * yawAuthority,
+                                         -yawCeiling, yawCeiling);
+
+                targetAngular = new Vector3(-input.pitch * p.pitchRate, yawApplied,
+                                            -input.roll * p.rollRate);
+
+                // Gentle auto-level: torque back toward world-up when not drifting.
+                if (!input.drift)
+                {
+                    Vector3 worldUpInBody = Quaternion.Inverse(s.orientation) * Vector3.up;
+                    float rollError = Mathf.Atan2(worldUpInBody.x,
+                                                  Mathf.Max(worldUpInBody.y, 0.0001f)) * Mathf.Rad2Deg;
+                    targetAngular.z -= rollError * p.autoLevelStrength;
+                }
             }
 
             float response = 1f - Mathf.Exp(-p.angularResponse * dt);
@@ -74,36 +103,41 @@ namespace Sora.Sim
             s.orientation = s.orientation * Quaternion.Euler(s.angularVelocity * dt);
             s.orientation.Normalize();
 
-            // Recompute body axes after rotating, so thrust and lift act on the current pose.
             forward = s.orientation * Vector3.forward;
             up = s.orientation * Vector3.up;
 
             // ---- 2. Forces -------------------------------------------------------
             float speed = s.velocity.magnitude;
 
-            Vector3 accel = forward * (input.throttle * p.maxThrust);
+            float thrustScale = pivoting ? p.pivotThrustScale : 1f;
+            float gravityScale = pivoting ? p.pivotGravityScale : p.gravityScale;
+
+            Vector3 accel = forward * (input.throttle * p.maxThrust * thrustScale);
 
             if (speed > 0.001f)
             {
                 float drag = p.dragLinear * speed + p.dragQuadratic * speed * speed;
                 accel -= (s.velocity / speed) * drag;
+
+                // Post-stall brake: near-constant deceleration, so the tail of the speed
+                // curve bleeds off too instead of lingering at 20 m/s.
+                if (pivoting)
+                    accel -= (s.velocity / speed) * p.pivotBrake;
             }
 
-            float gravityStrength = 9.81f * p.gravityScale;
-            accel += Vector3.down * gravityStrength;
+            accel += Vector3.down * (9.81f * gravityScale);
 
-            // Lift along the plane's own up axis. At liftReferenceSpeed this cancels gravity,
-            // so level flight is neutral and banking is what makes you sink — the core of
-            // the energy economy without a stall model.
-            float liftRatio = Mathf.Clamp01(speed / Mathf.Max(p.liftReferenceSpeed, 1f));
-            accel += up * (gravityStrength * p.liftScale * liftRatio);
+            // Lift vanishes past the stall. At cruising alpha it cancels gravity.
+            if (!pivoting)
+            {
+                float liftRatio = Mathf.Clamp01(speed / Mathf.Max(p.liftReferenceSpeed, 1f));
+                accel += up * (9.81f * p.gravityScale * p.liftScale * liftRatio);
+            }
 
             if (s.boostTimer > 0f)
                 accel += forward * s.boostAccel;
 
-            // Flow speed floor: only exists while a chain is alive. At Flow 0 there is no floor
-            // at all, otherwise throttle would be meaningless and the plane would be pinned at
-            // top speed — which is exactly what made it feel uncontrollable.
+            // Flow speed floor only exists while a chain is alive.
             if (s.flow > 0)
             {
                 float floorSpeed = p.topSpeedReference * (1f + p.flowFloorPerLevel * s.flow);
@@ -114,7 +148,8 @@ namespace Sora.Sim
             s.velocity += accel * dt;
 
             // ---- 3. Grip: lateral velocity decays, nose leads ---------------------
-            float targetGrip = input.drift ? p.driftGrip : p.normalGrip;
+            float targetGrip = pivoting ? p.pivotGrip
+                                        : (input.drift ? p.driftGrip : p.normalGrip);
             float tau = Mathf.Max(input.drift ? p.gripRampOut : p.gripRampIn, 1e-4f);
             s.gripCurrent = Mathf.Lerp(s.gripCurrent, targetGrip, 1f - Mathf.Exp(-dt / tau));
 
@@ -124,9 +159,8 @@ namespace Sora.Sim
             localVelocity = lateral + Vector3.forward * localVelocity.z;
             s.velocity = s.orientation * localVelocity;
 
-            // Drift scrub: holding a slip costs forward speed. Without this, drifting is free
-            // turning and the boost has nothing to recover.
-            if (input.drift)
+            // Banked-drift scrub. Not applied while pivoting: the reversal has its own brake.
+            if (input.drift && !pivoting)
             {
                 float slipRad = Mathf.Atan2(Mathf.Abs(localVelocity.x),
                                             Mathf.Max(localVelocity.z, 0.01f));
@@ -141,16 +175,27 @@ namespace Sora.Sim
             // ---- 4. Integrate ----------------------------------------------------
             s.position += s.velocity * dt;
 
-            // ---- 5. Drift charge and Flow ---------------------------------------
+            // ---- 5. Charge and Flow ---------------------------------------------
             bool drifting = input.drift && localVelocity.z > 5f;
 
-            if (drifting)
+            if (pivoting)
+            {
+                float swept = Mathf.Abs(yawApplied) * dt;
+                s.headingSweptDeg += swept;
+                DriftModel.AccumulateReversal(ref s, p, swept, dt);
+            }
+            else if (drifting)
+            {
                 DriftModel.Accumulate(ref s, p, localVelocity, dt, cornerFactor);
+            }
 
             if (s.wasDrifting && !input.drift)
                 DriftModel.Release(ref s, p);
 
             s.wasDrifting = input.drift;
+            s.pivoting = pivoting;
+            s.alphaDeg = alphaDeg;
+
             DriftModel.Tick(ref s, p, dt);
 
             // ---- 6. Timers -------------------------------------------------------
@@ -169,10 +214,6 @@ namespace Sora.Sim
         /// Full corridor containment: walls, floor and ceiling. Pure arithmetic on the plane's
         /// position in corridor space, so it is testable without a scene and identical on every peer.
         /// </summary>
-        /// <param name="lateral">Plane's lateral offset from the corridor centreline.</param>
-        /// <param name="lateralAxis">Unit lateral axis in world space.</param>
-        /// <param name="floorY">World Y of the corridor floor.</param>
-        /// <param name="ceilingY">World Y of the corridor rim.</param>
         public static bool ResolveCorridor(ref PlaneState s, float halfWidth, float lateral,
                                            Vector3 lateralAxis, float floorY, float ceilingY,
                                            PlaneProfile p)
@@ -201,15 +242,9 @@ namespace Sora.Sim
         }
 
         /// <summary>
-        /// Analytic corridor collision. No mesh, no PhysX: clamp lateral offset against the
+        /// Analytic wall collision. No mesh, no PhysX: clamp lateral offset against the
         /// wall at this arc-length, kill the normal component, break the chain.
         /// </summary>
-        /// <param name="s">State to correct.</param>
-        /// <param name="halfWidth">Corridor half-width at the plane's arc-length position.</param>
-        /// <param name="lateral">Plane's lateral offset in corridor space.</param>
-        /// <param name="lateralAxis">Unit vector of the corridor's lateral axis in world space.</param>
-        /// <param name="p">Profile.</param>
-        /// <returns>True if the wall was hit this tick.</returns>
         public static bool ResolveWall(ref PlaneState s, float halfWidth, float lateral,
                                        Vector3 lateralAxis, PlaneProfile p)
         {
@@ -224,6 +259,7 @@ namespace Sora.Sim
                 s.velocity -= lateralAxis * (normalSpeed * p.wallFriction);
 
             DriftModel.BreakChain(ref s);
+            s.pivoting = false;
             return true;
         }
     }

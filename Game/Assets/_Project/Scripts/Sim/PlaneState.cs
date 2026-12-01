@@ -27,6 +27,9 @@ namespace Sora.Sim
         // Drift
         public float gripCurrent;       // smoothed grip used this tick
         public bool wasDrifting;
+        public bool pivoting;           // post-stall reversal active
+        public float alphaDeg;          // current angle between nose and velocity vector
+        public float headingSweptDeg;   // heading change accumulated in this reversal
 
         // Charge accumulator, in "tier units" (1.0 == tier 1)
         public float charge;

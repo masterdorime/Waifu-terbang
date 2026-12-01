@@ -100,6 +100,31 @@ namespace Sora.Sim
             return true;
         }
 
+        /// <summary>
+        /// Charge earned by a post-stall reversal: paid for <em>heading swept</em>, not time,
+        /// so a full 180° J-turn reaches tier 3 exactly when the nose has come all the way round.
+        /// </summary>
+        public static void AccumulateReversal(ref PlaneState s, in PlaneProfile p,
+                                              float sweptDeg, float dt)
+        {
+            s.charge += sweptDeg / Mathf.Max(p.pivotChargeDegPerUnit, 1f);
+
+            int reached = 0;
+            if (s.charge >= p.tier3Threshold) reached = 3;
+            else if (s.charge >= p.tier2Threshold) reached = 2;
+            else if (s.charge >= p.tier1Threshold) reached = 1;
+
+            if (reached > s.tier)
+            {
+                s.tier = reached;
+                s.timeSinceTierCross = 0f;
+            }
+            else
+            {
+                s.timeSinceTierCross += dt;
+            }
+        }
+
         /// <summary>Advance the chain timer; expiry breaks the chain.</summary>
         public static void Tick(ref PlaneState s, in PlaneProfile p, float dt)
         {

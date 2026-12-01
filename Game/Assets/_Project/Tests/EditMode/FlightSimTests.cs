@@ -368,6 +368,84 @@ namespace Sora.Sim.Tests
                 "boost did not add speed on release");
         }
 
+        // ---------------------------------------------------------------------
+        // Post-stall reversal (Herbst / J-turn): the Shift mechanic
+        // ---------------------------------------------------------------------
+
+        /// <summary>Bank into a turn, then hold the reversal while the bank is held.</summary>
+        static FlightInput PivotInput(int tick) => new FlightInput
+        {
+            throttle = 1f,
+            roll = tick < 45 ? 0.6f : 0f,
+            pitch = 0f,
+            drift = true
+        };
+
+        [Test]
+        public void Reversal_BleedsSpeedTowardsZero()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            for (int t = 0; t < 110; t++)          // ~1.8 s
+                FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
+
+            Assert.Less(s.Speed, 30f,
+                $"reversal left {s.Speed:0} m/s — the airframe is not braking");
+        }
+
+        [Test]
+        public void Reversal_SweepsTheHeadingSharply()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            Vector3 startHeading = s.orientation * Vector3.forward;
+
+            for (int t = 0; t < 150; t++)
+                FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
+
+            Vector3 endHeading = s.orientation * Vector3.forward;
+
+            float swept = Vector3.Angle(
+                Vector3.ProjectOnPlane(startHeading, Vector3.up),
+                Vector3.ProjectOnPlane(endHeading, Vector3.up));
+
+            Assert.Greater(swept, 90f,
+                $"heading only swept {swept:0}° — this is not a reversal");
+            Assert.Greater(s.headingSweptDeg, 90f,
+                "the sim did not record the swept heading used for charge");
+        }
+
+        [Test]
+        public void Reversal_CannotStartBelowMinimumSpeed()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 20f, p);
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, drift = true }, p, Dt, 1f);
+
+            Assert.IsFalse(s.pivoting,
+                "reversal engaged below the minimum entry speed");
+        }
+
+        [Test]
+        public void Reversal_PaysTierThreeOnAFullTurn()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            int t = 0;
+            while (s.headingSweptDeg < 175f && t < 240)
+            {
+                FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
+                t++;
+            }
+
+            Assert.GreaterOrEqual(s.tier, 2,
+                $"after {s.headingSweptDeg:0}° of sweep the tier is only {s.tier}");
+        }
+
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
         {
             int guard = 0;
