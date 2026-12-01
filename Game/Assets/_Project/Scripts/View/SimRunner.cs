@@ -107,6 +107,7 @@ namespace Sora.Gameplay
             float pitch = 0f;
             float roll = 0f;
             bool drift = false;
+            bool brake = false;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -116,6 +117,7 @@ namespace Sora.Gameplay
                 if (kb.dKey.isPressed) roll += 1f;
                 if (kb.aKey.isPressed) roll -= 1f;
                 drift |= kb.leftShiftKey.isPressed;
+                brake |= kb.spaceKey.isPressed;
 
                 if (kb.rKey.wasPressedThisFrame && course != null)
                     ResetToStart();
@@ -130,14 +132,17 @@ namespace Sora.Gameplay
                 drift |= gp.rightTrigger.ReadValue() > 0.35f
                          || gp.buttonSouth.isPressed
                          || gp.leftShoulder.isPressed;
+                brake |= gp.leftTrigger.ReadValue() > 0.35f || gp.buttonEast.isPressed;
             }
 
             return new FlightInput
             {
                 pitch = Mathf.Clamp(pitch, -1f, 1f),
                 roll = Mathf.Clamp(roll, -1f, 1f),
+                steer = Mathf.Clamp(roll, -1f, 1f),
                 throttle = throttle,
-                drift = drift
+                drift = drift,
+                brake = brake
             };
         }
     }

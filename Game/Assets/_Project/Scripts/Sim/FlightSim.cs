@@ -72,10 +72,15 @@ namespace Sora.Sim
                     ? -(p.pivotAlphaDeg / Mathf.Max(p.pivotPitchTime, 0.05f))
                     : 0f;
 
-                yawApplied = Mathf.Clamp(-bankDeg * p.yawFromBank * p.pivotYawMultiplier,
+                // Yaw is applied later as a rotation about the WORLD vertical axis, not the
+                // aircraft's local Y. At 72° of alpha the body Y axis is tilted almost into
+                // the horizontal, so a body-space yaw mostly rolls the aircraft and barely
+                // changes heading. Rotating about the velocity vector is what the real
+                // manoeuvre does — "rolls around its velocity vector while almost stopped".
+                yawApplied = Mathf.Clamp(input.steer * p.pivotYawRate,
                                          -p.pivotYawRate, p.pivotYawRate);
 
-                targetAngular = new Vector3(pitchCmd, yawApplied, -input.roll * p.rollRate * 0.5f);
+                targetAngular = new Vector3(pitchCmd, 0f, -input.roll * p.rollRate * 0.5f);
             }
             else
             {
@@ -101,6 +106,12 @@ namespace Sora.Sim
             float response = 1f - Mathf.Exp(-p.angularResponse * dt);
             s.angularVelocity = Vector3.Lerp(s.angularVelocity, targetAngular, response);
             s.orientation = s.orientation * Quaternion.Euler(s.angularVelocity * dt);
+
+            // Velocity-vector rotation for the reversal: a world-axis yaw, so the heading
+            // actually sweeps no matter how far the nose is pitched up.
+            if (pivoting)
+                s.orientation = Quaternion.AngleAxis(yawApplied * dt, Vector3.up) * s.orientation;
+
             s.orientation.Normalize();
 
             forward = s.orientation * Vector3.forward;
@@ -123,7 +134,15 @@ namespace Sora.Sim
                 // curve bleeds off too instead of lingering at 20 m/s.
                 if (pivoting)
                     accel -= (s.velocity / speed) * p.pivotBrake;
+
+                // Speed brake: against the direction of travel, independent of the pivot.
+                if (input.brake)
+                    accel -= (s.velocity / speed) * p.brakeDecel;
             }
+
+            // The speed brake cuts thrust entirely.
+            if (input.brake)
+                accel -= forward * (input.throttle * p.maxThrust * thrustScale);
 
             accel += Vector3.down * (9.81f * gravityScale);
 
@@ -137,8 +156,8 @@ namespace Sora.Sim
             if (s.boostTimer > 0f)
                 accel += forward * s.boostAccel;
 
-            // Flow speed floor only exists while a chain is alive.
-            if (s.flow > 0)
+            // Flow speed floor only exists while a chain is alive, and braking defeats it.
+            if (s.flow > 0 && !input.brake)
             {
                 float floorSpeed = p.topSpeedReference * (1f + p.flowFloorPerLevel * s.flow);
                 if (speed < floorSpeed)
@@ -195,6 +214,12 @@ namespace Sora.Sim
             s.wasDrifting = input.drift;
             s.pivoting = pivoting;
             s.alphaDeg = alphaDeg;
+
+            // Speed brake breaks the chain on the rising edge only, so holding it does not
+            // spam the reset every tick.
+            if (input.brake && !s.wasBraking && p.brakeBreaksChain)
+                DriftModel.BreakChain(ref s);
+            s.wasBraking = input.brake;
 
             DriftModel.Tick(ref s, p, dt);
 

@@ -57,6 +57,12 @@ namespace Sora.Sim
         [Tooltip("Altitude hold strength when no pitch input is given.")]
         public float assistPitchGain = 0.55f;
 
+        [Header("Brake")]
+        [Tooltip("Deceleration applied while the speed brake is held, m/s^2.")]
+        public float brakeDecel = 24f;
+        [Tooltip("Braking breaks the Flow chain. Off would make it free.")]
+        public bool brakeBreaksChain = true;
+
         // -- Post-stall reversal (Herbst / J-turn), held on the drift button -------------
         [Header("Post-stall reversal")]
         [Tooltip("Angle of attack the nose pitches to. X-31 flew the Herbst at ~70 degrees.")]

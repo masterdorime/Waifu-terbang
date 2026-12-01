@@ -42,8 +42,10 @@ namespace Sora.Sim
             {
                 pitch = Mathf.Clamp(pitch, -1f, 1f),
                 roll = rollCommand,
+                steer = Mathf.Clamp(raw.roll, -1f, 1f),
                 throttle = raw.throttle,
-                drift = raw.drift
+                drift = raw.drift,
+                brake = raw.brake
             };
         }
     }

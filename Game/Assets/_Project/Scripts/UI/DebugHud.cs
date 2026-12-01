@@ -83,7 +83,7 @@ namespace Sora.Gameplay
             Fill(new Rect(chain.x, chain.y, chain.width * chainFrac, chain.height), Dim);
 
             GUILayout.Space(8f);
-            GUILayout.Label("A/D turn · W/S climb-dive · Shift hard turn · R reset", _label);
+            GUILayout.Label("A/D turn · W/S climb · Shift hard turn · Space brake · R reset", _label);
 
             GUILayout.EndArea();
 

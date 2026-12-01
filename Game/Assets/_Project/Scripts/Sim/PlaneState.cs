@@ -8,7 +8,9 @@ namespace Sora.Sim
         public float pitch;   // +1 nose up
         public float roll;    // +1 roll right
         public float throttle; // 0..1
+        public float steer;   // -1 left, +1 right. Raw intent, used by the reversal.
         public bool drift;
+        public bool brake;    // speed brake: cuts thrust, adds deceleration, breaks Flow
         public bool boost;    // reserved: banked boost / ultimate activation
     }
 
@@ -27,6 +29,7 @@ namespace Sora.Sim
         // Drift
         public float gripCurrent;       // smoothed grip used this tick
         public bool wasDrifting;
+        public bool wasBraking;
         public bool pivoting;           // post-stall reversal active
         public float alphaDeg;          // current angle between nose and velocity vector
         public float headingSweptDeg;   // heading change accumulated in this reversal

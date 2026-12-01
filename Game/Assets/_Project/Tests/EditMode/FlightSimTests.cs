@@ -26,6 +26,7 @@ namespace Sora.Sim.Tests
         {
             throttle = 1f,
             roll = tick < 45 ? 0.6f : 0f,
+            steer = 0.6f,
             pitch = Mathf.Sin(tick * 0.05f) * 0.08f,
             drift = true
         };
@@ -189,13 +190,18 @@ namespace Sora.Sim.Tests
         [Test]
         public void SameDrift_OnStraight_ChargesLessThanOnCorner()
         {
+            // Tests the charge model's corner scaling directly. The button now drives the
+            // post-stall reversal, so this guards the economics rather than the binding.
             var p = P();
 
             float ChargeForCorner(float cornerFactor)
             {
-                var s = Fresh(p);
+                var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 90f, p);
+                Vector3 localVel = Quaternion.Inverse(s.orientation) * s.velocity;
+
                 for (int t = 0; t < 90; t++)
-                    FlightSim.Step(ref s, DriftInput(t), p, Dt, cornerFactor);
+                    DriftModel.Accumulate(ref s, p, localVel, Dt, cornerFactor);
+
                 return s.charge;
             }
 
@@ -376,7 +382,8 @@ namespace Sora.Sim.Tests
         static FlightInput PivotInput(int tick) => new FlightInput
         {
             throttle = 1f,
-            roll = tick < 45 ? 0.6f : 0f,
+            roll = tick < 30 ? 0.5f : 0f,
+            steer = 0.7f,
             pitch = 0f,
             drift = true
         };
@@ -400,16 +407,23 @@ namespace Sora.Sim.Tests
             var p = P();
             var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
 
-            Vector3 startHeading = s.orientation * Vector3.forward;
+            Vector3 startHeadingRaw = s.orientation * Vector3.right;
 
             for (int t = 0; t < 150; t++)
                 FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
 
-            Vector3 endHeading = s.orientation * Vector3.forward;
+            // Measure heading with the aircraft's RIGHT vector, not its nose: pitch rotates
+            // the nose into the vertical (making its ground projection meaningless) but
+            // leaves the right vector horizontal, so it tracks yaw exactly.
+            Vector3 startHeading = Vector3.ProjectOnPlane(startHeadingRaw, Vector3.up);
+            Vector3 endHeading = Vector3.ProjectOnPlane(s.orientation * Vector3.right, Vector3.up);
 
-            float swept = Vector3.Angle(
-                Vector3.ProjectOnPlane(startHeading, Vector3.up),
-                Vector3.ProjectOnPlane(endHeading, Vector3.up));
+            float swept = Vector3.Angle(startHeading, endHeading);
+
+            Assert.Greater(s.headingSweptDeg, 150f,
+                $"only {s.headingSweptDeg:0}° of heading was integrated");
+            Assert.Greater(swept, 90f,
+                $"geometric heading only swept {swept:0}° — this is not a reversal");
 
             Assert.Greater(swept, 90f,
                 $"heading only swept {swept:0}° — this is not a reversal");
@@ -517,6 +531,70 @@ namespace Sora.Sim.Tests
             float turned = Vector3.Angle(start, end);
 
             Assert.Greater(turned, 20f, $"steering only turned the aircraft {turned:0}°");
+        }
+
+        // ---------------------------------------------------------------------
+        // Speed brake
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void Brake_SlowsTheAircraftComparedWithFullThrottle()
+        {
+            var p = P();
+
+            float SpeedAfter(bool brake)
+            {
+                var s = Fresh(p);
+                var input = new FlightInput { throttle = 1f, brake = brake };
+                for (int t = 0; t < 90; t++)
+                    FlightSim.Step(ref s, input, p, Dt, 1f);
+                return s.Speed;
+            }
+
+            float coasting = SpeedAfter(false);
+            float braking = SpeedAfter(true);
+
+            Assert.Less(braking, coasting - 5f,
+                $"brake only cost {coasting - braking:0.0} m/s");
+        }
+
+        [Test]
+        public void Brake_BreaksTheFlowChain()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            int tick = 0;
+            DriftToTier(ref s, p, ref tick, 1);
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, drift = false }, p, Dt, 1f);
+            Assert.Greater(s.flow + s.boostTimer, 0f, "precondition: chain should be alive");
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, brake = true }, p, Dt, 1f);
+
+            Assert.AreEqual(0, s.flow, "braking did not break the chain");
+            Assert.AreEqual(0f, s.boostTimer, "braking did not cancel the boost");
+        }
+
+        [Test]
+        public void Brake_OverridesTheFlowSpeedFloor()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            // Pin a high Flow level with low speed: the floor would normally accelerate us.
+            s.flow = p.maxFlow;
+            s.velocity = (s.orientation * Vector3.forward) * 40f;
+
+            float start = s.Speed;
+            var brake = new FlightInput { throttle = 1f, brake = true };
+
+            for (int t = 0; t < 45; t++)
+            {
+                s.flow = p.maxFlow; // keep the chain alive for the test
+                FlightSim.Step(ref s, brake, p, Dt, 1f);
+            }
+
+            Assert.Less(s.Speed, start, "the speed floor overrode the brake");
         }
 
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)

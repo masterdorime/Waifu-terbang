@@ -219,6 +219,51 @@ Starting values (to be felt in M1, not trusted):
 
 Drift-specific tuning (sweet spot, corner factor, tiers, Flow, perfect window) lives in `2026-11-29-drift-and-flow-design.md` §11. None of it is flight-model geometry; it is a curve evaluated on top of the slip value.
 
+### 6.6 Player control scheme (racing assist)
+
+Every successful arcade racer gives one input per result. Ace Combat's **Expert** scheme
+(stick rolls, then you pitch to turn) is realistic and unplayable on a keyboard in a racing
+game; its **Standard** scheme turns directly. We use Standard's readability with full
+capability, via `RacingAssist`:
+
+| Input | Action | Reference |
+|---|---|---|
+| A / D (stick X) | **Turn.** Steer commands a bank angle (55° at full deflection); the aircraft rolls to reach it and the bank produces yaw | Ace Combat Standard, every racer |
+| W / S (stick Y) | Climb / dive | SkyDrift altitude |
+| Shift | **Hard turn** — post-stall reversal (§6.7) | Wipeout airbrake, SkyDrift knife-edge |
+| Space | **Speed brake** — cuts thrust, adds deceleration, breaks the Flow chain | airbrake / handbrake |
+| R | Reset to spawn | — |
+
+**Altitude hold:** with no pitch input the assist cancels vertical velocity, so the aircraft
+tracks the canyon instead of slowly sinking. SkyDrift does this aggressively; we do it gently
+(`assistPitchGain` 0.55).
+
+The assist lives above the simulation. `FlightSim` still receives angular rates, so
+determinism and netcode are unaffected. An **Expert toggle** (direct roll) remains possible
+later as a settings option — same simulation, different mapping.
+
+### 6.7 Post-stall reversal (Shift)
+
+Modelled on the **Herbst maneuver (J-turn)**, not the Cobra: the Cobra returns to its original
+heading, the Herbst actually reverses ~180°.
+
+| Phase | Behaviour | Value |
+|---|---|---|
+| Pitch-up | nose rises to post-stall alpha (X-31 flew the Herbst at ~70°) | 72° over 0.35 s |
+| Brake | the airframe becomes an air brake | 60 m/s² constant |
+| Pivot | rotates about the **world vertical / velocity vector**, not body Y | 110°/s, grip 0.5 |
+| Output | boost paid by **heading swept**, not time | tier per 48° / 96° / 156° |
+
+Two implementation notes that are easy to get wrong:
+
+- **Yaw must be a world-axis rotation.** At 72° alpha the body Y axis is near-horizontal, so a
+  body-space yaw mostly rolls the aircraft and barely changes heading.
+- **Pitch must be speed-guarded.** `Vector3.Angle(forward, velocity)` is meaningless at zero
+  speed and would command continuous pitch, tumbling the aircraft in place.
+
+The cost is real and intentional: you exit pointed the right way at near-zero speed. Correct
+on a 180° hairpin, ruinous on a straight.
+
 ---
 
 ## 7. Netcode
