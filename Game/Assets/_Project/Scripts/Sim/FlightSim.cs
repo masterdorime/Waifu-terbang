@@ -49,11 +49,13 @@ namespace Sora.Sim
 
             // Yaw is driven by bank, not by a raw axis — this is what makes it read as flight.
             float driftYawAuthority = input.drift ? 1.35f : 1f;
+            float yawRate = Mathf.Clamp(-bankDeg * p.yawFromBank * driftYawAuthority,
+                                        -p.maxYawRate, p.maxYawRate);
 
             Vector3 targetAngular = new Vector3(
-                -input.pitch * p.pitchRate,                       // +pitch input = nose up
-                -bankDeg * p.yawFromBank * driftYawAuthority,     // bank right (bankDeg<0) = yaw right
-                -input.roll * p.rollRate);                        // +roll input = roll right
+                -input.pitch * p.pitchRate,   // +pitch input = nose up
+                yawRate,                      // bank right (bankDeg<0) = yaw right
+                -input.roll * p.rollRate);    // +roll input = roll right
 
             // Gentle auto-level: torque back toward world-up when not drifting.
             if (!input.drift)
@@ -69,6 +71,10 @@ namespace Sora.Sim
             s.orientation = s.orientation * Quaternion.Euler(s.angularVelocity * dt);
             s.orientation.Normalize();
 
+            // Recompute body axes after rotating, so thrust and lift act on the current pose.
+            forward = s.orientation * Vector3.forward;
+            up = s.orientation * Vector3.up;
+
             // ---- 2. Forces -------------------------------------------------------
             float speed = s.velocity.magnitude;
 
@@ -80,15 +86,27 @@ namespace Sora.Sim
                 accel -= (s.velocity / speed) * drag;
             }
 
-            accel += Vector3.down * (9.81f * p.gravityScale);
+            float gravityStrength = 9.81f * p.gravityScale;
+            accel += Vector3.down * gravityStrength;
+
+            // Lift along the plane's own up axis. At liftReferenceSpeed this cancels gravity,
+            // so level flight is neutral and banking is what makes you sink — the core of
+            // the energy economy without a stall model.
+            float liftRatio = Mathf.Clamp01(speed / Mathf.Max(p.liftReferenceSpeed, 1f));
+            accel += up * (gravityStrength * p.liftScale * liftRatio);
 
             if (s.boostTimer > 0f)
                 accel += forward * s.boostAccel;
 
-            // Flow speed floor: recovers toward the floor, never pushes above it.
-            float floorSpeed = p.topSpeedReference * (1f + p.flowFloorPerLevel * s.flow);
-            if (speed < floorSpeed)
-                accel += forward * ((floorSpeed - speed) * p.floorRecoveryRate);
+            // Flow speed floor: only exists while a chain is alive. At Flow 0 there is no floor
+            // at all, otherwise throttle would be meaningless and the plane would be pinned at
+            // top speed — which is exactly what made it feel uncontrollable.
+            if (s.flow > 0)
+            {
+                float floorSpeed = p.topSpeedReference * (1f + p.flowFloorPerLevel * s.flow);
+                if (speed < floorSpeed)
+                    accel += forward * ((floorSpeed - speed) * p.floorRecoveryRate);
+            }
 
             s.velocity += accel * dt;
 
@@ -128,6 +146,41 @@ namespace Sora.Sim
                     s.boostAccel = 0f;
                 }
             }
+        }
+
+        /// <summary>
+        /// Full corridor containment: walls, floor and ceiling. Pure arithmetic on the plane's
+        /// position in corridor space, so it is testable without a scene and identical on every peer.
+        /// </summary>
+        /// <param name="lateral">Plane's lateral offset from the corridor centreline.</param>
+        /// <param name="lateralAxis">Unit lateral axis in world space.</param>
+        /// <param name="floorY">World Y of the corridor floor.</param>
+        /// <param name="ceilingY">World Y of the corridor rim.</param>
+        public static bool ResolveCorridor(ref PlaneState s, float halfWidth, float lateral,
+                                           Vector3 lateralAxis, float floorY, float ceilingY,
+                                           PlaneProfile p)
+        {
+            bool hit = ResolveWall(ref s, halfWidth, lateral, lateralAxis, p);
+
+            float floorLimit = floorY + p.planeRadius;
+            if (s.position.y < floorLimit)
+            {
+                s.position.y = floorLimit;
+                if (s.velocity.y < 0f) s.velocity.y *= -0.15f;
+                DriftModel.BreakChain(ref s);
+                hit = true;
+            }
+
+            float ceilingLimit = ceilingY - p.planeRadius;
+            if (s.position.y > ceilingLimit)
+            {
+                s.position.y = ceilingLimit;
+                if (s.velocity.y > 0f) s.velocity.y *= -0.2f;
+                DriftModel.BreakChain(ref s);
+                hit = true;
+            }
+
+            return hit;
         }
 
         /// <summary>

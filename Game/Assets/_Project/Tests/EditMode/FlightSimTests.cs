@@ -245,6 +245,55 @@ namespace Sora.Sim.Tests
             Assert.AreEqual(0f, s.charge, 1e-4f, "wall contact left charge");
         }
 
+        // ---------------------------------------------------------------------
+        // Corridor containment — the bug that let you fall through the floor
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void CorridorClamp_PreventsFallingThroughTheFloor()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(new Vector3(600f, -50f, 0f), Quaternion.identity, 0f, p);
+
+            bool hit = FlightSim.ResolveCorridor(ref s, halfWidth: 110f, lateral: 0f,
+                                                 lateralAxis: Vector3.right,
+                                                 floorY: 0f, ceilingY: 70f, p: p);
+
+            Assert.IsTrue(hit, "falling through the floor was not detected");
+            Assert.GreaterOrEqual(s.position.y, p.planeRadius, "plane ended up below the floor");
+        }
+
+        [Test]
+        public void CorridorClamp_PreventsRisingThroughTheRim()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(new Vector3(600f, 400f, 0f), Quaternion.identity, 0f, p);
+
+            FlightSim.ResolveCorridor(ref s, halfWidth: 110f, lateral: 0f,
+                                      lateralAxis: Vector3.right,
+                                      floorY: 0f, ceilingY: 70f, p: p);
+
+            Assert.LessOrEqual(s.position.y, 70f - p.planeRadius, "plane escaped over the rim");
+        }
+
+        // ---------------------------------------------------------------------
+        // Lift — level flight must be neutral, or the plane cannot be controlled
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void LevelFlight_AtReferenceSpeed_DoesNotSink()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, p.liftReferenceSpeed, p);
+
+            var level = new FlightInput { throttle = 1f };
+            for (int t = 0; t < 120; t++)
+                FlightSim.Step(ref s, level, p, Dt, 1f);
+
+            Assert.Greater(s.position.y, -2f,
+                "level flight sank — the plane has no usable lift");
+        }
+
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
         {
             int guard = 0;

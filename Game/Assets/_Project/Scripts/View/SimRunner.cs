@@ -41,7 +41,7 @@ namespace Sora.Gameplay
 
         public void ResetToStart()
         {
-            Vector3 start = course != null ? course.PointAt(0f) : new Vector3(0f, 0f, -40f);
+            Vector3 start = course != null ? course.SpawnPoint : new Vector3(0f, 34f, -40f);
             Quaternion rot = course != null ? course.RotationAt(0f) : Quaternion.identity;
 
             _current = FlightSim.CreateAt(start, rot, 80f, profile);

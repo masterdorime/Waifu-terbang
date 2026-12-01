@@ -66,17 +66,12 @@ namespace Sora.Gameplay
             Vector3 radial = flat / r;
             float lateral = r - radius;
 
-            FlightSim.ResolveWall(ref s, halfWidth, lateral, radial, p);
-
-            // Ceiling: keep the plane below the canyon rim.
-            float ceiling = wallHeight - p.planeRadius;
-            if (s.position.y > ceiling)
-            {
-                s.position.y = ceiling;
-                if (s.velocity.y > 0f) s.velocity.y *= -0.2f;
-                DriftModel.BreakChain(ref s);
-            }
+            FlightSim.ResolveCorridor(ref s, halfWidth, lateral, radial,
+                                      floorY: 0f, ceilingY: wallHeight, p: p);
         }
+
+        /// <summary>Where the plane should start: on the centreline, well clear of the floor.</summary>
+        public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * 34f;
 
         // ---- Mesh -------------------------------------------------------------
 

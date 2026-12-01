@@ -17,15 +17,22 @@ namespace Sora.Sim
         public float maxThrust = 55f;          // m/s^2 at full throttle
         public float dragLinear = 0.03f;       // c1 * v
         public float dragQuadratic = 0.00412f; // c2 * v^2  -> top speed ~112 m/s (~403 km/h)
-        public float gravityScale = 0.5f;
+        public float gravityScale = 0.55f;
+
+        [Header("Lift")]
+        [Tooltip("Multiplier on gravity. At liftReferenceSpeed this exactly cancels gravity.")]
+        public float liftScale = 1f;
+        [Tooltip("Speed at which level flight is neutral: no climb, no sink.")]
+        public float liftReferenceSpeed = 95f;
 
         // -- Control ----------------------------------------------------------
         [Header("Control")]
         public float pitchRate = 105f;         // deg/s
         public float rollRate = 220f;          // deg/s
-        public float yawFromBank = 0.85f;      // deg/s of yaw per deg of bank
-        public float angularResponse = 9f;     // 1/s smoothing toward target rate
-        public float autoLevelStrength = 0.9f;
+        public float yawFromBank = 0.55f;      // deg/s of yaw per deg of bank
+        public float maxYawRate = 45f;         // deg/s — stops full-bank turns from snapping
+        public float angularResponse = 6.5f;   // 1/s smoothing toward target rate
+        public float autoLevelStrength = 1.6f;
 
         // -- Grip / drift -----------------------------------------------------
         [Header("Grip")]

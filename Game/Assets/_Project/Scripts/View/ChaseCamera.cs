@@ -68,6 +68,12 @@ namespace Sora.Gameplay
             transform.position = Vector3.Lerp(transform.position, desired,
                 1f - Mathf.Exp(-positionDamping * Time.deltaTime));
 
+            // Never let the camera drop through the canyon floor or rise past the rim.
+            transform.position = new Vector3(
+                transform.position.x,
+                Mathf.Clamp(transform.position.y, 3f, 62f),
+                transform.position.z);
+
             float bankDeg = Vector3.SignedAngle(Vector3.up, s.orientation * Vector3.up,
                                                 s.orientation * Vector3.forward);
 
