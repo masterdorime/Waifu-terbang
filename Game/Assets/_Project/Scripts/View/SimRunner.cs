@@ -36,6 +36,15 @@ namespace Sora.Gameplay
         void Awake()
         {
             if (course == null) course = FindFirstObjectByType<CorridorCourse>();
+
+            // Drift is invisible without the trail; add it automatically so a generated scene
+            // cannot end up with a silent drift.
+            if (GetComponent<DriftVisuals>() == null)
+            {
+                var visuals = gameObject.AddComponent<DriftVisuals>();
+                visuals.runner = this;
+            }
+
             ResetToStart();
         }
 

@@ -48,9 +48,12 @@ namespace Sora.Sim
             float bankDeg = Vector3.SignedAngle(Vector3.up, up, forward);
 
             // Yaw is driven by bank, not by a raw axis — this is what makes it read as flight.
-            float driftYawAuthority = input.drift ? 1.35f : 1f;
-            float yawRate = Mathf.Clamp(-bankDeg * p.yawFromBank * driftYawAuthority,
-                                        -p.maxYawRate, p.maxYawRate);
+            // Drifting raises both the authority and the ceiling so the nose can lead far
+            // enough to actually read as a slip angle.
+            float yawAuthority = input.drift ? p.driftYawMultiplier : 1f;
+            float yawCeiling = input.drift ? p.driftMaxYawRate : p.maxYawRate;
+            float yawRate = Mathf.Clamp(-bankDeg * p.yawFromBank * yawAuthority,
+                                        -yawCeiling, yawCeiling);
 
             Vector3 targetAngular = new Vector3(
                 -input.pitch * p.pitchRate,   // +pitch input = nose up
@@ -120,6 +123,20 @@ namespace Sora.Sim
                               Mathf.Exp(-s.gripCurrent * dt);
             localVelocity = lateral + Vector3.forward * localVelocity.z;
             s.velocity = s.orientation * localVelocity;
+
+            // Drift scrub: holding a slip costs forward speed. Without this, drifting is free
+            // turning and the boost has nothing to recover.
+            if (input.drift)
+            {
+                float slipRad = Mathf.Atan2(Mathf.Abs(localVelocity.x),
+                                            Mathf.Max(localVelocity.z, 0.01f));
+                if (slipRad > 0.15f)
+                {
+                    float current = s.velocity.magnitude;
+                    if (current > 1f)
+                        s.velocity -= (s.velocity / current) * (slipRad * p.driftScrub * dt);
+                }
+            }
 
             // ---- 4. Integrate ----------------------------------------------------
             s.position += s.velocity * dt;

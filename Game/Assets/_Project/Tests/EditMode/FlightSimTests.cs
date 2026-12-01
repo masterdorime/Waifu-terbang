@@ -17,11 +17,15 @@ namespace Sora.Sim.Tests
         static PlaneState Fresh(PlaneProfile p) =>
             FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 90f, p);
 
-        /// <summary>Deterministic scripted input: a banked drift held for the whole run.</summary>
+        /// <summary>
+        /// Deterministic scripted input that banks into a turn and then holds the bank while
+        /// drifting — which is how a player actually flies. Holding the roll axis forever would
+        /// roll the aircraft continuously and never settle into a slip.
+        /// </summary>
         static FlightInput DriftInput(int tick) => new FlightInput
         {
             throttle = 1f,
-            roll = 0.55f,
+            roll = tick < 45 ? 0.6f : 0f,
             pitch = Mathf.Sin(tick * 0.05f) * 0.08f,
             drift = true
         };
@@ -292,6 +296,76 @@ namespace Sora.Sim.Tests
 
             Assert.Greater(s.position.y, -2f,
                 "level flight sank — the plane has no usable lift");
+        }
+
+        // ---------------------------------------------------------------------
+        // Drift must be felt, not just simulated: real slip angle, real speed cost
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void Drifting_ProducesAVisibleSlipAngle()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            for (int t = 0; t < 90; t++)
+                FlightSim.Step(ref s, DriftInput(t), p, Dt, 1f);
+
+            Vector3 local = Quaternion.Inverse(s.orientation) * s.velocity;
+            float slip = DriftModel.SlipYawDeg(local);
+
+            Assert.Greater(slip, 25f,
+                $"slip angle only {slip:0}° — the drift is invisible");
+        }
+
+        [Test]
+        public void Drifting_CostsForwardSpeed_ComparedWithLevelFlight()
+        {
+            var p = P();
+
+            float SpeedAfter(bool drifting)
+            {
+                var s = Fresh(p);
+                for (int t = 0; t < 90; t++)
+                {
+                    var input = drifting
+                        ? DriftInput(t)
+                        : new FlightInput { throttle = 1f, roll = 0.55f };
+                    FlightSim.Step(ref s, input, p, Dt, 1f);
+                }
+                return s.Speed;
+            }
+
+            float level = SpeedAfter(false);
+            float drift = SpeedAfter(true);
+
+            Assert.Less(drift, level - 1.5f,
+                $"drifting cost {level - drift:0.0} m/s — not enough to feel like a trade");
+        }
+
+        [Test]
+        public void ReleasingADrift_AddsSpeed()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            int t = 0;
+            while (s.tier < 1 && t < 60 * 6)
+            {
+                FlightSim.Step(ref s, DriftInput(t), p, Dt, 1f);
+                t++;
+            }
+
+            Assert.GreaterOrEqual(s.tier, 1, "could not charge tier 1");
+
+            float before = s.Speed;
+            var release = new FlightInput { throttle = 1f, drift = false };
+
+            for (int i = 0; i < 45; i++)
+                FlightSim.Step(ref s, release, p, Dt, 1f);
+
+            Assert.Greater(s.Speed, before,
+                "boost did not add speed on release");
         }
 
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
