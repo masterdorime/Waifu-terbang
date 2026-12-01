@@ -446,6 +446,79 @@ namespace Sora.Sim.Tests
                 $"after {s.headingSweptDeg:0}° of sweep the tier is only {s.tier}");
         }
 
+        // ---------------------------------------------------------------------
+        // Racing assist: one input, one result
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void Assist_SteerRight_BanksRight()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            var raw = new FlightInput { throttle = 1f, roll = 1f };  // D
+            for (int t = 0; t < 60; t++)
+            {
+                var input = RacingAssist.Apply(raw, s, p.assistMaxBankDeg, p.assistSteerGain);
+                FlightSim.Step(ref s, input, p, Dt, 1f);
+            }
+
+            Vector3 forward = s.orientation * Vector3.forward;
+            Vector3 up = s.orientation * Vector3.up;
+            float bank = Vector3.SignedAngle(Vector3.up, up, forward);
+
+            Assert.Less(bank, -20f,
+                $"steering right produced a bank of {bank:0}° (negative = right)");
+        }
+
+        [Test]
+        public void Assist_ReturnsToWingsLevel_WhenSteerReleased()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            var steer = new FlightInput { throttle = 1f, roll = 1f };
+            for (int t = 0; t < 45; t++)
+            {
+                var input = RacingAssist.Apply(steer, s, p.assistMaxBankDeg, p.assistSteerGain);
+                FlightSim.Step(ref s, input, p, Dt, 1f);
+            }
+
+            var release = new FlightInput { throttle = 1f, roll = 0f };
+            for (int t = 0; t < 180; t++)
+            {
+                var input = RacingAssist.Apply(release, s, p.assistMaxBankDeg, p.assistSteerGain);
+                FlightSim.Step(ref s, input, p, Dt, 1f);
+            }
+
+            Vector3 forward = s.orientation * Vector3.forward;
+            Vector3 up = s.orientation * Vector3.up;
+            float bank = Mathf.Abs(Vector3.SignedAngle(Vector3.up, up, forward));
+
+            Assert.Less(bank, 15f, $"bank stayed at {bank:0}° after releasing steer");
+        }
+
+        [Test]
+        public void Assist_SteeringActuallyChangesHeading()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            Vector3 start = Vector3.ProjectOnPlane(s.orientation * Vector3.forward, Vector3.up);
+
+            var raw = new FlightInput { throttle = 1f, roll = 1f };
+            for (int t = 0; t < 120; t++)
+            {
+                var input = RacingAssist.Apply(raw, s, p.assistMaxBankDeg, p.assistSteerGain);
+                FlightSim.Step(ref s, input, p, Dt, 1f);
+            }
+
+            Vector3 end = Vector3.ProjectOnPlane(s.orientation * Vector3.forward, Vector3.up);
+            float turned = Vector3.Angle(start, end);
+
+            Assert.Greater(turned, 20f, $"steering only turned the aircraft {turned:0}°");
+        }
+
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
         {
             int guard = 0;

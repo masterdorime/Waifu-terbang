@@ -49,6 +49,14 @@ namespace Sora.Sim
                  "Makes a drift cost speed so a boost feels like recovery.")]
         public float driftScrub = 7f;
 
+        [Header("Racing assist")]
+        [Tooltip("Bank angle a full steer input commands. 55 is a committed racing turn.")]
+        public float assistMaxBankDeg = 55f;
+        [Tooltip("How hard the roll chases the commanded bank. Higher = snappier steering.")]
+        public float assistSteerGain = 0.05f;
+        [Tooltip("Altitude hold strength when no pitch input is given.")]
+        public float assistPitchGain = 0.55f;
+
         // -- Post-stall reversal (Herbst / J-turn), held on the drift button -------------
         [Header("Post-stall reversal")]
         [Tooltip("Angle of attack the nose pitches to. X-31 flew the Herbst at ~70 degrees.")]

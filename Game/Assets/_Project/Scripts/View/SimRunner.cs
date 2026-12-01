@@ -61,7 +61,7 @@ namespace Sora.Gameplay
 
         void Update()
         {
-            var input = ReadInput();
+            var raw = ReadInput();
 
             _accumulator += Time.deltaTime;
 
@@ -75,6 +75,13 @@ namespace Sora.Gameplay
                 steps++;
 
                 _previous = _current;
+
+                // RacingAssist converts steer/pitch into aircraft attitude so that one input
+                // produces one result, like every other racer.
+                FlightInput input = RacingAssist.Apply(raw, _current,
+                                                       profile.assistMaxBankDeg,
+                                                       profile.assistSteerGain,
+                                                       profile.assistPitchGain);
 
                 float cornerFactor = course != null ? course.CornerFactorAt(_current.position) : 1f;
                 FlightSim.Step(ref _current, input, profile, FlightSim.FixedDelta, cornerFactor);
@@ -108,7 +115,7 @@ namespace Sora.Gameplay
                 if (kb.sKey.isPressed) pitch -= 1f;
                 if (kb.dKey.isPressed) roll += 1f;
                 if (kb.aKey.isPressed) roll -= 1f;
-                drift |= kb.leftShiftKey.isPressed || kb.spaceKey.isPressed;
+                drift |= kb.leftShiftKey.isPressed;
 
                 if (kb.rKey.wasPressedThisFrame && course != null)
                     ResetToStart();
