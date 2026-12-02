@@ -172,7 +172,7 @@ namespace Sora.UI
 
             var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f), 0f, 0f, 0f, 0f);
             var number = UiFactory.AddText(rt, "Index", index,
-                MenuFonts.BodyMedium, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.A3, 1f),
+                MenuFonts.Mono, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.A3, 1f),
                 TextAlignmentOptions.Left,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(0f, 12f), new Vector2(40f, 16f), 3f);
@@ -232,7 +232,7 @@ namespace Sora.UI
                 new Vector2(x, y + 86f), new Vector2(560f, 22f), 2f);
 
             _statsLine = UiFactory.AddText(root, "StatsLine", string.Empty,
-                MenuFonts.BodyMedium, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.A6, 0.9f),
+                MenuFonts.Mono, 11f, MenuTheme.Alpha(MenuTheme.A6, 0.9f),
                 TextAlignmentOptions.Left,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(x, y + 60f), new Vector2(420f, 16f), 4f);
@@ -248,7 +248,7 @@ namespace Sora.UI
                 new Vector2(x + 104f, y + 25f), new Vector2(260f, 16f), 5f);
 
             _number = UiFactory.AddText(root, "PilotNumber", string.Empty,
-                MenuFonts.Display, 58f, MenuTheme.Alpha(MenuTheme.A6, 0.45f),
+                MenuFonts.Mono, 52f, MenuTheme.Alpha(MenuTheme.A6, 0.45f),
                 TextAlignmentOptions.Right,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(x + 520f, y + 104f), new Vector2(100f, 60f), 0f);

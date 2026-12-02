@@ -56,11 +56,20 @@ We do **not** use Endfield's official images or copy composition pixel-for-pixel
 
 ## Type
 
-- Display / headings: **Barlow Condensed** (Bold / SemiBold). Large, tight, all-caps.
-- Body / labels: **Barlow** (Regular / Medium / SemiBold).
-- Numerals: tabular. The current Barlow assets are not verified for tabular figures; when the results table becomes production, add a tabular-numeral font or enable `tnum` in the TMP/UI Toolkit font asset.
+The stack now mirrors the actual Endfield type roles, with licence-safe choices:
+
+| Role | Face | Licence |
+|---|---|---|
+| Display / headings / body / logo | **HarmonyOS Sans** (Regular, Medium, Bold, Black) | HarmonyOS Sans Fonts License Agreement: free commercial use and embedding, **must credit**, **no modification** |
+| Numbers, telemetry, IDs, micro labels | **Iosevka** (Regular) | SIL Open Font License 1.1 |
+| Optional wide display | **Novecento Sans Wide** | **Not free for app embedding** — the free desktop styles are desktop-only. Buy an app licence or use HarmonyOS Black as the stand-in |
+
+- Use HarmonyOS Sans for essentially all interface text; it has proportional and tabular figures.
+- Use Iosevka only where a technical, fixed-width voice helps: split times, gap columns, IDs, telemetry, keyboard caps.
 - Micro labels: 9–11px, tracking 0.24–0.42em.
 - No thin weights, no script faces, no decorative serif.
+- **Do not use SF Mono / SF Compact** (Apple proprietary) or unlicensed Novecento files in a build.
+- The HarmonyOS licence requires a prominent notice in the software; keep it in `CREDITS.md` and an in-game credits view.
 
 ## Motion
 

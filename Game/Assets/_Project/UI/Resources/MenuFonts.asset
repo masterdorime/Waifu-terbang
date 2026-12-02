@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ad68e736c5609a4e8866fc480413b90, type: 3}
   m_Name: MenuFonts
   m_EditorClassIdentifier: Assembly-CSharp::Sora.UI.MenuFonts
-  display: {fileID: 11400000, guid: 3b7593ee2dc1acc4eafd73ba2d3b0b29, type: 2}
-  displaySemi: {fileID: 11400000, guid: 56898c524b0fd214a8c7bb9a20a4d8c4, type: 2}
-  body: {fileID: 11400000, guid: 40536614c3fd74a42b985039df7d0dde, type: 2}
-  bodyMedium: {fileID: 11400000, guid: d88796a5eef64f94885fb7eb1a2210c8, type: 2}
-  bodySemi: {fileID: 11400000, guid: aaf0df072d4a1eb4bac9db64227ee444, type: 2}
+  display: {fileID: 11400000, guid: d0f0eb46c43ce0b4a8f7e80d8f67692f, type: 2}
+  displaySemi: {fileID: 11400000, guid: 1a4a44cbd07ba91458fad9a12bd6da9c, type: 2}
+  body: {fileID: 11400000, guid: 55fb473f33ae82e4b947492c1a221fdf, type: 2}
+  bodyMedium: {fileID: 11400000, guid: 7a755dc0974b8064ca339681d320c260, type: 2}
+  bodySemi: {fileID: 11400000, guid: 1a4a44cbd07ba91458fad9a12bd6da9c, type: 2}
+  mono: {fileID: 11400000, guid: 1cdddd159f042b744b4ebdf47cb35dcc, type: 2}

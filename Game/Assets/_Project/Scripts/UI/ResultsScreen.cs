@@ -116,7 +116,7 @@ namespace Sora.UI
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(74f, 688f), new Vector2(160f, 14f), 5f);
             UiFactory.AddText(root, "BestLap", "01:12.480",
-                MenuFonts.DisplaySemi, 32f, MenuTheme.Alpha(MenuTheme.A6, 1f),
+                MenuFonts.Mono, 30f, MenuTheme.Alpha(MenuTheme.A6, 1f),
                 TextAlignmentOptions.Left,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(74f, 652f), new Vector2(260f, 34f), 2f);
@@ -127,7 +127,7 @@ namespace Sora.UI
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(360f, 688f), new Vector2(160f, 14f), 5f);
             UiFactory.AddText(root, "PeakFlow", "05  //  OVERDRIVE",
-                MenuFonts.DisplaySemi, 32f, MenuTheme.Alpha(MenuTheme.X1, 1f),
+                MenuFonts.Mono, 30f, MenuTheme.Alpha(MenuTheme.X1, 1f),
                 TextAlignmentOptions.Left,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(360f, 652f), new Vector2(360f, 34f), 3f);

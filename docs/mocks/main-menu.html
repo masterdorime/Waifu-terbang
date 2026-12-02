@@ -3,45 +3,57 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Sora Circuit GP — High-Fidelity Main Menu Study</title>
+<title>Sora Circuit GP - High-Fidelity Main Menu Study</title>
 <style>
   @font-face {
-    font-family: "Barlow";
-    src: url("../../Game/Assets/_Project/UI/Fonts/Barlow-Regular.ttf") format("truetype");
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Regular.ttf") format("truetype");
     font-weight: 400;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
-    font-family: "Barlow";
-    src: url("../../Game/Assets/_Project/UI/Fonts/Barlow-Medium.ttf") format("truetype");
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Medium.ttf") format("truetype");
     font-weight: 500;
     font-style: normal;
     font-display: swap;
   }
   @font-face {
-    font-family: "Barlow";
-    src: url("../../Game/Assets/_Project/UI/Fonts/Barlow-SemiBold.ttf") format("truetype");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Barlow Condensed";
-    src: url("../../Game/Assets/_Project/UI/Fonts/BarlowCondensed-SemiBold.ttf") format("truetype");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Barlow Condensed";
-    src: url("../../Game/Assets/_Project/UI/Fonts/BarlowCondensed-Bold.ttf") format("truetype");
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Bold.ttf") format("truetype");
     font-weight: 700;
     font-style: normal;
     font-display: swap;
   }
-
-  :root {
+  @font-face {
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Black.ttf") format("truetype");
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Iosevka";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Iosevka";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Iosevka";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }  :root {
     --ink: #121316;
     --charcoal: #23262b;
     --steel: #3e4348;
@@ -58,7 +70,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #08090b; overflow: hidden; }
   body {
-    font-family: "Barlow", "Segoe UI", sans-serif;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
     color: var(--paper);
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
@@ -153,22 +165,22 @@
   .wordmark {
     position: absolute;
     z-index: 4;
+    font-synthesis: none;
     margin: 0;
     left: 56px; top: 84px;
-    font-family: "Barlow Condensed", "Barlow", sans-serif;
-    font-weight: 700;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
+    font-weight: 900;
     font-size: 104px;
     line-height: 0.82;
     letter-spacing: -0.02em;
     color: var(--paper);
     text-transform: uppercase;
-    text-shadow: 0 2px 0 rgba(0,0,0,0.18);
   }
   .wordmark-sub {
     position: absolute;
     z-index: 4;
     left: 64px; top: 196px;
-    font-family: "Barlow Condensed", sans-serif;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
     font-weight: 600;
     font-size: 34px;
     line-height: 1;
@@ -218,6 +230,7 @@
   }
   .primary .meta {
     display: flex;
+    font-family: "Iosevka", monospace;
     justify-content: space-between;
     align-items: center;
     width: 358px;
@@ -229,9 +242,10 @@
   }
   .primary .label {
     display: block;
+    font-synthesis: none;
     margin-top: 2px;
-    font-family: "Barlow Condensed", sans-serif;
-    font-weight: 700;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
+    font-weight:  900;
     font-size: 104px;
     line-height: 0.9;
     letter-spacing: -0.015em;
@@ -295,6 +309,8 @@
   }
   .route .num {
     width: 28px;
+    font-family: "Iosevka", monospace;
+    font-size: 10px;
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.18em;
@@ -302,7 +318,7 @@
   }
   .route .name {
     flex: 1;
-    font-family: "Barlow Condensed", sans-serif;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
     font-weight: 600;
     font-size: 24px;
     letter-spacing: 0.08em;
@@ -336,7 +352,8 @@
   }
   .pairing .name {
     margin-top: 8px;
-    font-family: "Barlow Condensed", sans-serif;
+    font-synthesis: none;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
     font-weight: 700;
     font-size: 46px;
     line-height: 0.9;
@@ -361,6 +378,7 @@
   }
   .pairing .stats {
     margin-top: 8px;
+    font-family: "Iosevka", monospace;
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.2em;
@@ -428,8 +446,9 @@
   }
   .right-tag .big {
     position: absolute;
+    font-family: "Iosevka", monospace;
     right: 10px; bottom: 4px;
-    font-family: "Barlow Condensed", sans-serif;
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
     font-weight: 700;
     font-size: 62px;
     line-height: 0.8;
@@ -480,6 +499,7 @@
   }
   .bottom-bar .key b {
     color: var(--paper);
+    font-family: "Iosevka", monospace;
     font-weight: 600;
   }
 

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 57763284c35a812488a9ac2044f5e7df
+guid: 131cde0c2c11e74449f8744b97cfda30
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Barlow
+  - Iosevka
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

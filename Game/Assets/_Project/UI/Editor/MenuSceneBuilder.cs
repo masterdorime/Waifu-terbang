@@ -105,11 +105,12 @@ namespace Sora.UI.EditorTools
 
         static void EnsureFonts()
         {
-            var display = MakeFont(FontsDir + "/BarlowCondensed-Bold.ttf", FontsDir + "/BarlowCondensed-Bold SDF.asset");
-            var displaySemi = MakeFont(FontsDir + "/BarlowCondensed-SemiBold.ttf", FontsDir + "/BarlowCondensed-SemiBold SDF.asset");
-            var body = MakeFont(FontsDir + "/Barlow-Regular.ttf", FontsDir + "/Barlow-Regular SDF.asset");
-            var bodyMedium = MakeFont(FontsDir + "/Barlow-Medium.ttf", FontsDir + "/Barlow-Medium SDF.asset");
-            var bodySemi = MakeFont(FontsDir + "/Barlow-SemiBold.ttf", FontsDir + "/Barlow-SemiBold SDF.asset");
+            var display = MakeFont(FontsDir + "/HarmonyOS_Sans_Black.ttf", FontsDir + "/HarmonyOSBlack SDF.asset");
+            var displaySemi = MakeFont(FontsDir + "/HarmonyOS_Sans_Bold.ttf", FontsDir + "/HarmonyOSBold SDF.asset");
+            var body = MakeFont(FontsDir + "/HarmonyOS_Sans_Regular.ttf", FontsDir + "/HarmonyOSRegular SDF.asset");
+            var bodyMedium = MakeFont(FontsDir + "/HarmonyOS_Sans_Medium.ttf", FontsDir + "/HarmonyOSMedium SDF.asset");
+            var bodySemi = displaySemi;
+            var mono = MakeFont(FontsDir + "/Iosevka-Regular-Subset.ttf", FontsDir + "/IosevkaRegular SDF.asset");
 
             string path = DataDir + "/MenuFonts.asset";
             var fonts = AssetDatabase.LoadAssetAtPath<MenuFonts>(path);
@@ -124,6 +125,7 @@ namespace Sora.UI.EditorTools
             fonts.body = body;
             fonts.bodyMedium = bodyMedium;
             fonts.bodySemi = bodySemi;
+            fonts.mono = mono;
             EditorUtility.SetDirty(fonts);
         }
 

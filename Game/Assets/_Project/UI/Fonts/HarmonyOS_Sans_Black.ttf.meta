@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 8ca9d481fec48d84fa97d91d730bcde5
+guid: 135bf3aeec65ff5449316cbce771f3f9
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Barlow Condensed
+  - HarmonyOS Sans
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

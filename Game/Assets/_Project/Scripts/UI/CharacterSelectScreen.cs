@@ -87,7 +87,7 @@ namespace Sora.UI
         void BuildIdentity(Transform root)
         {
             _selectionIndex = UiFactory.AddText(root, "SelectionIndex", "01 / 03",
-                MenuFonts.BodyMedium, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.B4, 1f),
+                MenuFonts.Mono, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.B4, 1f),
                 TextAlignmentOptions.Left,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(72f, 880f), new Vector2(300f, 16f), 6f);
@@ -117,7 +117,7 @@ namespace Sora.UI
                 new Vector2(74f, 690f), new Vector2(400f, 16f), 5f);
 
             _number = UiFactory.AddText(root, "Number", string.Empty,
-                MenuFonts.Display, 86f, MenuTheme.Alpha(MenuTheme.A3, 1f),
+                MenuFonts.Mono, 74f, MenuTheme.Alpha(MenuTheme.A3, 1f),
                 TextAlignmentOptions.Right,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(520f, 780f), new Vector2(120f, 94f), 0f);
@@ -203,7 +203,7 @@ namespace Sora.UI
                 _cardRules[i] = rule;
 
                 UiFactory.AddText(root, "CardIndex" + i, pilot.number,
-                    MenuFonts.BodyMedium, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.A5, 1f),
+                    MenuFonts.Mono, MenuTheme.TypeMicro, MenuTheme.Alpha(MenuTheme.A5, 1f),
                     TextAlignmentOptions.Left,
                     Vector2.zero, Vector2.zero, Vector2.zero,
                     new Vector2(x + 12f, y + 82f), new Vector2(40f, 14f), 3f);

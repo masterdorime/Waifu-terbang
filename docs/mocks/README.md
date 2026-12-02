@@ -9,6 +9,12 @@
 
 The left rail, typography, hierarchy, route index, nameplate, season tag, lower third, contour motif and dither screen are original UI work built for Sora Circuit GP. They follow the editorial direction in `docs/UI_DIRECTION.md`.
 
+### Type
+
+- **HarmonyOS Sans** — headings, body, logo. Free for commercial use and embedding under the HarmonyOS Sans Fonts License Agreement; credit required, no modification.
+- **Iosevka** — numbers, telemetry, keyboard caps, technical labels. SIL OFL 1.1.
+- **Novecento Sans Wide** is not used here: its free desktop styles are not licensed for app embedding. If the owner wants the exact wide display face, we need an app-embedding licence from Synthview/Fontspring, or we keep HarmonyOS Black as the stand-in.
+
 ### What is a reference plate
 
 `assets/hero-reference.png` is a crop of the owner-supplied image

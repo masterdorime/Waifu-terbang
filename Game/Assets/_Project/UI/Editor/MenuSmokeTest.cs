@@ -34,6 +34,9 @@ namespace Sora.UI.EditorTools
                 Smoke(scenePath);
 
             if (MenuFonts.Instance == null) { _failed = true; Debug.Log("[MenuSmoke] FAIL no MenuFonts"); }
+            if (MenuFonts.Display == null) { _failed = true; Debug.Log("[MenuSmoke] FAIL no display font"); }
+            if (MenuFonts.Body == null) { _failed = true; Debug.Log("[MenuSmoke] FAIL no body font"); }
+            if (MenuFonts.Mono == null) { _failed = true; Debug.Log("[MenuSmoke] FAIL no mono font"); }
             if (MenuSession.PilotCount < 1) { _failed = true; Debug.Log("[MenuSmoke] FAIL empty roster"); }
 
             Debug.Log("[MenuSmoke] EDITMODE " + (_failed ? "FAIL" : "PASS") +

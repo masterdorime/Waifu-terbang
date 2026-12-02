@@ -4,15 +4,21 @@
 
 | Font | Files | Licence | Embedding |
 |---|---|---|---|
-| Barlow (Regular / Medium / SemiBold) | `Game/Assets/_Project/UI/Fonts/Barlow-*.ttf` | SIL Open Font License 1.1 | App embedding permitted |
-| Barlow Condensed (SemiBold / Bold) | `Game/Assets/_Project/UI/Fonts/BarlowCondensed-*.ttf` | SIL Open Font License 1.1 | App embedding permitted |
+| HarmonyOS Sans (Regular / Medium / Bold / Black) | `Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_*.ttf` | HarmonyOS Sans Fonts License Agreement | App embedding permitted; credit required; no modification |
+| Iosevka (Regular subset) | `Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf` | SIL Open Font License 1.1 | App embedding permitted |
 
 Licence texts are stored next to the fonts:
 
-- `Game/Assets/_Project/UI/Fonts/OFL-Barlow.txt`
-- `Game/Assets/_Project/UI/Fonts/OFL-BarlowCondensed.txt`
+- `Game/Assets/_Project/UI/Fonts/LICENSE-HarmonyOS-Sans.txt`
+- `Game/Assets/_Project/UI/Fonts/LICENSE-Iosevka.md`
 
-Barlow and Barlow Condensed are by Jeremy Tribby, distributed under the SIL Open Font License 1.1. The OFL permits embedding in applications and games; the fonts are not sold on their own and the copyright notice is retained.
+**HarmonyOS Sans notice.** HarmonyOS Sans Fonts are Copyright 2021 Huawei Device Co., Ltd. and are used under the HarmonyOS Sans Fonts License Agreement. The agreement permits free commercial use and embedding, but requires this notice, prohibits modification, and prohibits redistributing the fonts as a standalone product. The font files are used unmodified.
+
+Iosevka is by be5invis and contributors, distributed under the SIL Open Font License 1.1.
+
+**Novecento Sans Wide is not used.** Its free styles are licensed for desktop installation only; app embedding requires a separate commercial licence from Synthview/Fontspring. The current UI uses HarmonyOS Sans Black as the display stand-in. If the owner buys the app licence, the display face can be swapped without changing layout.
+
+**SF Mono / SF Compact are not used**; they are Apple-proprietary and not licensed for this game.
 
 ## Unity packages and generated resources
 

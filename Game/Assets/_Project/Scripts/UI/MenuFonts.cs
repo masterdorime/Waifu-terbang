@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Sora.UI
 {
     /// <summary>
-    /// Font pair committed to the project: Barlow (grotesque) + Barlow Condensed (headings).
-    /// Both are SIL Open Font Licence 1.1; the licence permits app embedding.
+    /// High-fidelity UI type: HarmonyOS Sans (headings/body/logo) + Iosevka (numbers/technical).
+    /// HarmonyOS Sans is free for commercial use and embedding under the HarmonyOS Sans Fonts
+    /// License Agreement; it must be credited and may not be modified. Iosevka is SIL OFL 1.1.
     /// </summary>
     [CreateAssetMenu(menuName = "Sora/UI/Menu Fonts", fileName = "MenuFonts")]
     public class MenuFonts : ScriptableObject
@@ -15,6 +16,7 @@ namespace Sora.UI
         public TMP_FontAsset body;
         public TMP_FontAsset bodyMedium;
         public TMP_FontAsset bodySemi;
+        public TMP_FontAsset mono;
 
         static MenuFonts _instance;
 
@@ -33,6 +35,7 @@ namespace Sora.UI
         public static TMP_FontAsset Body => Resolve(Instance != null ? Instance.body : null);
         public static TMP_FontAsset BodyMedium => Resolve(Instance != null ? Instance.bodyMedium : null);
         public static TMP_FontAsset BodySemi => Resolve(Instance != null ? Instance.bodySemi : null);
+        public static TMP_FontAsset Mono => Resolve(Instance != null ? Instance.mono : null);
 
         static TMP_FontAsset Resolve(TMP_FontAsset font)
         {

@@ -166,7 +166,7 @@ namespace Sora.UI
                 new Vector2(x + 10f, 356f), new Vector2(50f, 14f), 4f);
 
             return UiFactory.AddText(root, name + "Value", string.Empty,
-                MenuFonts.DisplaySemi, 24f, MenuTheme.Alpha(MenuTheme.A6, 1f),
+                MenuFonts.Mono, 22f, MenuTheme.Alpha(MenuTheme.A6, 1f),
                 TextAlignmentOptions.Right,
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(x + 60f, 351f), new Vector2(84f, 26f), 2f);
