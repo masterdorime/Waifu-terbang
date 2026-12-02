@@ -106,13 +106,13 @@ public static class FlightSceneBuilder
         System.IO.Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");
         EditorSceneManager.SaveScene(scene, scenePath);
 
-        var existing = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-        if (!existing.Exists(e => e.path == scenePath))
-            existing.Add(new EditorBuildSettingsScene(scenePath, true));
-        EditorBuildSettings.scenes = existing.ToArray();
+        // NOTE: deliberately does NOT touch EditorBuildSettings.scenes.
+        // That is a single tracked YAML file; two agents adding scenes to it produces an
+        // unavoidable merge conflict. Build-settings ownership belongs to the UI owner, whose
+        // scenes are the entry point. Add test scenes there by hand when needed.
 
         AssetDatabase.SaveAssets();
-        Debug.Log("[Sora] Scene built: " + scenePath);
+        Debug.Log("[Sora] Scene built (not added to build settings): " + scenePath);
     }
 
     static GameObject MakeBox(Transform parent, string name, Vector3 localPos,
