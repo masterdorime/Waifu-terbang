@@ -134,6 +134,18 @@ namespace Sora.Sim
         [Tooltip("Fractional increase in top speed per tier. Tier 3 = +40%, matching Speed Drifters' ~1.4x.")]
         public float[] boostSpeedBonus = { 0.15f, 0.26f, 0.40f };
 
+        // -- Nitro gauge (banked, spend manually) -----------------------------
+        // Speed Drifters' second resource: drifting fills a bar, and pressing the button
+        // spends the whole thing on one long, very fast thrust.
+        [Header("Nitro gauge")]
+        public float nitroMax = 100f;
+        [Tooltip("Gauge earned by one fully-charged (tier 3) drift release. 50 means two great corners buy one nitro.")]
+        public float nitroPerFullCharge = 50f;
+        [Tooltip("Fractional top-speed increase while nitro burns. 0.50 = 605 km/h at 403 cruise.")]
+        public float nitroSpeedBonus = 0.50f;
+        public float nitroDuration = 3f;
+        public float nitroAccel = 95f;
+
         // -- Flow chain -------------------------------------------------------
         [Header("Flow")]
         public float chainWindowMs = 1600f;

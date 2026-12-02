@@ -45,7 +45,8 @@ namespace Sora.Sim
                 steer = Mathf.Clamp(raw.roll, -1f, 1f),
                 throttle = raw.throttle,
                 drift = raw.drift,
-                brake = raw.brake
+                brake = raw.brake,
+                nitro = raw.nitro
             };
         }
     }

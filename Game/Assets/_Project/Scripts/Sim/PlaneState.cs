@@ -11,7 +11,7 @@ namespace Sora.Sim
         public float steer;   // -1 left, +1 right. Raw intent, used by the reversal.
         public bool drift;
         public bool brake;    // speed brake: cuts thrust, adds deceleration, breaks Flow
-        public bool boost;    // reserved: banked boost / ultimate activation
+        public bool nitro;    // spend the banked nitro gauge
     }
 
     /// <summary>
@@ -44,6 +44,7 @@ namespace Sora.Sim
         public float boostTimer;
         public float boostAccel;
         public float boostBonus;   // temporary increase in top speed, e.g. 0.40 = +40%
+        public float nitroTimer;   // banked nitro currently firing
 
         // Flow
         public int flow;

@@ -67,6 +67,10 @@ public static class FlightSceneBuilder
         course.wallHeight = wallHeight;
         course.segments = shape == CourseShape.Stadium ? 480 : 320;
 
+        // Build at author time so the canyon is visible in edit mode. Otherwise the scene
+        // shows nothing but sky until Play, which reads as "the game is broken".
+        course.Build();
+
         // ---- Player plane ---------------------------------------------------
         var planeRoot = new GameObject("PlayerPlane");
         planeRoot.transform.position = course.SpawnPoint;

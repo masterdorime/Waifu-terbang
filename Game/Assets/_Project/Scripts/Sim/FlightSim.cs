@@ -44,7 +44,19 @@ namespace Sora.Sim
 
             float alphaDeg = speedIn > 1f ? Vector3.Angle(forward, s.velocity) : 0f;
 
-            // ---- 0. Post-stall reversal (Herbst / J-turn) -----------------------
+            // ---- 0a. Nitro: spend the banked gauge ---------------------------------
+            // A second resource alongside the per-drift boost: drifting fills it, and the
+            // player spends the whole bar deliberately on one long thrust.
+            if (input.nitro && s.nitroTimer <= 0f && s.ultimateMeter >= p.nitroMax)
+            {
+                s.ultimateMeter = 0f;
+                s.nitroTimer = p.nitroDuration;
+            }
+
+            if (s.nitroTimer > 0f)
+                s.nitroTimer = Mathf.Max(0f, s.nitroTimer - dt);
+
+            // ---- 0b. Post-stall reversal (Herbst / J-turn) -----------------------
             // Once engaged it stays engaged until the button is released, even as speed
             // collapses — otherwise the move would cancel itself halfway.
             bool pivoting = input.drift && (s.pivoting || speedIn >= p.pivotMinEntrySpeed);
@@ -182,6 +194,14 @@ namespace Sora.Sim
                 float boostedTop = p.topSpeedReference * (1f + s.boostBonus);
                 if (speed < boostedTop)
                     accel += forward * Mathf.Min(s.boostAccel, (boostedTop - speed) * 8f);
+            }
+
+            // Nitro overrides the boost cap with a much higher one — this is the big thrust.
+            if (s.nitroTimer > 0f)
+            {
+                float nitroTop = p.topSpeedReference * (1f + p.nitroSpeedBonus);
+                if (speed < nitroTop)
+                    accel += forward * Mathf.Min(p.nitroAccel, (nitroTop - speed) * 10f);
             }
 
             // Flow speed floor only exists while a chain is alive, and braking defeats it.

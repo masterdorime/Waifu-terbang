@@ -24,7 +24,14 @@ namespace Sora.Gameplay
         public float fovMin = 62f;
         public float fovMax = 94f;
         public float fovAtSpeed = 112f;
-        public float boostPunch = 6f;
+        [Tooltip("FOV kick on boost. 6 was invisible; 14 reads as a shove.")]
+        public float boostPunch = 14f;
+        [Tooltip("How fast the kick arrives. High attack = a hit, not a drift.")]
+        public float punchAttack = 400f;
+        public float punchRelease = 45f;
+
+        [Header("Boost shake")]
+        public float shakeAmplitude = 0.35f;
 
         [Header("Roll")]
         [Range(0f, 1f)] public float rollFollow = 0.7f;
@@ -36,6 +43,13 @@ namespace Sora.Gameplay
         {
             _cam = GetComponent<Camera>();
             if (target == null) target = FindFirstObjectByType<SimRunner>();
+
+            // Boost feedback lives on the camera so generated scenes need no extra wiring.
+            if (GetComponent<BoostFeedback>() == null)
+            {
+                var feedback = gameObject.AddComponent<BoostFeedback>();
+                feedback.runner = target;
+            }
         }
 
         void Start() => Snap();
@@ -97,10 +111,19 @@ namespace Sora.Gameplay
             transform.rotation = Quaternion.Slerp(transform.rotation, look,
                 1f - Mathf.Exp(-rotationDamping * Time.deltaTime));
 
-            // FOV: speed base plus one decaying punch on boost.
+            // Boost shake: view-only jitter. Small and high-frequency, so it reads as engine
+            // violence rather than a broken camera.
+            if (s.IsBoosting)
+            {
+                float shakeT = Time.time;
+                transform.position += new Vector3(
+                    Mathf.Sin(shakeT * 53f), Mathf.Cos(shakeT * 67f), 0f) * shakeAmplitude;
+            }
+
+            // FOV: speed base plus one decaying punch on boost. Fast attack, slow release.
             _boostPunch = s.IsBoosting
-                ? Mathf.MoveTowards(_boostPunch, boostPunch, 60f * Time.deltaTime)
-                : Mathf.MoveTowards(_boostPunch, 0f, 25f * Time.deltaTime);
+                ? Mathf.MoveTowards(_boostPunch, boostPunch, punchAttack * Time.deltaTime)
+                : Mathf.MoveTowards(_boostPunch, 0f, punchRelease * Time.deltaTime);
 
             float t = Mathf.Clamp01(s.Speed / fovAtSpeed);
             _cam.fieldOfView = Mathf.Lerp(fovMin, fovMax, t) + _boostPunch;

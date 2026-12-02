@@ -477,6 +477,85 @@ namespace Sora.Sim.Tests
                 $"full-bank turn radius at 100 m/s is {radius:0} m — too wide for a 90 degree corner");
         }
 
+        // ---------------------------------------------------------------------
+        // Nitro gauge: the banked resource
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void Nitro_FillsFromDriftReleases()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            int tick = 0;
+            DriftToTier(ref s, p, ref tick, 2);
+            float before = s.ultimateMeter;
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, drift = false }, p, Dt, 1f);
+
+            Assert.Greater(s.ultimateMeter, before, "a charged drift did not fill the nitro gauge");
+        }
+
+        [Test]
+        public void NitroGauge_SurvivesAWallHit()
+        {
+            var p = P();
+            var s = Fresh(p);
+            s.ultimateMeter = 60f;
+
+            FlightSim.ResolveWall(ref s, halfWidth: 50f, lateral: 4000f,
+                                  lateralAxis: Vector3.right, p: p);
+
+            Assert.AreEqual(60f, s.ultimateMeter, 1e-3f,
+                "a wall hit drained the banked nitro gauge");
+        }
+
+        [Test]
+        public void Nitro_FiresWhenTheGaugeIsFull()
+        {
+            var p = P();
+            var s = Fresh(p);
+            s.ultimateMeter = p.nitroMax;
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, nitro = true }, p, Dt, 1f);
+
+            Assert.Greater(s.nitroTimer, 0f, "nitro did not fire at a full gauge");
+            Assert.AreEqual(0f, s.ultimateMeter, 1e-3f, "firing did not spend the gauge");
+        }
+
+        [Test]
+        public void Nitro_RefusesToFireOnAPartialGauge()
+        {
+            var p = P();
+            var s = Fresh(p);
+            s.ultimateMeter = p.nitroMax * 0.5f;
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, nitro = true }, p, Dt, 1f);
+
+            Assert.AreEqual(0f, s.nitroTimer, 1e-3f, "nitro fired on a half-full gauge");
+        }
+
+        [Test]
+        public void Nitro_SpendsTheGaugeAndBeatsTheBoost()
+        {
+            var p = P();
+
+            float SpeedAfter(FlightInput input, float meter)
+            {
+                var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, p.topSpeedReference, p);
+                s.ultimateMeter = meter;
+                for (int t = 0; t < 90; t++)
+                    FlightSim.Step(ref s, input, p, Dt, 1f);
+                return s.Speed;
+            }
+
+            float withNitro = SpeedAfter(new FlightInput { throttle = 1f, nitro = true }, p.nitroMax);
+            float without = SpeedAfter(new FlightInput { throttle = 1f }, p.nitroMax);
+
+            Assert.Greater(withNitro, without + 12f,
+                $"nitro gained only {withNitro - without:0.0} m/s over cruise");
+        }
+
         [Test]
         public void Boost_PushesSpeedWellPastTheNormalTopSpeed()
         {

@@ -94,8 +94,10 @@ namespace Sora.Sim
             // Chain window begins when this boost ends.
             s.chainTimer = duration + p.chainWindowMs / 1000f;
 
-            // Spending charge feeds the ultimate meter.
-            s.ultimateMeter = Mathf.Min(100f, s.ultimateMeter + s.charge * 4f);
+            // Spending charge feeds the banked nitro gauge: a full tier-3 release earns
+            // nitroPerFullCharge, so roughly 2-3 great corners buy one nitro.
+            float fill = (s.charge / Mathf.Max(p.tier3Threshold, 0.001f)) * p.nitroPerFullCharge;
+            s.ultimateMeter = Mathf.Min(p.nitroMax, s.ultimateMeter + fill);
 
             s.peakFlow = Mathf.Max(s.peakFlow, s.flow);
             ResetDrift(ref s);
@@ -140,7 +142,12 @@ namespace Sora.Sim
             }
         }
 
-        /// <summary>Wall contact, hard braking, or a reset. Loses the chain and the meter.</summary>
+        /// <summary>
+        /// Wall contact, hard braking, or a reset. Loses the chain and the pending boost.
+        /// <para>The banked nitro gauge is deliberately NOT drained: it is a resource you earn
+        /// over several corners, and having it shaved by a scrape made hitting a wall feel
+        /// like losing progress you had already paid for.</para>
+        /// </summary>
         public static void BreakChain(ref PlaneState s)
         {
             s.flow = 0;
@@ -148,7 +155,6 @@ namespace Sora.Sim
             s.boostTimer = 0f;
             s.boostAccel = 0f;
             s.boostBonus = 0f;
-            s.ultimateMeter = Mathf.Max(0f, s.ultimateMeter - 10f);
             ResetDrift(ref s);
         }
 

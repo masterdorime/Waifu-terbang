@@ -83,7 +83,7 @@ namespace Sora.Gameplay
 
             PlaneState s = runner.Current;
 
-            float height = 12f + LineH * 7f + 70f;
+            float height = 12f + LineH * 7f + 104f;
             Fill(new Rect(PanelX, PanelY, PanelW, height), new Color(0f, 0f, 0f, 0.55f));
 
             float y = PanelY + 8f;
@@ -125,6 +125,32 @@ namespace Sora.Gameplay
 
             y += bar.height + 6f;
 
+            // Nitro gauge: the banked resource. Glows when it is ready to spend.
+            Rect nitro = new Rect(x, y, textW, 12f);
+            Fill(nitro, new Color(0f, 0f, 0f, 0.6f));
+
+            float nitroFrac = Mathf.Clamp01(s.ultimateMeter / Mathf.Max(runner.profile.nitroMax, 1f));
+            bool ready = nitroFrac >= 1f;
+            Color nitroColor = ready
+                ? new Color(0.94f + 0.06f * Mathf.Sin(Time.time * 9f), 0.63f, 0.13f)
+                : new Color(0.45f, 0.40f, 0.55f);
+
+            Fill(new Rect(nitro.x, nitro.y, nitro.width * nitroFrac, nitro.height), nitroColor);
+
+            if (s.nitroTimer > 0f)
+                Fill(new Rect(nitro.x, nitro.y, nitro.width, nitro.height),
+                     new Color(1f, 1f, 1f, 0.25f * Mathf.PingPong(Time.time * 8f, 1f)));
+
+            y += nitro.height + 2f;
+
+            GUI.Label(new Rect(x, y, textW, LineH),
+                      ready
+                          ? "<color=#ffcc44><b>NITRO READY — press E</b></color>"
+                          : $"NITRO  {nitroFrac * 100f:0}%   (press E when full)",
+                      _label);
+
+            y += LineH + 4f;
+
             // Chain window.
             Rect chain = new Rect(x, y, textW, 5f);
             Fill(chain, new Color(0f, 0f, 0f, 0.6f));
@@ -134,7 +160,7 @@ namespace Sora.Gameplay
             y += chain.height + 8f;
 
             GUI.Label(new Rect(x, y, textW, LineH),
-                      "A/D turn · W/S climb · Shift hard turn · Space brake · R reset", _label);
+                      "A/D turn · W/S climb · Shift hard turn · Space brake · E nitro · R reset", _label);
 
             DrawSlipRing();
         }
