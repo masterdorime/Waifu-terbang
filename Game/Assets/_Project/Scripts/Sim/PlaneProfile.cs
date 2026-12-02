@@ -29,8 +29,10 @@ namespace Sora.Sim
         [Header("Control")]
         public float pitchRate = 105f;         // deg/s
         public float rollRate = 170f;          // deg/s
-        public float yawFromBank = 0.55f;      // deg/s of yaw per deg of bank
-        public float maxYawRate = 45f;         // deg/s — stops full-bank turns from snapping
+        [Tooltip("deg/s of yaw per deg of bank. At 1.0 and 55 deg of bank this gives ~55 deg/s, " +
+                 "which is a ~104 m radius at 100 m/s — tight enough for a 90 degree corner.")]
+        public float yawFromBank = 1.0f;
+        public float maxYawRate = 62f;         // deg/s ceiling in normal flight
         public float angularResponse = 6.5f;   // 1/s smoothing toward target rate
         public float autoLevelStrength = 1.6f;
 
@@ -69,8 +71,17 @@ namespace Sora.Sim
         public float pivotAlphaDeg = 72f;
         [Tooltip("Seconds to reach that alpha.")]
         public float pivotPitchTime = 0.35f;
+        [Tooltip("Proportional gain holding alpha at the target. Without damping the nose " +
+                 "overshoots past vertical and the boost starts pushing backwards.")]
+        public float pivotAlphaGain = 12f;
         [Tooltip("Yaw ceiling while pivoting, deg/s. The nose swings while the velocity does not.")]
-        public float pivotYawRate = 110f;
+        public float pivotYawRate = 130f;
+        [Tooltip("Seconds after engaging before the air brake starts to bite. Below this, the " +
+                 "reversal behaves as a hard turn that keeps its speed — so a tap rotates you " +
+                 "through a 90 degree corner, a hold stops you for a 180.")]
+        public float pivotBrakeDelay = 0.18f;
+        [Tooltip("Seconds to ramp the brake to full after the delay.")]
+        public float pivotBrakeRamp = 0.45f;
         [Tooltip("Yaw authority multiplier applied while pivoting.")]
         public float pivotYawMultiplier = 4f;
         [Tooltip("Lateral grip while pivoting: near zero, so the velocity keeps its heading.")]

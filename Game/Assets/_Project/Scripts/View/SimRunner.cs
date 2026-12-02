@@ -59,6 +59,14 @@ namespace Sora.Gameplay
             ApplyVisual(1f);
         }
 
+        void Start()
+        {
+            // Stable frame pacing. Without a target, the editor renders as fast as it can and
+            // the fixed-step accumulator sees wildly uneven frame times.
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+        }
+
         void Update()
         {
             var raw = ReadInput();
@@ -90,8 +98,10 @@ namespace Sora.Gameplay
                     course.Resolve(ref _current, profile);
             }
 
+            // If we hit the catch-up cap, drop only the excess. Zeroing the accumulator
+            // entirely makes the next frame interpolate from a stale state — a visible hitch.
             if (steps == maxSteps)
-                _accumulator = 0f;
+                _accumulator = Mathf.Min(_accumulator, FlightSim.FixedDelta);
 
             ApplyVisual(Mathf.Clamp01(_accumulator / FlightSim.FixedDelta));
         }

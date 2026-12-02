@@ -394,7 +394,9 @@ namespace Sora.Sim.Tests
             var p = P();
             var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
 
-            for (int t = 0; t < 110; t++)          // ~1.8 s
+            // The brake is deliberately delayed ~0.18 s so a tap is a hard turn. Allow the
+            // hold to develop: ~3.3 s.
+            for (int t = 0; t < 200; t++)
                 FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
 
             Assert.Less(s.Speed, 30f,
@@ -429,6 +431,42 @@ namespace Sora.Sim.Tests
                 $"heading only swept {swept:0}° — this is not a reversal");
             Assert.Greater(s.headingSweptDeg, 90f,
                 "the sim did not record the swept heading used for charge");
+        }
+
+        [Test]
+        public void HardTurn_TapKeepsSpeed_UnlikeAHeldReversal()
+        {
+            // A 90 degree corner must be possible without stopping. A short engagement of the
+            // reversal is a hard turn; a long one is the post-stall stop.
+            var p = P();
+
+            float SpeedAfterPivot(int ticks)
+            {
+                var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+                for (int t = 0; t < ticks; t++)
+                    FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
+                return s.Speed;
+            }
+
+            float tapped = SpeedAfterPivot(30);    // 0.5 s
+            float held = SpeedAfterPivot(200);     // 3.3 s
+
+            Assert.Greater(tapped, 55f,
+                $"a tap cost too much speed ({tapped:0} m/s) — 90 degree corners would be impossible");
+            Assert.Less(held, 30f, "holding the reversal did not stop the aircraft");
+        }
+
+        [Test]
+        public void NormalTurn_CanHoldARoughlyHundredMetreRadius()
+        {
+            // 90 degree corners must be makeable by steering alone.
+            var p = P();
+
+            float yawRate = p.yawFromBank * p.assistMaxBankDeg;   // deg/s at full bank
+            float radius = 100f / (yawRate * Mathf.Deg2Rad);       // at 100 m/s
+
+            Assert.Less(radius, 130f,
+                $"full-bank turn radius at 100 m/s is {radius:0} m — too wide for a 90 degree corner");
         }
 
         [Test]

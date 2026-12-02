@@ -18,9 +18,35 @@ namespace Sora.Gameplay
 
         GUIStyle _label;
 
+        // Strings are rebuilt 10x per second instead of every OnGUI call. OnGUI runs several
+        // times per frame (layout + repaint) and interpolation allocates, which produces
+        // regular GC spikes — one of the stutter sources.
+        float _hudTimer;
+        string _lSpeed = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "";
+
         void Awake()
         {
             if (runner == null) runner = FindFirstObjectByType<SimRunner>();
+        }
+
+        void Update()
+        {
+            if (runner == null) return;
+
+            _hudTimer -= Time.unscaledDeltaTime;
+            if (_hudTimer > 0f) return;
+            _hudTimer = 0.1f;
+
+            PlaneState s = runner.Current;
+
+            _lSpeed = $"<b>SPEED</b>   {s.Speed * 3.6f:0} km/h";
+            _lSlip = $"<b>SLIP</b>    {runner.SlipDeg:0}°";
+            _lTier = $"<b>TIER</b>    {s.tier}";
+            _lFlow = $"<b>FLOW</b>    {s.flow}  (peak {s.peakFlow})";
+            _lBoost = "<b>BOOST</b>   " + (s.IsBoosting ? s.boostTimer.ToString("0.00") + "s" : "—");
+            _lUlt = $"<b>ULT</b>     {s.ultimateMeter:0}%";
+            _lMode = s.pivoting ? "<color=#ffcc44><b>REVERSAL</b></color>"
+                                : (s.wasBraking ? "<color=#88ccff><b>BRAKE</b></color>" : "");
         }
 
         static void Fill(Rect r, Color c)
@@ -49,12 +75,13 @@ namespace Sora.Gameplay
 
             GUILayout.BeginArea(new Rect(16f, 16f, 330f, 320f), GUI.skin.box);
 
-            GUILayout.Label($"<b>SPEED</b>   {s.Speed * 3.6f:0} km/h", _label);
-            GUILayout.Label($"<b>SLIP</b>    {runner.SlipDeg:0}°", _label);
-            GUILayout.Label($"<b>TIER</b>    {s.tier}", _label);
-            GUILayout.Label($"<b>FLOW</b>    {s.flow}  (peak {s.peakFlow})", _label);
-            GUILayout.Label($"<b>BOOST</b>   {(s.IsBoosting ? s.boostTimer.ToString("0.00") + "s" : "—")}", _label);
-            GUILayout.Label($"<b>ULT</b>     {s.ultimateMeter:0}%", _label);
+            GUILayout.Label(_lSpeed, _label);
+            GUILayout.Label(_lSlip, _label);
+            GUILayout.Label(_lTier, _label);
+            GUILayout.Label(_lFlow, _label);
+            GUILayout.Label(_lBoost, _label);
+            GUILayout.Label(_lUlt, _label);
+            if (_lMode.Length > 0) GUILayout.Label(_lMode, _label);
 
             GUILayout.Space(8f);
 
@@ -108,7 +135,8 @@ namespace Sora.Gameplay
             float r = 70f;
 
             // Ring, drawn as small blocks. 180° maps to the right half; mirrored left for readability.
-            for (int deg = 0; deg <= 180; deg += 3)
+            // 6° steps, not 3°: half the draw calls for the same readability.
+            for (int deg = 0; deg <= 180; deg += 6)
             {
                 float rad = deg * Mathf.Deg2Rad;
                 bool inSweet = deg >= min && deg <= max;

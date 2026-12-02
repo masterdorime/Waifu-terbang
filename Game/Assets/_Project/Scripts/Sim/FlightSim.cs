@@ -52,9 +52,13 @@ namespace Sora.Sim
             if (pivoting && !s.pivoting)
             {
                 s.headingSweptDeg = 0f;
+                s.pivotTime = 0f;
                 s.charge = 0f;
                 s.tier = 0;
             }
+
+            if (pivoting)
+                s.pivotTime += dt;
 
             // ---- 1. Orientation -------------------------------------------------
             float bankDeg = Vector3.SignedAngle(Vector3.up, up, forward);
@@ -63,14 +67,20 @@ namespace Sora.Sim
 
             if (pivoting)
             {
-                // Pitch up to the post-stall angle of attack, then hold it. The airframe
-                // becomes a brake; the nose swings while the velocity vector does not.
-                // Guard on speed: with velocity near zero the angle measurement is meaningless
-                // and would command continuous pitch, tumbling the aircraft in place.
-                bool needPitch = speedIn > 8f && alphaDeg < p.pivotAlphaDeg - 2f;
-                float pitchCmd = needPitch
-                    ? -(p.pivotAlphaDeg / Mathf.Max(p.pivotPitchTime, 0.05f))
-                    : 0f;
+                // Hold alpha with a proportional controller, not a threshold switch: a plain
+                // "stop pitching at 70 degrees" lets momentum carry the nose past vertical,
+                // after which forward points backwards and the boost decelerates the aircraft.
+                // Guard on speed: at near-zero velocity the angle measurement is meaningless.
+                float maxPitchRate = p.pivotAlphaDeg / Mathf.Max(p.pivotPitchTime, 0.05f);
+                float pitchCmd = 0f;
+
+                if (speedIn > 8f)
+                {
+                    float alphaError = p.pivotAlphaDeg - alphaDeg;   // + = need more alpha
+                    float command = Mathf.Clamp(alphaError * p.pivotAlphaGain,
+                                                -maxPitchRate, maxPitchRate);
+                    pitchCmd = -command;                              // negative X = nose up
+                }
 
                 // Yaw is applied later as a rotation about the WORLD vertical axis, not the
                 // aircraft's local Y. At 72° of alpha the body Y axis is tilted almost into
@@ -130,10 +140,17 @@ namespace Sora.Sim
                 float drag = p.dragLinear * speed + p.dragQuadratic * speed * speed;
                 accel -= (s.velocity / speed) * drag;
 
-                // Post-stall brake: near-constant deceleration, so the tail of the speed
-                // curve bleeds off too instead of lingering at 20 m/s.
+                // Post-stall brake, ramped in after a short delay. A tap of the button is
+                // therefore a hard turn that keeps its speed (a 90° corner); holding it
+                // brings the air brake in and stops you (a 180° hairpin).
                 if (pivoting)
-                    accel -= (s.velocity / speed) * p.pivotBrake;
+                {
+                    float ramp = Mathf.InverseLerp(p.pivotBrakeDelay,
+                                                   p.pivotBrakeDelay + Mathf.Max(p.pivotBrakeRamp, 0.01f),
+                                                   s.pivotTime);
+                    ramp = ramp * ramp * (3f - 2f * ramp);   // smoothstep
+                    accel -= (s.velocity / speed) * (p.pivotBrake * ramp);
+                }
 
                 // Speed brake: against the direction of travel, independent of the pivot.
                 if (input.brake)

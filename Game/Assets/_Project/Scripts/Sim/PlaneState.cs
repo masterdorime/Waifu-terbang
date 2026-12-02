@@ -31,6 +31,7 @@ namespace Sora.Sim
         public bool wasDrifting;
         public bool wasBraking;
         public bool pivoting;           // post-stall reversal active
+        public float pivotTime;         // seconds since the reversal engaged
         public float alphaDeg;          // current angle between nose and velocity vector
         public float headingSweptDeg;   // heading change accumulated in this reversal
 
