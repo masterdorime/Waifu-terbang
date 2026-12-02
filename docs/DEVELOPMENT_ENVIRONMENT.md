@@ -83,6 +83,24 @@ The project itself is modest. Everything else on this machine is not.
 
 ---
 
+## Worktrees and missing local files
+
+A `git worktree` checks out **tracked files only**. Every gitignored file is absent, including
+`opencode.json` — the editor/model config, which holds an API key. A new worktree therefore
+starts with no config and the agent appears "broken".
+
+Unity's ignored folders (`Library/`, `Logs/`, `UserSettings/`, `*.csproj`, `.vscode/`) are
+regenerated on first open and need no action. Only `opencode.json` must be copied:
+
+```powershell
+.\scripts\sync-local-files.ps1 -Destination "C:\path\to\worktree"
+```
+
+These files are gitignored deliberately. Never commit them, and never copy them into a
+published repository.
+
+---
+
 ## Running things headlessly
 
 Import / compile check:
