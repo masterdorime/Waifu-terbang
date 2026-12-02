@@ -478,6 +478,26 @@ namespace Sora.Sim.Tests
         }
 
         [Test]
+        public void Boost_PushesSpeedWellPastTheNormalTopSpeed()
+        {
+            // The whole point of the boost: it must be visibly faster than cruise.
+            // Reference: Speed Drifters grants ~1.4x top speed; we require at least +10%.
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, p.topSpeedReference, p);
+
+            s.boostTimer = 1.2f;
+            s.boostAccel = p.boostAccel[2];
+            s.boostBonus = p.boostSpeedBonus[2];
+
+            var level = new FlightInput { throttle = 1f };
+            for (int t = 0; t < 60; t++)
+                FlightSim.Step(ref s, level, p, Dt, 1f);
+
+            Assert.Greater(s.Speed, p.topSpeedReference * 1.10f,
+                $"boost only reached {s.Speed * 3.6f:0} km/h from a {p.topSpeedReference * 3.6f:0} km/h cruise");
+        }
+
+        [Test]
         public void Reversal_RecoversSpeedAfterRelease()
         {
             // The counterbalance: however expensive the manoeuvre, you must be able to

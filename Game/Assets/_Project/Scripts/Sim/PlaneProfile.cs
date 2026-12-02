@@ -123,9 +123,16 @@ namespace Sora.Sim
         public float verticalDriftThresholdDeg = 15f;
 
         // -- Boost payout -----------------------------------------------------
+        // Reference: Speed Drifters grants ~1.4x top speed for ~1.2 s on a nitro.
+        // Mario Kart 8's boosts last 0.62 / 1.67 / 2.63 s.
+        // A boost must raise the SPEED CAP, not merely add acceleration: at top speed the
+        // drag is already ~44 m/s^2, so +36 m/s^2 of thrust was still a net deceleration.
         [Header("Boost payout")]
-        public float[] boostDuration = { 1.0f, 1.6f, 2.4f };
-        public float[] boostAccel = { 18f, 26f, 36f };
+        public float[] boostDuration = { 0.8f, 1.1f, 1.4f };
+        [Tooltip("Acceleration while boosting. Clamped further by the remaining headroom to the boosted cap.")]
+        public float[] boostAccel = { 45f, 60f, 75f };
+        [Tooltip("Fractional increase in top speed per tier. Tier 3 = +40%, matching Speed Drifters' ~1.4x.")]
+        public float[] boostSpeedBonus = { 0.15f, 0.26f, 0.40f };
 
         // -- Flow chain -------------------------------------------------------
         [Header("Flow")]

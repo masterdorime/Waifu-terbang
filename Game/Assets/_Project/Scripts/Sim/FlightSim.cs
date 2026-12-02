@@ -175,8 +175,14 @@ namespace Sora.Sim
                 accel += up * (9.81f * p.gravityScale * p.liftScale * liftRatio);
             }
 
+            // Boost raises the SPEED CAP and pushes you toward it. Adding acceleration alone
+            // was invisible: at top speed drag (~44 m/s^2) exceeded a tier-3 boost (36).
             if (s.boostTimer > 0f)
-                accel += forward * s.boostAccel;
+            {
+                float boostedTop = p.topSpeedReference * (1f + s.boostBonus);
+                if (speed < boostedTop)
+                    accel += forward * Mathf.Min(s.boostAccel, (boostedTop - speed) * 8f);
+            }
 
             // Flow speed floor only exists while a chain is alive, and braking defeats it.
             if (s.flow > 0 && !input.brake)
@@ -253,6 +259,7 @@ namespace Sora.Sim
                 {
                     s.boostTimer = 0f;
                     s.boostAccel = 0f;
+                    s.boostBonus = 0f;
                 }
             }
         }

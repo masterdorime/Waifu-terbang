@@ -43,6 +43,7 @@ namespace Sora.Sim
         // Boost
         public float boostTimer;
         public float boostAccel;
+        public float boostBonus;   // temporary increase in top speed, e.g. 0.40 = +40%
 
         // Flow
         public int flow;

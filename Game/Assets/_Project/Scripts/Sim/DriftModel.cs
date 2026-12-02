@@ -86,8 +86,10 @@ namespace Sora.Sim
             int idx = Mathf.Clamp(tier - 1, 0, p.boostDuration.Length - 1);
             float duration = p.boostDuration[idx] * (1f + p.flowDurationPerLevel * s.flow);
 
+            int tierIndex = Mathf.Clamp(idx, 0, p.boostSpeedBonus.Length - 1);
             s.boostTimer = Mathf.Max(s.boostTimer, duration);
             s.boostAccel = p.boostAccel[idx];
+            s.boostBonus = Mathf.Max(s.boostBonus, p.boostSpeedBonus[tierIndex]);
 
             // Chain window begins when this boost ends.
             s.chainTimer = duration + p.chainWindowMs / 1000f;
@@ -145,6 +147,7 @@ namespace Sora.Sim
             s.chainTimer = 0f;
             s.boostTimer = 0f;
             s.boostAccel = 0f;
+            s.boostBonus = 0f;
             s.ultimateMeter = Mathf.Max(0f, s.ultimateMeter - 10f);
             ResetDrift(ref s);
         }

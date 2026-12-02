@@ -14,6 +14,11 @@ namespace Sora.Gameplay
         public PlaneProfile profile = PlaneProfile.CreateDefault();
         public CorridorCourse course;
 
+        [Tooltip("Ignore the tuning values serialized into the scene and use the code defaults. " +
+                 "During M1 tuning this is what lets a code change take effect on recompile " +
+                 "instead of requiring a scene rebuild.")]
+        public bool useDefaultProfile = true;
+
         [Tooltip("Auto throttle during the M1 feel test.")]
         [Range(0f, 1f)] public float throttle = 1f;
 
@@ -36,6 +41,7 @@ namespace Sora.Gameplay
 
         void Awake()
         {
+            if (useDefaultProfile) profile = PlaneProfile.CreateDefault();
             if (course == null) course = FindFirstObjectByType<CorridorCourse>();
 
             // Drift is invisible without the trail; add it automatically so a generated scene
