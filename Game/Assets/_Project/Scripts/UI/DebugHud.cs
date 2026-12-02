@@ -25,6 +25,10 @@ namespace Sora.Gameplay
         const float LineH = 18f;
 
         GUIStyle _label;
+        GUIStyle _comboStyle;
+
+        int _shownFlow;
+        float _comboPunch;
 
         // Rebuilt at 10 Hz, not per OnGUI call: interpolation in OnGUI allocates and
         // produced a regular GC stutter.
@@ -40,6 +44,12 @@ namespace Sora.Gameplay
         void Update()
         {
             if (runner == null) return;
+
+            // Combo punch is animated every frame; the text cache is only rebuilt at 10 Hz.
+            int flowNow = runner.Current.flow;
+            if (flowNow > _shownFlow) _comboPunch = 1f;
+            _shownFlow = flowNow;
+            _comboPunch = Mathf.MoveTowards(_comboPunch, 0f, Time.unscaledDeltaTime * 3.5f);
 
             _hudTimer -= Time.unscaledDeltaTime;
             if (_hudTimer > 0f) return;
@@ -79,6 +89,13 @@ namespace Sora.Gameplay
             {
                 _label = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true };
                 _label.normal.textColor = Color.white;
+
+                _comboStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 40,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter
+                };
             }
 
             PlaneState s = runner.Current;
@@ -162,7 +179,53 @@ namespace Sora.Gameplay
             GUI.Label(new Rect(x, y, textW, LineH),
                       "A/D turn · W/S climb · Shift hard turn · Space brake · E nitro · R reset", _label);
 
+            DrawCombo();
             DrawSlipRing();
+        }
+
+        static Color FlowColor(int flow) => flow switch
+        {
+            1 => Cyan,
+            2 => Amber,
+            3 => new Color(0.95f, 0.45f, 0.12f),
+            4 => Magenta,
+            _ => new Color(0.92f, 0.92f, 0.92f)
+        };
+
+        /// <summary>
+        /// The combo counter. This is the "am I flying well" instrument: it must be readable
+        /// from peripheral vision while looking at the next corner, so it sits top-centre and
+        /// scales up when it increments.
+        /// </summary>
+        void DrawCombo()
+        {
+            PlaneState s = runner.Current;
+            if (s.flow <= 0 && s.chainTimer <= 0f) return;
+
+            float cx = Screen.width * 0.5f;
+            const float top = 72f;
+            var area = new Rect(cx - 200f, top, 400f, 46f);
+
+            Color colour = FlowColor(s.flow);
+
+            if (s.flow > 0)
+            {
+                var prevMatrix = GUI.matrix;
+                var prevColor = _comboStyle.normal.textColor;
+
+                float scale = 1f + 0.30f * _comboPunch;
+                GUIUtility.ScaleAroundPivot(new Vector2(scale, scale), new Vector2(cx, top + 23f));
+
+                _comboStyle.normal.textColor = colour;
+                GUI.Label(area, $"×{s.flow}", _comboStyle);
+                _comboStyle.normal.textColor = prevColor;
+                GUI.matrix = prevMatrix;
+            }
+
+            // Chain window draining beneath the counter.
+            float frac = Mathf.Clamp01(s.chainTimer / (runner.profile.chainWindowMs / 1000f));
+            Fill(new Rect(cx - 100f, top + 50f, 200f * frac, 4f),
+                 new Color(colour.r, colour.g, colour.b, 0.85f));
         }
 
         /// <summary>

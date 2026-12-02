@@ -69,7 +69,12 @@ namespace Sora.Gameplay
         {
             if (runner == null || _lines == null) return;
 
-            Color tint = TierColor(runner.Current.tier);
+            PlaneState state = runner.Current;
+
+            // A high combo makes the boost read *bigger*: same effect, escalating presence.
+            Color tint = state.flow > 0 ? FlowTint(state.flow) : TierColor(state.tier);
+            float flowScale = 1f + 0.10f * state.flow;
+
             float w = Screen.width;
             float h = Screen.height;
 
@@ -83,7 +88,8 @@ namespace Sora.Gameplay
 
                 // Oversize so the rotation never exposes a corner.
                 float scale = 1.35f;
-                GUI.color = new Color(tint.r, tint.g, tint.b, lineAlpha * _line01);
+                GUI.color = new Color(tint.r, tint.g, tint.b,
+                                      Mathf.Clamp01(lineAlpha * _line01 * flowScale));
                 GUI.DrawTexture(new Rect(
                     -w * (scale - 1f) * 0.5f,
                     -h * (scale - 1f) * 0.5f,
@@ -109,6 +115,15 @@ namespace Sora.Gameplay
             2 => Amber,
             3 => Magenta,
             _ => Color.white
+        };
+
+        static Color FlowTint(int flow) => flow switch
+        {
+            1 => Cyan,
+            2 => Amber,
+            3 => new Color(0.95f, 0.45f, 0.12f),
+            4 => Magenta,
+            _ => new Color(0.92f, 0.92f, 0.92f)
         };
 
         /// <summary>

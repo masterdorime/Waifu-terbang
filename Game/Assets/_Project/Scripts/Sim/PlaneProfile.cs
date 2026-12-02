@@ -141,6 +141,9 @@ namespace Sora.Sim
         public float nitroMax = 100f;
         [Tooltip("Gauge earned by one fully-charged (tier 3) drift release. 50 means two great corners buy one nitro.")]
         public float nitroPerFullCharge = 50f;
+        [Tooltip("Extra nitro fill per Flow level. Chaining is what makes the gauge arrive faster, " +
+                 "which is how the combo loop feeds itself.")]
+        public float flowNitroBonusPerLevel = 0.15f;
         [Tooltip("Fractional top-speed increase while nitro burns. 0.50 = 605 km/h at 403 cruise.")]
         public float nitroSpeedBonus = 0.50f;
         public float nitroDuration = 3f;

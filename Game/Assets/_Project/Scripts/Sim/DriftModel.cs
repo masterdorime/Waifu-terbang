@@ -96,7 +96,11 @@ namespace Sora.Sim
 
             // Spending charge feeds the banked nitro gauge: a full tier-3 release earns
             // nitroPerFullCharge, so roughly 2-3 great corners buy one nitro.
+            // Chaining multiplies the fill, which is what makes the combo loop self-feeding:
+            // more combo -> more nitro -> more speed -> more corners to chain.
             float fill = (s.charge / Mathf.Max(p.tier3Threshold, 0.001f)) * p.nitroPerFullCharge;
+            fill *= 1f + p.flowNitroBonusPerLevel * s.flow;
+
             s.ultimateMeter = Mathf.Min(p.nitroMax, s.ultimateMeter + fill);
 
             s.peakFlow = Mathf.Max(s.peakFlow, s.flow);

@@ -497,6 +497,49 @@ namespace Sora.Sim.Tests
         }
 
         [Test]
+        public void Combo_IncreasesNitroFillPerChainLevel()
+        {
+            var p = P();
+
+            var s = Fresh(p);
+            s.charge = 2.5f;
+            s.tier = 3;
+            s.chainTimer = 0f;
+
+            DriftModel.Release(ref s, p);          // first boost, Flow 0
+            float firstFill = s.ultimateMeter;
+
+            s.charge = 2.5f;
+            s.tier = 3;
+            DriftModel.Release(ref s, p);          // chained, Flow 1+
+            float secondFill = s.ultimateMeter - firstFill;
+
+            Assert.Greater(secondFill, firstFill,
+                "chaining did not increase the nitro earned");
+        }
+
+        [Test]
+        public void Combo_RaisesTheSpeedFloor()
+        {
+            var p = P();
+
+            float SpeedAfter(float flow)
+            {
+                var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 70f, p);
+                s.flow = 0; // set below
+                for (int t = 0; t < 120; t++)
+                {
+                    s.flow = (int)flow;
+                    FlightSim.Step(ref s, new FlightInput { throttle = 1f }, p, Dt, 1f);
+                }
+                return s.Speed;
+            }
+
+            Assert.Greater(SpeedAfter(5f), SpeedAfter(0f) + 3f,
+                "a high combo did not raise the sustained speed");
+        }
+
+        [Test]
         public void NitroGauge_SurvivesAWallHit()
         {
             var p = P();
