@@ -635,6 +635,62 @@ namespace Sora.Sim.Tests
             Assert.Less(s.Speed, start, "the speed floor overrode the brake");
         }
 
+        // ---------------------------------------------------------------------
+        // Lap tracking
+        // ---------------------------------------------------------------------
+
+        static readonly float[] Gates4 = { 250f, 500f, 750f, 1000f };
+
+        [Test]
+        public void Lap_CompletesOnlyAfterCrossingTheFinishLine()
+        {
+            var t = new LapTracker(3);
+
+            // Walk the full 1000 m loop in 10 m steps.
+            for (float s = 0f; s <= 1000f; s += 10f)
+                t.Advance(s % 1000f, 1000f, Gates4, out _);
+
+            // Crossing 750 m passes the last checkpoint but must NOT count as a lap.
+            var atCheckpoints = new LapTracker(3);
+            for (float s = 0f; s <= 760f; s += 10f)
+                atCheckpoints.Advance(s % 1000f, 1000f, Gates4, out _);
+            Assert.AreEqual(0, atCheckpoints.lap,
+                "a lap was counted before the finish line");
+
+            Assert.AreEqual(1, t.lap, "crossing the finish line did not complete a lap");
+        }
+
+        [Test]
+        public void Lap_DoesNotAdvanceWhenFlyingBackwards()
+        {
+            var t = new LapTracker(3);
+
+            for (float s = 0f; s <= 500f; s += 10f)
+                t.Advance(s % 1000f, 1000f, Gates4, out _);
+
+            int lapBefore = t.lap;
+            int cpBefore = t.checkpoint;
+
+            for (float s = 500f; s >= 0f; s -= 10f)
+                t.Advance(s % 1000f, 1000f, Gates4, out _);
+
+            Assert.AreEqual(lapBefore, t.lap, "flying backwards completed a lap");
+            Assert.LessOrEqual(t.checkpoint, cpBefore, "flying backwards advanced a checkpoint");
+        }
+
+        [Test]
+        public void Lap_ThreeLapsFinishesTheRace()
+        {
+            var t = new LapTracker(3);
+
+            for (int lap = 0; lap < 3; lap++)
+                for (float s = 0f; s <= 1000f; s += 10f)
+                    t.Advance(s % 1000f, 1000f, Gates4, out _);
+
+            Assert.GreaterOrEqual(t.lap, 3, "three laps did not complete the race");
+            Assert.IsTrue(t.Finished);
+        }
+
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
         {
             int guard = 0;

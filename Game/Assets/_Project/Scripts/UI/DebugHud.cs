@@ -10,6 +10,7 @@ namespace Sora.Gameplay
     public class DebugHud : MonoBehaviour
     {
         public SimRunner runner;
+        public RaceProgress race;
 
         static readonly Color Cyan = new Color(0.25f, 0.85f, 0.88f);
         static readonly Color Amber = new Color(0.94f, 0.63f, 0.13f);
@@ -22,11 +23,12 @@ namespace Sora.Gameplay
         // times per frame (layout + repaint) and interpolation allocates, which produces
         // regular GC spikes — one of the stutter sources.
         float _hudTimer;
-        string _lSpeed = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "";
+        string _lSpeed = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "", _lRace = "";
 
         void Awake()
         {
             if (runner == null) runner = FindFirstObjectByType<SimRunner>();
+            if (race == null) race = FindFirstObjectByType<RaceProgress>();
         }
 
         void Update()
@@ -47,6 +49,12 @@ namespace Sora.Gameplay
             _lUlt = $"<b>ULT</b>     {s.ultimateMeter:0}%";
             _lMode = s.pivoting ? "<color=#ffcc44><b>REVERSAL</b></color>"
                                 : (s.wasBraking ? "<color=#88ccff><b>BRAKE</b></color>" : "");
+
+            _lRace = race == null
+                ? ""
+                : $"<b>LAP</b>     {Mathf.Min(race.Lap + 1, race.TotalLaps)}/{race.TotalLaps}" +
+                  $"   CP {race.Checkpoint}/{Mathf.Max(1, race.GateCount)}" +
+                  (race.Finished ? "   <color=#ffcc44>FINISH</color>" : "");
         }
 
         static void Fill(Rect r, Color c)
@@ -75,6 +83,7 @@ namespace Sora.Gameplay
 
             GUILayout.BeginArea(new Rect(16f, 16f, 330f, 320f), GUI.skin.box);
 
+            if (_lRace.Length > 0) GUILayout.Label(_lRace, _label);
             GUILayout.Label(_lSpeed, _label);
             GUILayout.Label(_lSlip, _label);
             GUILayout.Label(_lTier, _label);

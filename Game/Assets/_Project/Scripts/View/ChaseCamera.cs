@@ -11,6 +11,7 @@ namespace Sora.Gameplay
     public class ChaseCamera : MonoBehaviour
     {
         public SimRunner target;
+        public CorridorCourse course;
 
         [Header("Rig")]
         public float distance = 17f;
@@ -69,9 +70,10 @@ namespace Sora.Gameplay
                 1f - Mathf.Exp(-positionDamping * Time.deltaTime));
 
             // Never let the camera drop through the canyon floor or rise past the rim.
+            float rim = course != null ? course.wallHeight - 8f : 62f;
             transform.position = new Vector3(
                 transform.position.x,
-                Mathf.Clamp(transform.position.y, 3f, 62f),
+                Mathf.Clamp(transform.position.y, 3f, rim),
                 transform.position.z);
 
             float bankDeg = Vector3.SignedAngle(Vector3.up, s.orientation * Vector3.up,

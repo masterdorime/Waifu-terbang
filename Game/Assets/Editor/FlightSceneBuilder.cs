@@ -24,13 +24,16 @@ public static class FlightSceneBuilder
 
     [MenuItem("Sora/Build/Flight Test Scene (ring)")]
     public static void BuildRing() =>
-        Build(RingPath, CourseShape.Circle, radius: 600f, straight: 0f, halfWidth: 110f);
+        Build(RingPath, CourseShape.Circle, radius: 600f, straight: 0f,
+              halfWidth: 55f, wallHeight: 140f);
 
     [MenuItem("Sora/Build/Hairpin Test Scene (stadium)")]
     public static void BuildHairpin() =>
-        Build(HairpinPath, CourseShape.Stadium, radius: 80f, straight: 900f, halfWidth: 48f);
+        Build(HairpinPath, CourseShape.Stadium, radius: 80f, straight: 900f,
+              halfWidth: 30f, wallHeight: 140f);
 
-    static void Build(string scenePath, CourseShape shape, float radius, float straight, float halfWidth)
+    static void Build(string scenePath, CourseShape shape, float radius, float straight,
+                      float halfWidth, float wallHeight)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -61,6 +64,7 @@ public static class FlightSceneBuilder
         course.radius = radius;
         course.straightLength = straight;
         course.halfWidth = halfWidth;
+        course.wallHeight = wallHeight;
         course.segments = shape == CourseShape.Stadium ? 480 : 320;
 
         // ---- Player plane ---------------------------------------------------
@@ -98,9 +102,16 @@ public static class FlightSceneBuilder
 
         var chase = camGo.AddComponent<ChaseCamera>();
         chase.target = runner;
+        chase.course = course;
+
+        var race = camGo.AddComponent<RaceProgress>();
+        race.runner = runner;
+        race.course = course;
+        race.totalLaps = 3;
 
         var hud = camGo.AddComponent<DebugHud>();
         hud.runner = runner;
+        hud.race = race;
 
         // ---- Save -----------------------------------------------------------
         System.IO.Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");

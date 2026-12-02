@@ -57,6 +57,10 @@ namespace Sora.Gameplay
             _previous = _current;
             _accumulator = 0f;
             ApplyVisual(1f);
+
+            // R / race restart also resets lap progress.
+            var race = FindFirstObjectByType<RaceProgress>();
+            if (race != null) race.ResetProgress();
         }
 
         void Start()

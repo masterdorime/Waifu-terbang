@@ -43,6 +43,18 @@ namespace Sora.Gameplay
 
         Sample[] _samples;
         float _perimeter;
+        float[] _gateArc = System.Array.Empty<float>();
+
+        /// <summary>Arc-length position of each gate, ascending. Used by lap validation.</summary>
+        public float[] GateArcLengths => _gateArc;
+
+        /// <summary>Approximate arc-length position of a world point, 0..perimeter.</summary>
+        public float ArcLengthAt(Vector3 worldPosition)
+        {
+            if (_samples == null || _samples.Length == 0) return 0f;
+            int i = NearestIndex(worldPosition);
+            return _perimeter * i / _samples.Length;
+        }
 
         public MeshFilter Filter => GetComponent<MeshFilter>();
 
@@ -260,11 +272,18 @@ namespace Sora.Gameplay
                 }
             }
 
-            // Gates: the readable rhythm of a race. Also the checkpoints, later.
+            // Gates: the readable rhythm of a race, and the checkpoints for lap validation.
+            // Gates are placed at perimeter*(g+1)/count, so the LAST gate sits exactly on the
+            // start line. That makes lap completion happen when the aircraft crosses the
+            // finish line, not one gate earlier.
             int gateCount = Mathf.Max(2, Mathf.RoundToInt(_perimeter / Mathf.Max(50f, gateSpacing)));
+            _gateArc = new float[gateCount];
+            for (int g = 0; g < gateCount; g++)
+                _gateArc[g] = _perimeter * (g + 1) / gateCount;
+
             for (int g = 0; g < gateCount; g++)
             {
-                int idx = Mathf.RoundToInt((float)g / gateCount * segs) % segs;
+                int idx = Mathf.RoundToInt((float)(g + 1) / gateCount * segs) % segs;
                 Sample sm = _samples[idx];
 
                 float postOffset = halfWidth - 7f;
