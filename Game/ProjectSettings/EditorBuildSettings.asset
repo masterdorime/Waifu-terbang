@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/MainMenu.unity
+    guid: 0e82e911f592b9449bd4ff84dbddf213
+  - enabled: 1
+    path: Assets/_Project/Scenes/CharacterSelect.unity
+    guid: 3970dc3c2d3506043bebd6793592e0e3
+  - enabled: 1
+    path: Assets/_Project/Scenes/Garage.unity
+    guid: 29732e0f7df21c24881b1859393186bc
+  - enabled: 1
+    path: Assets/_Project/Scenes/Results.unity
+    guid: fe5651cf5b7e94f41b88d4cd8a73f42b
+  - enabled: 1
     path: Assets/_Project/Scenes/FlightTest.unity
     guid: 00a143ad16a743c46b9d03db3878ccc4
   - enabled: 1
