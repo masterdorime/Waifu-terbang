@@ -27,6 +27,8 @@ namespace Sora.Gameplay
         public float wallHeight = 70f;
         public int segments = 320;
         public int pylonEvery = 12;
+        [Tooltip("Metres between gates. Gates are the rhythm of a race and the checkpoints later.")]
+        public float gateSpacing = 300f;
 
         [Header("Curvature reference")]
         public float mediumCornerRadius = 350f;
@@ -73,8 +75,9 @@ namespace Sora.Gameplay
 
             if (d < straight)
             {
+                // Right straight: travels +Z.
                 var p = new Vector3(radius, 0f, -straight * 0.5f + d);
-                return Straight(p);
+                return Straight(p, Vector3.forward);
             }
             d -= straight;
 
@@ -88,8 +91,10 @@ namespace Sora.Gameplay
 
             if (d < straight)
             {
+                // Left straight: travels -Z. Tangent MUST be -Z or the swept frame flips
+                // and the corridor twists inside out along this segment.
                 var p = new Vector3(-radius, 0f, straight * 0.5f - d);
-                return Straight(p);
+                return Straight(p, Vector3.back);
             }
             d -= straight;
 
@@ -100,11 +105,11 @@ namespace Sora.Gameplay
             }
         }
 
-        static Sample Straight(Vector3 p) => new Sample
+        static Sample Straight(Vector3 p, Vector3 tangent) => new Sample
         {
             position = p,
-            tangent = Vector3.forward,
-            lateral = Vector3.right,
+            tangent = tangent,
+            lateral = Vector3.Cross(Vector3.up, tangent).normalized,
             curvature = 0f
         };
 
@@ -220,16 +225,63 @@ namespace Sora.Gameplay
                 tris.AddRange(new[] { b + 0, n + 0, n + 3, b + 0, n + 3, b + 3 });
             }
 
-            // Chunky pylons: the speed cue. No thin geometry — it shimmers under pixelation.
+            Color stripe = new Color(0.86f, 0.80f, 0.66f);
+            Color gatePost = new Color(0.24f, 0.16f, 0.16f);
+            Color gateBeam = new Color(0.94f, 0.63f, 0.13f);
+
+            // Centreline: a lit strip down the middle. Without it the corridor has no
+            // implied direction and the eye cannot judge drift.
+            for (int i = 0; i < segs; i++)
+            {
+                Sample a = _samples[i];
+                Sample b = _samples[(i + 1) % segs];
+
+                Vector3 a0 = a.position - a.lateral * 1.4f + Vector3.up * 0.08f;
+                Vector3 a1 = a.position + a.lateral * 1.4f + Vector3.up * 0.08f;
+                Vector3 b0 = b.position - b.lateral * 1.4f + Vector3.up * 0.08f;
+                Vector3 b1 = b.position + b.lateral * 1.4f + Vector3.up * 0.08f;
+
+                int s0 = verts.Count;
+                verts.AddRange(new[] { a0, a1, b0, b1 });
+                colors.AddRange(new[] { stripe, stripe, stripe, stripe });
+                tris.AddRange(new[] { s0 + 0, s0 + 2, s0 + 3, s0 + 0, s0 + 3, s0 + 1 });
+            }
+
+            // Chunky pylons along both walls — the speed cue. Never thin geometry:
+            // it shimmers into noise under pixelation.
             for (int i = 0; i < segs; i += Mathf.Max(1, pylonEvery))
             {
                 Sample sm = _samples[i];
                 foreach (float sign in new[] { -1f, 1f })
                 {
-                    Vector3 foot = sm.position + sm.lateral * sign * (halfWidth - 3f);
-                    AddBox(verts, tris, colors, foot * 1f,
-                           sm.lateral * 3f, Vector3.up * 26f, sm.tangent * 3f, pylon);
+                    Vector3 foot = sm.position + sm.lateral * sign * (halfWidth - 4f) + Vector3.up * 17f;
+                    AddBox(verts, tris, colors, foot,
+                           sm.lateral * 5f, Vector3.up * 34f, sm.tangent * 5f, pylon);
                 }
+            }
+
+            // Gates: the readable rhythm of a race. Also the checkpoints, later.
+            int gateCount = Mathf.Max(2, Mathf.RoundToInt(_perimeter / Mathf.Max(50f, gateSpacing)));
+            for (int g = 0; g < gateCount; g++)
+            {
+                int idx = Mathf.RoundToInt((float)g / gateCount * segs) % segs;
+                Sample sm = _samples[idx];
+
+                float postOffset = halfWidth - 7f;
+                float postHeight = wallHeight * 0.75f;
+
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    Vector3 post = sm.position
+                                   + sm.lateral * sign * postOffset
+                                   + Vector3.up * (postHeight * 0.5f);
+                    AddBox(verts, tris, colors, post,
+                           sm.lateral * 7f, Vector3.up * postHeight, sm.tangent * 7f, gatePost);
+                }
+
+                Vector3 beam = sm.position + Vector3.up * (postHeight + 3f);
+                AddBox(verts, tris, colors, beam,
+                       sm.lateral * (postOffset * 2f), Vector3.up * 6f, sm.tangent * 7f, gateBeam);
             }
 
             var mesh = new Mesh { name = "GrayboxCorridor" };
