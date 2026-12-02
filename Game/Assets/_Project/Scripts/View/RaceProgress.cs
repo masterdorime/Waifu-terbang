@@ -15,11 +15,20 @@ namespace Sora.Gameplay
 
         LapTracker _tracker;
 
+        readonly System.Collections.Generic.List<float> _laps = new System.Collections.Generic.List<float>();
+        float _lapStart;
+
         public int Lap => _tracker.lap;
         public int Checkpoint => _tracker.checkpoint;
         public int GateCount => course != null ? course.GateArcLengths.Length : 0;
         public int TotalLaps => totalLaps;
         public bool Finished => _tracker.Finished;
+
+        /// <summary>Race clock, paused once the final lap is complete.</summary>
+        public float RaceTime { get; private set; }
+        public float BestLap { get; private set; } = float.MaxValue;
+        public float LastLap { get; private set; }
+        public System.Collections.Generic.IReadOnlyList<float> LapTimes => _laps;
 
         /// <summary>Fired with the new lap number when a lap is completed.</summary>
         public event System.Action<int> LapCompleted;
@@ -31,17 +40,36 @@ namespace Sora.Gameplay
             ResetProgress();
         }
 
-        public void ResetProgress() => _tracker = new LapTracker(totalLaps);
+        public void ResetProgress()
+        {
+            _tracker = new LapTracker(totalLaps);
+            _laps.Clear();
+            RaceTime = 0f;
+            _lapStart = 0f;
+            BestLap = float.MaxValue;
+            LastLap = 0f;
+        }
 
         void Update()
         {
             if (runner == null || course == null) return;
             if (course.GateArcLengths.Length == 0) return;
 
+            if (!_tracker.Finished)
+                RaceTime += Time.deltaTime;
+
             float s = course.ArcLengthAt(runner.Current.position);
 
             if (_tracker.Advance(s, course.Perimeter, course.GateArcLengths, out bool lapDone) && lapDone)
+            {
+                LastLap = RaceTime - _lapStart;
+                _lapStart = RaceTime;
+                _laps.Add(LastLap);
+
+                if (LastLap < BestLap) BestLap = LastLap;
+
                 LapCompleted?.Invoke(_tracker.lap);
+            }
         }
     }
 }

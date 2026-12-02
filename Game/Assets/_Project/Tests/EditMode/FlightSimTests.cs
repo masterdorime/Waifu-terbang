@@ -562,6 +562,33 @@ namespace Sora.Sim.Tests
         }
 
         [Test]
+        public void ComboNames_RecogniseThePatterns()
+        {
+            int Pack(params int[] actions)
+            {
+                int h = 0;
+                foreach (int a in actions) h = ((h << 2) | (a & 3)) & 0x3F;
+                return h;
+            }
+
+            // D -> N -> D
+            Assert.AreEqual("NITRO CHAIN",
+                ComboNames.For(Pack(1, 3, 1), 2));
+
+            // R -> D
+            Assert.AreEqual("SNAP",
+                ComboNames.For(Pack(2, 1), 2));
+
+            // D -> D -> D
+            Assert.AreEqual("TRIPLE",
+                ComboNames.For(Pack(1, 1, 1), 1));
+
+            // all three types
+            Assert.AreEqual("TRIAD",
+                ComboNames.For(Pack(2, 3, 1), 3));
+        }
+
+        [Test]
         public void Combo_RaisesTheSpeedFloor()
         {
             var p = P();

@@ -30,6 +30,10 @@ namespace Sora.Gameplay
         int _shownFlow;
         float _comboPunch;
 
+        string _comboName = "";
+        string _comboNameShown = "";
+        float _comboNameTimer;
+
         // Rebuilt at 10 Hz, not per OnGUI call: interpolation in OnGUI allocates and
         // produced a regular GC stutter.
         float _hudTimer;
@@ -81,6 +85,16 @@ namespace Sora.Gameplay
                                 : (s.wasBraking ? "<color=#88ccff><b>BRAKE</b></color>" : "");
 
             _lPattern = Pattern(s.comboHistory);
+
+            // Name the pattern when it changes. The name is the point: it gives players
+            // something to say out loud, which is how a technique spreads.
+            _comboName = ComboNames.For(s.comboHistory, DriftModel.Variety(s));
+            if (_comboName != _comboNameShown && _comboName.Length > 0)
+            {
+                _comboNameShown = _comboName;
+                _comboNameTimer = 1.4f;
+            }
+            _comboNameTimer = Mathf.Max(0f, _comboNameTimer - 0.1f);
 
             _lRace = race == null
                 ? ""
@@ -197,6 +211,50 @@ namespace Sora.Gameplay
 
             DrawCombo();
             DrawSlipRing();
+            DrawResults();
+        }
+
+        static string Fmt(float t) =>
+            t <= 0f || t >= float.MaxValue
+                ? "—"
+                : $"{Mathf.FloorToInt(t / 60f)}:{(t % 60f):00.00}";
+
+        /// <summary>
+        /// The race result. Without this a three-lap race on an 8 km circuit simply ends and
+        /// says nothing, which removes every reason to try the next lap better.
+        /// </summary>
+        void DrawResults()
+        {
+            if (race == null || !race.Finished) return;
+
+            float w = 460f;
+            float h = 230f;
+            float x = (Screen.width - w) * 0.5f;
+            float y = (Screen.height - h) * 0.5f;
+
+            Fill(new Rect(x, y, w, h), new Color(0f, 0f, 0f, 0.78f));
+            Fill(new Rect(x, y, w, 3f), new Color(0.94f, 0.63f, 0.13f, 0.9f));
+
+            GUI.Label(new Rect(x + 24f, y + 18f, w - 48f, 40f),
+                      "<color=#ffcc44><b>FINISH</b></color>", _comboStyle);
+
+            float lineY = y + 70f;
+            const float step = 26f;
+
+            GUI.Label(new Rect(x + 24f, lineY, w - 48f, 22f),
+                      $"<b>TOTAL</b>      {Fmt(race.RaceTime)}", _label);
+            lineY += step;
+
+            GUI.Label(new Rect(x + 24f, lineY, w - 48f, 22f),
+                      $"<b>BEST LAP</b>   {Fmt(race.BestLap)}", _label);
+            lineY += step;
+
+            GUI.Label(new Rect(x + 24f, lineY, w - 48f, 22f),
+                      $"<b>PEAK COMBO</b> ×{runner.Current.peakFlow}", _label);
+            lineY += step + 10f;
+
+            GUI.Label(new Rect(x + 24f, lineY, w - 48f, 22f),
+                      "<color=#9a9a9a>R to run it again</color>", _label);
         }
 
         static Color FlowColor(int flow) => flow switch
@@ -248,6 +306,16 @@ namespace Sora.Gameplay
             float frac = Mathf.Clamp01(s.chainTimer / (runner.profile.chainWindowMs / 1000f));
             Fill(new Rect(cx - 100f, top + 74f, 200f * frac, 4f),
                  new Color(colour.r, colour.g, colour.b, 0.85f));
+
+            // The pattern's name, fading in when it is first recognised.
+            if (_comboNameTimer > 0f && _comboNameShown.Length > 0)
+            {
+                float a = Mathf.Clamp01(_comboNameTimer / 0.6f);
+                GUI.Label(new Rect(cx - 160f, top + 82f, 320f, 22f),
+                          $"<color=#ffffff><b>{_comboNameShown}</b></color>", _label);
+                Fill(new Rect(cx - 60f, top + 104f, 120f * a, 2f),
+                     new Color(1f, 1f, 1f, 0.5f * a));
+            }
         }
 
         /// <summary>
