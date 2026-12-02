@@ -4,7 +4,7 @@ using Sora.Sim;
 
 namespace Sora.Gameplay
 {
-    public enum CourseShape { Circle, Stadium }
+    public enum CourseShape { Circle, Stadium, Circuit }
 
     /// <summary>
     /// M1 graybox course. Two shapes:
@@ -24,6 +24,12 @@ namespace Sora.Gameplay
         public CourseShape shape = CourseShape.Circle;
         public float radius = 600f;
         public float straightLength = 900f;
+
+        [Tooltip("Closed loop of XZ waypoints. Used by CourseShape.Circuit: the corridor, " +
+                 "gates, curvature and collision are all compiled from these points.")]
+        public Vector2[] waypoints = System.Array.Empty<Vector2>();
+        [Tooltip("Dense samples per waypoint segment when building the spline.")]
+        public int splineResolution = 24;
         public float halfWidth = 55f;
         public float wallHeight = 140f;
         public int segments = 320;
@@ -139,10 +145,117 @@ namespace Sora.Gameplay
             };
         }
 
-        public Vector3 PointAt(float s) => SampleAtDistance(s).position;
+        public Vector3 PointAt(float s) => Interpolate(s).position;
 
         public Quaternion RotationAt(float s) =>
-            Quaternion.LookRotation(SampleAtDistance(s).tangent, Vector3.up);
+            Quaternion.LookRotation(Interpolate(s).tangent, Vector3.up);
+
+        /// <summary>Interpolates the baked sample table, so every shape shares one lookup.</summary>
+        Sample Interpolate(float s)
+        {
+            if (_samples == null || _samples.Length == 0) return default;
+
+            float t = Mathf.Repeat(s / Mathf.Max(_perimeter, 0.001f), 1f) * _samples.Length;
+            int i = (int)t % _samples.Length;
+            int j = (i + 1) % _samples.Length;
+            float f = t - (int)t;
+
+            Sample a = _samples[i];
+            Sample b = _samples[j];
+
+            a.position = Vector3.Lerp(a.position, b.position, f);
+            a.tangent = Vector3.Slerp(a.tangent, b.tangent, f).normalized;
+            a.lateral = Vector3.Cross(Vector3.up, a.tangent).normalized;
+            a.curvature = Mathf.Lerp(a.curvature, b.curvature, f);
+            return a;
+        }
+
+        static Vector3 ToWorld(Vector2 v) => new Vector3(v.x, 0f, v.y);
+
+        static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+        {
+            float t2 = t * t;
+            float t3 = t2 * t;
+            return 0.5f * ((2f * p1) +
+                           (-p0 + p2) * t +
+                           (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
+                           (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+        }
+
+        /// <summary>
+        /// Bakes the sample table. Circle and Stadium are analytic; Circuit walks a closed
+        /// Catmull-Rom spline through the waypoints and resamples it by arc length, so the
+        /// corridor spacing stays uniform however the points are laid out.
+        /// </summary>
+        void BuildSamples(int segs)
+        {
+            _samples = new Sample[segs];
+
+            if (shape == CourseShape.Circuit && waypoints != null && waypoints.Length >= 3)
+            {
+                var dense = new List<Vector3>();
+                int n = waypoints.Length;
+
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 p0 = ToWorld(waypoints[(i - 1 + n) % n]);
+                    Vector3 p1 = ToWorld(waypoints[i]);
+                    Vector3 p2 = ToWorld(waypoints[(i + 1) % n]);
+                    Vector3 p3 = ToWorld(waypoints[(i + 2) % n]);
+
+                    for (int k = 0; k < splineResolution; k++)
+                        dense.Add(CatmullRom(p0, p1, p2, p3, k / (float)splineResolution));
+                }
+                dense.Add(dense[0]);
+
+                var cum = new float[dense.Count];
+                for (int i = 1; i < dense.Count; i++)
+                    cum[i] = cum[i - 1] + Vector3.Distance(dense[i - 1], dense[i]);
+
+                _perimeter = cum[cum.Length - 1];
+
+                for (int i = 0; i < segs; i++)
+                {
+                    float s = _perimeter * i / segs;
+
+                    int lo = 0;
+                    int hi = cum.Length - 1;
+                    while (lo < hi - 1)
+                    {
+                        int mid = (lo + hi) / 2;
+                        if (cum[mid] <= s) lo = mid; else hi = mid;
+                    }
+
+                    float span = Mathf.Max(cum[hi] - cum[lo], 1e-4f);
+                    float f = (s - cum[lo]) / span;
+
+                    Vector3 position = Vector3.Lerp(dense[lo], dense[hi], f);
+                    Vector3 tangent = (dense[Mathf.Min(hi + 1, dense.Count - 1)] -
+                                       dense[Mathf.Max(lo - 1, 0)]).normalized;
+
+                    Vector3 ta = (dense[lo] - dense[Mathf.Max(lo - 1, 0)]).normalized;
+                    Vector3 tb = (dense[Mathf.Min(hi + 1, dense.Count - 1)] - dense[lo]).normalized;
+                    float turn = Vector3.Angle(ta, tb) * Mathf.Deg2Rad;
+                    float ds = Mathf.Max(Vector3.Distance(dense[lo], dense[hi]), 0.01f);
+
+                    _samples[i] = new Sample
+                    {
+                        position = position,
+                        tangent = tangent,
+                        lateral = Vector3.Cross(Vector3.up, tangent).normalized,
+                        curvature = turn / ds
+                    };
+                }
+                return;
+            }
+
+            _perimeter = shape == CourseShape.Circle
+                ? 2f * Mathf.PI * radius
+                : 2f * straightLength + 2f * Mathf.PI * radius;
+
+            for (int i = 0; i < segs; i++)
+                _samples[i] = SampleAtDistance(_perimeter * i / segs);
+        }
 
         public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * 34f;
 
@@ -186,14 +299,8 @@ namespace Sora.Gameplay
 
         public void Build()
         {
-            _perimeter = shape == CourseShape.Circle
-                ? 2f * Mathf.PI * radius
-                : 2f * straightLength + 2f * Mathf.PI * radius;
-
             int segs = Mathf.Max(48, segments);
-            _samples = new Sample[segs];
-            for (int i = 0; i < segs; i++)
-                _samples[i] = SampleAtDistance(_perimeter * i / segs);
+            BuildSamples(segs);
 
             var verts = new List<Vector3>(segs * 16);
             var subs = new List<int>[SubCount];

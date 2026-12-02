@@ -15,12 +15,41 @@ public static class FlightSceneBuilder
     const string RingPath = "Assets/_Project/Scenes/FlightTest.unity";
     const string HairpinPath = "Assets/_Project/Scenes/HairpinTest.unity";
 
+    const string CircuitPath = "Assets/_Project/Scenes/Circuit.unity";
+
     [MenuItem("Sora/Build/All Test Scenes")]
     public static void BuildAll()
     {
         BuildRing();
         BuildHairpin();
+        BuildCircuit();
     }
+
+    /// <summary>
+    /// The real course: a closed waypoint loop long enough to lap in about 75 seconds at
+    /// racing speed. Roughly 8.5 km.
+    /// </summary>
+    [MenuItem("Sora/Build/Circuit (long track)")]
+    public static void BuildCircuit() =>
+        Build(CircuitPath, CourseShape.Circuit, radius: 600f, straight: 0f,
+              halfWidth: 55f, wallHeight: 140f, circuit: Waypoints);
+
+    static readonly Vector2[] Waypoints =
+    {
+        new Vector2(0f, 0f),
+        new Vector2(1200f, 0f),
+        new Vector2(1800f, 400f),
+        new Vector2(2000f, 1100f),
+        new Vector2(1600f, 1600f),
+        new Vector2(1900f, 2200f),
+        new Vector2(1400f, 2600f),
+        new Vector2(700f, 2550f),
+        new Vector2(250f, 2100f),
+        new Vector2(450f, 1600f),
+        new Vector2(-100f, 1250f),
+        new Vector2(-350f, 600f),
+        new Vector2(-250f, 200f)
+    };
 
     [MenuItem("Sora/Build/Flight Test Scene (ring)")]
     public static void BuildRing() =>
@@ -33,7 +62,7 @@ public static class FlightSceneBuilder
               halfWidth: 30f, wallHeight: 140f);
 
     static void Build(string scenePath, CourseShape shape, float radius, float straight,
-                      float halfWidth, float wallHeight)
+                      float halfWidth, float wallHeight, Vector2[] circuit = null)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -65,7 +94,13 @@ public static class FlightSceneBuilder
         course.straightLength = straight;
         course.halfWidth = halfWidth;
         course.wallHeight = wallHeight;
-        course.segments = shape == CourseShape.Stadium ? 480 : 320;
+        course.segments = shape switch
+        {
+            CourseShape.Circuit => 960,
+            CourseShape.Stadium => 480,
+            _ => 320
+        };
+        if (circuit != null) course.waypoints = circuit;
 
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene
         // shows nothing but sky until Play, which reads as "the game is broken".
@@ -127,7 +162,8 @@ public static class FlightSceneBuilder
         // scenes are the entry point. Add test scenes there by hand when needed.
 
         AssetDatabase.SaveAssets();
-        Debug.Log("[Sora] Scene built (not added to build settings): " + scenePath);
+        Debug.Log($"[Sora] Scene built: {scenePath}  ({course.Perimeter:0} m loop, " +
+                  $"{course.Perimeter / 111f:0} s per lap at 400 km/h)");
     }
 
     static GameObject MakeBox(Transform parent, string name, Vector3 localPos,
