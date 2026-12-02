@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sora Circuit GP — High-Fidelity Main Menu Study</title>
+<style>
+  @font-face {
+    font-family: "Barlow";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Barlow-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Barlow";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Barlow-Medium.ttf") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Barlow";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Barlow-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Barlow Condensed";
+    src: url("../../Game/Assets/_Project/UI/Fonts/BarlowCondensed-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Barlow Condensed";
+    src: url("../../Game/Assets/_Project/UI/Fonts/BarlowCondensed-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --ink: #121316;
+    --charcoal: #23262b;
+    --steel: #3e4348;
+    --grey: #6b7075;
+    --pale: #a9ada8;
+    --paper: #f2eee8;
+    --yellow: #f0c838;
+    --red: #a85060;
+    --blue: #8898b0;
+    --hair: rgba(242, 238, 232, 0.16);
+    --hair-soft: rgba(242, 238, 232, 0.09);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #08090b; overflow: hidden; }
+  body {
+    font-family: "Barlow", "Segoe UI", sans-serif;
+    color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  .stage {
+    position: absolute;
+    left: 0; top: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: top left;
+    background: var(--ink);
+    overflow: hidden;
+  }
+
+  /* Owner-supplied hero plate, cropped to remove the original menu rails.
+     This is a composition reference, not a shipping asset. */
+  .hero {
+    position: absolute;
+    left: 460px; top: 0;
+    width: 1460px; height: 1080px;
+    background: url("assets/hero-reference.png") center / cover no-repeat;
+    filter: saturate(0.94) contrast(1.04) brightness(0.96);
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(to right, rgba(12,14,17,0.62) 0, rgba(12,14,17,0.0) 140px),
+      linear-gradient(to top, rgba(12,14,17,0.34) 0, rgba(12,14,17,0.0) 300px);
+    pointer-events: none;
+  }
+
+  /* Left editorial rail. */
+  .rail {
+    position: absolute;
+    left: 0; top: 0;
+    width: 560px; height: 1080px;
+    background: linear-gradient(90deg, rgba(12,14,17,0.985) 0 440px, rgba(12,14,17,0.0) 560px);
+    z-index: 2;
+  }
+  .rail::after {
+    content: "";
+    position: absolute;
+    left: 440px; top: 0;
+    width: 1px; height: 100%;
+    background: linear-gradient(to bottom, transparent, var(--hair) 10%, var(--hair) 90%, transparent);
+  }
+
+  /* Fine topographic motif — Endfield's contour language, drawn from scratch. */
+  .contour {
+    position: absolute;
+    left: -40px; top: 290px;
+    width: 520px; height: 640px;
+    opacity: 0.10;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .contour path {
+    fill: none;
+    stroke: var(--pale);
+    stroke-width: 1;
+  }
+
+  .content {
+    position: absolute;
+    left: 64px; top: 0;
+    width: 376px;
+    z-index: 3;
+  }
+
+  .kicker {
+    position: absolute;
+    z-index: 4;
+    left: 64px; top: 60px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.42em;
+    color: var(--pale);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .brand-bar {
+    position: absolute;
+    z-index: 4;
+    left: 36px; top: 90px;
+    width: 4px; height: 104px;
+    background: var(--red);
+  }
+
+  .wordmark {
+    position: absolute;
+    z-index: 4;
+    margin: 0;
+    left: 56px; top: 84px;
+    font-family: "Barlow Condensed", "Barlow", sans-serif;
+    font-weight: 700;
+    font-size: 104px;
+    line-height: 0.82;
+    letter-spacing: -0.02em;
+    color: var(--paper);
+    text-transform: uppercase;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.18);
+  }
+  .wordmark-sub {
+    position: absolute;
+    z-index: 4;
+    left: 64px; top: 196px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 600;
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: 0.28em;
+    color: var(--red);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .brand-rule {
+    position: absolute;
+    z-index: 4;
+    left: 64px; top: 246px;
+    width: 368px; height: 1px;
+    background: var(--hair);
+  }
+  .brand-note {
+    position: absolute;
+    z-index: 4;
+    left: 64px; top: 258px;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    color: var(--grey);
+    text-transform: uppercase;
+  }
+
+  /* Primary action. */
+  .primary {
+    position: absolute;
+    z-index: 3;
+    left: 56px; top: 304px;
+    width: 384px;
+    padding: 18px 0 16px 26px;
+    border: 0;
+    background: transparent;
+    color: var(--paper);
+    text-align: left;
+    cursor: pointer;
+  }
+  .primary::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 30px;
+    width: 5px; height: 76px;
+    background: var(--yellow);
+    box-shadow: 0 0 22px rgba(240,200,56,0.12);
+  }
+  .primary .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 358px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    color: var(--pale);
+    text-transform: uppercase;
+  }
+  .primary .label {
+    display: block;
+    margin-top: 2px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: 104px;
+    line-height: 0.9;
+    letter-spacing: -0.015em;
+    color: var(--yellow);
+    text-transform: uppercase;
+  }
+  .primary .underline {
+    display: block;
+    width: 358px; height: 2px;
+    margin-top: 10px;
+    background: var(--yellow);
+    transform-origin: left;
+    transform: scaleX(0.9);
+    transition: transform 120ms ease-out;
+  }
+  .primary:hover .underline,
+  .primary:focus-visible .underline { transform: scaleX(1); }
+  .primary:focus-visible { outline: 1px solid var(--yellow); outline-offset: 6px; }
+
+  /* Secondary index. */
+  .routes {
+    position: absolute;
+    left: 64px; top: 496px;
+    width: 368px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    z-index: 3;
+  }
+  .routes-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hair);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    color: var(--grey);
+    text-transform: uppercase;
+  }
+  .route {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 0 13px;
+    border: 0;
+    border-bottom: 1px solid var(--hair-soft);
+    background: transparent;
+    color: var(--pale);
+    text-align: left;
+    cursor: pointer;
+    transition: color 100ms ease-out, border-color 100ms ease-out;
+  }
+  .route:hover, .route:focus-visible {
+    color: var(--paper);
+    border-bottom-color: var(--yellow);
+    outline: none;
+  }
+  .route .num {
+    width: 28px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--grey);
+  }
+  .route .name {
+    flex: 1;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 600;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .route .arrow {
+    font-size: 16px;
+    color: var(--grey);
+    transition: color 100ms ease-out, transform 100ms ease-out;
+  }
+  .route:hover .arrow, .route:focus-visible .arrow {
+    color: var(--yellow);
+    transform: translateX(3px);
+  }
+
+  /* Pairing nameplate. */
+  .pairing {
+    position: absolute;
+    left: 64px; top: 812px;
+    width: 376px;
+    padding-top: 14px;
+    border-top: 2px solid var(--red);
+    z-index: 3;
+  }
+  .pairing .tag {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    color: var(--pale);
+    text-transform: uppercase;
+  }
+  .pairing .name {
+    margin-top: 8px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: 46px;
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    color: var(--paper);
+  }
+  .pairing .callsign {
+    margin-left: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: var(--red);
+    text-transform: uppercase;
+  }
+  .pairing .aircraft {
+    margin-top: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--pale);
+    text-transform: uppercase;
+  }
+  .pairing .stats {
+    margin-top: 8px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--grey);
+    text-transform: uppercase;
+  }
+  .swatches {
+    display: flex;
+    gap: 5px;
+    margin-top: 14px;
+  }
+  .swatch {
+    width: 22px; height: 22px;
+    border: 1px solid rgba(242,238,232,0.12);
+  }
+
+  /* Top-right metadata, covering the reference's generic currency strip. */
+  .top-bar {
+    position: absolute;
+    left: 0; top: 0;
+    width: 1920px; height: 140px;
+    background: linear-gradient(to bottom, rgba(12,14,17,1) 0 84px, rgba(12,14,17,0.0) 158px);
+    z-index: 4;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 36px 56px 0 0;
+    gap: 42px;
+    pointer-events: none;
+  }
+  .top-block {
+    text-align: right;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    color: var(--pale);
+    text-transform: uppercase;
+    line-height: 1.7;
+  }
+  .top-block strong {
+    display: block;
+    font-size: 11px;
+    color: var(--paper);
+    letter-spacing: 0.24em;
+  }
+  .top-block .accent { color: var(--yellow); }
+
+  .right-tag {
+    position: absolute;
+    right: 56px; top: 168px;
+    width: 230px; height: 132px;
+    padding: 14px 16px;
+    background: rgba(12,14,17,0.97);
+    border-left: 2px solid var(--red);
+    border-top: 1px solid var(--hair);
+    z-index: 4;
+    text-align: right;
+  }
+  .right-tag .tag-line {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    color: var(--red);
+    text-transform: uppercase;
+  }
+  .right-tag .big {
+    position: absolute;
+    right: 10px; bottom: 4px;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 700;
+    font-size: 62px;
+    line-height: 0.8;
+    color: rgba(242,238,232,0.10);
+  }
+  .right-tag .tag-sub {
+    margin-top: 4px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: var(--pale);
+    text-transform: uppercase;
+  }
+
+  .top-rule {
+    position: absolute;
+    right: 56px; top: 104px;
+    width: 760px; height: 1px;
+    background: linear-gradient(to left, var(--hair), transparent);
+    z-index: 4;
+  }
+
+  /* Bottom rail. */
+  .bottom-bar {
+    position: absolute;
+    left: 0; bottom: 0;
+    width: 1920px; height: 56px;
+    background: rgba(12,14,17,0.98);
+    border-top: 1px solid var(--hair);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 56px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    color: var(--grey);
+    text-transform: uppercase;
+  }
+  .bottom-bar .keys {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+  }
+  .bottom-bar .key {
+    color: var(--pale);
+  }
+  .bottom-bar .key b {
+    color: var(--paper);
+    font-weight: 600;
+  }
+
+  /* Frame ticks. */
+  .tick {
+    position: absolute;
+    width: 18px; height: 18px;
+    border-color: var(--hair);
+    border-style: solid;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .tick.tl { left: 24px; top: 24px; border-width: 1px 0 0 1px; }
+  .tick.tr { right: 24px; top: 24px; border-width: 1px 1px 0 0; }
+  .tick.bl { left: 24px; bottom: 80px; border-width: 0 0 1px 1px; }
+  .tick.br { right: 24px; bottom: 80px; border-width: 0 1px 1px 0; }
+
+  /* Fine dither screen, matching the PSX world without making the UI pixelated. */
+  .grain {
+    position: absolute; inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    opacity: 0.055;
+    background-image:
+      linear-gradient(45deg, rgba(255,255,255,0.55) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.55) 75%),
+      linear-gradient(45deg, rgba(255,255,255,0.55) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.55) 75%);
+    background-size: 3px 3px;
+    background-position: 0 0, 1.5px 1.5px;
+    mix-blend-mode: overlay;
+  }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body>
+<main class="stage" aria-label="Sora Circuit GP main menu concept">
+  <div class="hero" role="img" aria-label="Pilot Akari beside the Kestrel-07 in the hangar"></div>
+  <div class="rail"></div>
+
+  <!-- Decorative contour motif -->
+  <svg class="contour" viewBox="0 0 520 640" aria-hidden="true">
+    <path d="M-30 500 C 80 430, 120 470, 190 400 S 300 310, 420 340 S 540 300, 590 220" />
+    <path d="M-30 540 C 80 470, 120 510, 190 440 S 300 350, 420 380 S 540 340, 590 260" />
+    <path d="M-30 580 C 80 510, 120 550, 190 480 S 300 390, 420 420 S 540 380, 590 300" />
+    <path d="M-30 620 C 80 550, 120 590, 190 520 S 300 430, 420 460 S 540 420, 590 340" />
+  </svg>
+
+  <div class="kicker">Sora Circuit // Flight Division</div>
+  <div class="brand-bar"></div>
+  <h1 class="wordmark">Sora</h1>
+  <div class="wordmark-sub">Circuit GP</div>
+  <div class="brand-rule"></div>
+  <div class="brand-note">Grand Prix // Season 01 // Canyon Circuit</div>
+
+  <button class="primary" type="button" aria-label="Race: jump into the Grand Prix">
+    <span class="meta"><span>01 // Primary</span><span>Enter</span></span>
+    <span class="label">Race</span>
+    <span class="underline"></span>
+  </button>
+
+  <nav class="routes" aria-label="Secondary routes">
+    <div class="routes-label"><span>Secondary routes</span><span>02—06</span></div>
+    <button class="route" type="button"><span class="num">02</span><span class="name">Garage</span><span class="arrow">›</span></button>
+    <button class="route" type="button"><span class="num">03</span><span class="name">Character</span><span class="arrow">›</span></button>
+    <button class="route" type="button"><span class="num">04</span><span class="name">Results</span><span class="arrow">›</span></button>
+    <button class="route" type="button"><span class="num">05</span><span class="name">Options</span><span class="arrow">›</span></button>
+    <button class="route" type="button"><span class="num">06</span><span class="name">Quit</span><span class="arrow">›</span></button>
+  </nav>
+
+  <section class="pairing" aria-label="Current pairing">
+    <div class="tag">Current pairing</div>
+    <div class="name">Akari <span class="callsign">// Sunline</span></div>
+    <div class="aircraft">Kestrel-07 // Interceptor</div>
+    <div class="stats">SPD 04 &nbsp; TRN 03 &nbsp; BST 05</div>
+    <div class="swatches" aria-label="Livery colours">
+      <span class="swatch" style="background:#c86070"></span>
+      <span class="swatch" style="background:#c8b8b8"></span>
+      <span class="swatch" style="background:#a85060"></span>
+    </div>
+  </section>
+
+  <div class="top-bar">
+    <div class="top-block"><strong>Sora Circuit GP</strong>Grand Prix // 2026</div>
+  </div>
+  <div class="top-rule"></div>
+  <div class="right-tag">
+    <div class="tag-line">Season 01</div>
+    <div class="tag-sub">Canyon Circuit<br>Grand Prix // 2026</div>
+    <div class="big">01</div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="keys">
+      <span class="key"><b>↑↓</b> Navigate</span>
+      <span class="key"><b>Enter</b> Select</span>
+      <span class="key"><b>Esc</b> Back</span>
+    </div>
+    <div>Build 0.1 // High-fidelity study</div>
+  </div>
+
+  <span class="tick tl"></span><span class="tick tr"></span>
+  <span class="tick bl"></span><span class="tick br"></span>
+  <div class="grain"></div>
+</main>
+
+<script>
+  // Fit the 1920×1080 study to the browser window without changing its layout.
+  function fit() {
+    const stage = document.querySelector('.stage');
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>
