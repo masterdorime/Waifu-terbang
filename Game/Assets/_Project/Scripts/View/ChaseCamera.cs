@@ -8,6 +8,7 @@ namespace Sora.Gameplay
     /// FOV is speed-driven with a single boost punch.
     /// </summary>
     [RequireComponent(typeof(Camera))]
+    [DefaultExecutionOrder(100)]   // after SimRunner (-100)
     public class ChaseCamera : MonoBehaviour
     {
         public SimRunner target;
@@ -75,6 +76,16 @@ namespace Sora.Gameplay
                 transform.position.x,
                 Mathf.Clamp(transform.position.y, 3f, rim),
                 transform.position.z);
+
+            // If the camera ever finds itself far from the aircraft — first frame, a reset,
+            // or a long hitch — snap instead of crawling back. Without this the aircraft
+            // renders as a distant speck for the first several seconds of every run.
+            if ((transform.position - desired).sqrMagnitude > 80f * 80f)
+            {
+                transform.position = desired;
+                transform.rotation = Quaternion.LookRotation(
+                    (s.position + forward * 12f - desired).normalized, Vector3.up);
+            }
 
             float bankDeg = Vector3.SignedAngle(Vector3.up, s.orientation * Vector3.up,
                                                 s.orientation * Vector3.forward);

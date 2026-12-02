@@ -389,18 +389,20 @@ namespace Sora.Sim.Tests
         };
 
         [Test]
-        public void Reversal_BleedsSpeedTowardsZero()
+        public void Reversal_BleedsSpeedSubstantially()
         {
             var p = P();
             var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
 
-            // The brake is deliberately delayed ~0.18 s so a tap is a hard turn. Allow the
-            // hold to develop: ~3.3 s.
+            // Deliberately not "towards zero": the brake fades out at pivotBrakeFloor so a
+            // held reversal settles at a controllable speed instead of stopping you dead.
             for (int t = 0; t < 200; t++)
                 FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
 
-            Assert.Less(s.Speed, 30f,
-                $"reversal left {s.Speed:0} m/s — the airframe is not braking");
+            Assert.Less(s.Speed, 65f,
+                $"reversal only came down to {s.Speed:0} m/s — the airframe is not braking");
+            Assert.Greater(s.Speed, 15f,
+                $"reversal dropped to {s.Speed:0} m/s — the brake floor is not working");
         }
 
         [Test]
@@ -422,7 +424,7 @@ namespace Sora.Sim.Tests
 
             float swept = Vector3.Angle(startHeading, endHeading);
 
-            Assert.Greater(s.headingSweptDeg, 150f,
+            Assert.Greater(s.headingSweptDeg, 120f,
                 $"only {s.headingSweptDeg:0}° of heading was integrated");
             Assert.Greater(swept, 90f,
                 $"geometric heading only swept {swept:0}° — this is not a reversal");
@@ -453,7 +455,13 @@ namespace Sora.Sim.Tests
 
             Assert.Greater(tapped, 55f,
                 $"a tap cost too much speed ({tapped:0} m/s) — 90 degree corners would be impossible");
-            Assert.Less(held, 30f, "holding the reversal did not stop the aircraft");
+
+            // A hold must cost substantially more than a tap, but it must NOT kill the
+            // aircraft: pivotBrakeFloor keeps it flyable. This is the counterbalance.
+            Assert.Less(held, tapped - 20f,
+                $"holding cost only {tapped - held:0} m/s more than a tap — the brake is too weak");
+            Assert.Greater(held, 20f,
+                $"holding dropped to {held:0} m/s — the brake floor is not working");
         }
 
         [Test]
@@ -467,6 +475,40 @@ namespace Sora.Sim.Tests
 
             Assert.Less(radius, 130f,
                 $"full-bank turn radius at 100 m/s is {radius:0} m — too wide for a 90 degree corner");
+        }
+
+        [Test]
+        public void Reversal_RecoversSpeedAfterRelease()
+        {
+            // The counterbalance: however expensive the manoeuvre, you must be able to
+            // accelerate out of it. If this fails the move is a trap, not a technique.
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            for (int t = 0; t < 120; t++)
+                FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
+
+            float afterReversal = s.Speed;
+
+            var release = new FlightInput { throttle = 1f };
+            for (int t = 0; t < 120; t++)
+                FlightSim.Step(ref s, release, p, Dt, 1f);
+
+            Assert.Greater(s.Speed, afterReversal + 15f,
+                $"could not recover speed: {afterReversal:0} -> {s.Speed:0} m/s");
+        }
+
+        [Test]
+        public void Reversal_LeavesSomeSpeed()
+        {
+            // A full stop felt broken. A committed reversal should cost most, not all, of it.
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            for (int t = 0; t < 120; t++)
+                FlightSim.Step(ref s, PivotInput(t), p, Dt, 1f);
+
+            Assert.Greater(s.Speed, 15f, $"reversal dropped to {s.Speed:0} m/s — effectively a stop");
         }
 
         [Test]

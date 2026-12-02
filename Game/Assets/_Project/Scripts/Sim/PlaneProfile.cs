@@ -67,30 +67,38 @@ namespace Sora.Sim
 
         // -- Post-stall reversal (Herbst / J-turn), held on the drift button -------------
         [Header("Post-stall reversal")]
-        [Tooltip("Angle of attack the nose pitches to. X-31 flew the Herbst at ~70 degrees.")]
-        public float pivotAlphaDeg = 72f;
+        [Tooltip("How far the nose pitches up. A real Herbst reaches ~70°, but in a chase-cam " +
+                 "racer that reads as 'the plane launches upward'. 30 keeps the brake attitude " +
+                 "visible without the vertical rocket feel.")]
+        public float pivotAlphaDeg = 30f;
         [Tooltip("Seconds to reach that alpha.")]
         public float pivotPitchTime = 0.35f;
         [Tooltip("Proportional gain holding alpha at the target. Without damping the nose " +
                  "overshoots past vertical and the boost starts pushing backwards.")]
         public float pivotAlphaGain = 12f;
-        [Tooltip("Yaw ceiling while pivoting, deg/s. The nose swings while the velocity does not.")]
-        public float pivotYawRate = 130f;
+        [Tooltip("Yaw ceiling while pivoting, deg/s. 85 is a committed hard turn you can still " +
+                 "steer; higher values spin the aircraft faster than the camera can follow.")]
+        public float pivotYawRate = 85f;
         [Tooltip("Seconds after engaging before the air brake starts to bite. Below this, the " +
                  "reversal behaves as a hard turn that keeps its speed — so a tap rotates you " +
-                 "through a 90 degree corner, a hold stops you for a 180.")]
-        public float pivotBrakeDelay = 0.18f;
+                 "through a 90 degree corner, a hold slows you for a 180.")]
+        public float pivotBrakeDelay = 0.35f;
         [Tooltip("Seconds to ramp the brake to full after the delay.")]
-        public float pivotBrakeRamp = 0.45f;
+        public float pivotBrakeRamp = 0.6f;
         [Tooltip("Yaw authority multiplier applied while pivoting.")]
         public float pivotYawMultiplier = 4f;
         [Tooltip("Lateral grip while pivoting: near zero, so the velocity keeps its heading.")]
         public float pivotGrip = 0.5f;
-        [Tooltip("Thrust retained while pivoting.")]
-        public float pivotThrustScale = 0.15f;
+        [Tooltip("Thrust retained while pivoting. Keep this near 1: cutting the engine made " +
+                 "drag alone stop the aircraft, which is not what a post-stall turn does.")]
+        public float pivotThrustScale = 1f;
+        [Tooltip("The reversal's brake fades out at this speed, so holding it slows you to a " +
+                 "controllable rate instead of stopping you dead. This is the counterbalance.")]
+        public float pivotBrakeFloor = 40f;
         [Tooltip("Constant deceleration while pivoting, m/s^2 — the airframe as an air brake. " +
-                 "~60 bleeds 112 m/s to near zero in about 1.6 s.")]
-        public float pivotBrake = 60f;
+                 "38 bleeds roughly half your speed over a full committed reversal, which is " +
+                 "punishing but recoverable; 60 stopped the aircraft dead and felt broken.")]
+        public float pivotBrake = 38f;
         [Tooltip("Gravity scale while pivoting. Real post-stall flight sinks; we soften it so the move stays usable.")]
         public float pivotGravityScale = 0.25f;
         [Tooltip("Below this entry speed the reversal cannot be initiated.")]

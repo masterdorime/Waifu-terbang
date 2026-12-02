@@ -9,12 +9,13 @@ namespace Sora.Gameplay
     /// <summary>
     /// M1 graybox course. Two shapes:
     /// <list type="bullet">
-    /// <item><b>Circle</b> — constant curvature, for tuning the drift.</item>
+    /// <item><b>Circle</b> — constant curvature, for tuning.</item>
     /// <item><b>Stadium</b> — long straights plus 180° hairpins tight enough that normal
-    /// flight cannot hold the line. That is the post-stall reversal's exam.</item>
+    /// flight cannot hold the line.</item>
     /// </list>
-    /// <para>The mesh is a frame sweep along the path, which is the same operation the real
-    /// track compiler will use — only the path source changes.</para>
+    /// <para>The mesh is a frame sweep along the path. Materials are per-submesh, NOT vertex
+    /// colours: URP/Lit ignores mesh.colors, which is why everything previously rendered as
+    /// one flat brown.</para>
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class CorridorCourse : MonoBehaviour
@@ -23,32 +24,47 @@ namespace Sora.Gameplay
         public CourseShape shape = CourseShape.Circle;
         public float radius = 600f;
         public float straightLength = 900f;
-        public float halfWidth = 110f;
-        public float wallHeight = 70f;
+        public float halfWidth = 55f;
+        public float wallHeight = 140f;
         public int segments = 320;
         public int pylonEvery = 12;
-        [Tooltip("Metres between gates. Gates are the rhythm of a race and the checkpoints later.")]
-        public float gateSpacing = 300f;
+        [Tooltip("Metres between gates. Gates are the rhythm of a race and the checkpoints.")]
+        public float gateSpacing = 280f;
 
         [Header("Curvature reference")]
         public float mediumCornerRadius = 350f;
+
+        // Submesh order — the renderer is given one material per entry, in this order.
+        const int SubFloor = 0;
+        const int SubWall = 1;
+        const int SubStripe = 2;
+        const int SubPylon = 3;
+        const int SubGatePost = 4;
+        const int SubGateBeam = 5;
+        const int SubCount = 6;
+
+        static readonly Color FloorColor = new Color(0.62f, 0.44f, 0.32f);
+        static readonly Color WallColor = new Color(0.50f, 0.25f, 0.20f);
+        static readonly Color StripeColor = new Color(0.88f, 0.82f, 0.68f);
+        static readonly Color PylonColor = new Color(0.20f, 0.14f, 0.13f);
+        static readonly Color GatePostColor = new Color(0.24f, 0.16f, 0.16f);
+        static readonly Color GateBeamColor = new Color(0.94f, 0.63f, 0.13f);
 
         struct Sample
         {
             public Vector3 position;
             public Vector3 tangent;
             public Vector3 lateral;
-            public float curvature;   // 1/m, 0 on straights
+            public float curvature;
         }
 
         Sample[] _samples;
         float _perimeter;
         float[] _gateArc = System.Array.Empty<float>();
 
-        /// <summary>Arc-length position of each gate, ascending. Used by lap validation.</summary>
+        public float Perimeter => _perimeter;
         public float[] GateArcLengths => _gateArc;
 
-        /// <summary>Approximate arc-length position of a world point, 0..perimeter.</summary>
         public float ArcLengthAt(Vector3 worldPosition)
         {
             if (_samples == null || _samples.Length == 0) return 0f;
@@ -56,13 +72,9 @@ namespace Sora.Gameplay
             return _perimeter * i / _samples.Length;
         }
 
-        public MeshFilter Filter => GetComponent<MeshFilter>();
-
         void Awake() => Build();
 
         // ---- Path -------------------------------------------------------------
-
-        public float Perimeter => _perimeter;
 
         Sample SampleAtDistance(float s)
         {
@@ -80,7 +92,6 @@ namespace Sora.Gameplay
                 };
             }
 
-            // Stadium: right straight (+Z), top arc, left straight (-Z), bottom arc.
             float straight = straightLength;
             float arc = Mathf.PI * radius;
             float d = Mathf.Repeat(s, straight * 2f + arc * 2f);
@@ -88,33 +99,23 @@ namespace Sora.Gameplay
             if (d < straight)
             {
                 // Right straight: travels +Z.
-                var p = new Vector3(radius, 0f, -straight * 0.5f + d);
-                return Straight(p, Vector3.forward);
+                return Straight(new Vector3(radius, 0f, -straight * 0.5f + d), Vector3.forward);
             }
             d -= straight;
 
             if (d < arc)
-            {
-                float th = d / radius;                 // 0..PI, top semicircle
-                Vector3 c = new Vector3(0f, 0f, straight * 0.5f);
-                return Arc(c, th, radius);
-            }
+                return Arc(new Vector3(0f, 0f, straight * 0.5f), d / radius, radius);
             d -= arc;
 
             if (d < straight)
             {
-                // Left straight: travels -Z. Tangent MUST be -Z or the swept frame flips
+                // Left straight: travels -Z. The tangent MUST be -Z or the swept frame flips
                 // and the corridor twists inside out along this segment.
-                var p = new Vector3(-radius, 0f, straight * 0.5f - d);
-                return Straight(p, Vector3.back);
+                return Straight(new Vector3(-radius, 0f, straight * 0.5f - d), Vector3.back);
             }
             d -= straight;
 
-            {
-                float th = Mathf.PI + d / radius;       // PI..2PI, bottom semicircle
-                Vector3 c = new Vector3(0f, 0f, -straight * 0.5f);
-                return Arc(c, th, radius);
-            }
+            return Arc(new Vector3(0f, 0f, -straight * 0.5f), Mathf.PI + d / radius, radius);
         }
 
         static Sample Straight(Vector3 p, Vector3 tangent) => new Sample
@@ -145,23 +146,17 @@ namespace Sora.Gameplay
 
         public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * 34f;
 
-        static float CornerFactorFor(float curvature, float mediumCornerRadius)
+        public float CornerFactorAt(Vector3 worldPosition)
         {
+            if (_samples == null || _samples.Length == 0) return 1f;
+            float curvature = _samples[NearestIndex(worldPosition)].curvature;
             if (curvature <= 0.0001f) return 0.55f;
             float ratio = (1f / curvature) / Mathf.Max(mediumCornerRadius, 1f);
             return Mathf.Clamp(0.55f + 0.90f / Mathf.Max(ratio, 0.01f), 0.55f, 1.45f);
         }
 
-        public float CornerFactorAt(Vector3 worldPosition)
-        {
-            int i = NearestIndex(worldPosition);
-            return CornerFactorFor(_samples[i].curvature, mediumCornerRadius);
-        }
-
         int NearestIndex(Vector3 worldPosition)
         {
-            if (_samples == null || _samples.Length == 0) return 0;
-
             var flat = new Vector3(worldPosition.x, 0f, worldPosition.z);
             int best = 0;
             float bestSq = float.MaxValue;
@@ -180,9 +175,7 @@ namespace Sora.Gameplay
         {
             if (_samples == null || _samples.Length == 0) return;
 
-            int i = NearestIndex(s.position);
-            Sample sm = _samples[i];
-
+            Sample sm = _samples[NearestIndex(s.position)];
             float lateral = Vector3.Dot(s.position - sm.position, sm.lateral);
 
             FlightSim.ResolveCorridor(ref s, halfWidth, lateral, sm.lateral,
@@ -199,19 +192,14 @@ namespace Sora.Gameplay
 
             int segs = Mathf.Max(48, segments);
             _samples = new Sample[segs];
-
             for (int i = 0; i < segs; i++)
                 _samples[i] = SampleAtDistance(_perimeter * i / segs);
 
-            var verts = new List<Vector3>(segs * 4);
-            var tris = new List<int>(segs * 18);
-            var colors = new List<Color>(segs * 4);
+            var verts = new List<Vector3>(segs * 16);
+            var subs = new List<int>[SubCount];
+            for (int i = 0; i < SubCount; i++) subs[i] = new List<int>(segs * 6);
 
-            Color floor = new Color(0.62f, 0.44f, 0.32f);
-            Color wallLow = new Color(0.72f, 0.38f, 0.28f);
-            Color wallHigh = new Color(0.45f, 0.22f, 0.19f);
-            Color pylon = new Color(0.20f, 0.14f, 0.13f);
-
+            // Corridor: floor + two walls.
             for (int i = 0; i <= segs; i++)
             {
                 Sample sm = _samples[i % segs];
@@ -219,30 +207,23 @@ namespace Sora.Gameplay
                 Vector3 up = Vector3.up * wallHeight;
 
                 int b = verts.Count;
-                verts.Add(sm.position - l);          // 0 right floor
-                verts.Add(sm.position + l);          // 1 left floor
-                verts.Add(sm.position + l + up);     // 2 left top
-                verts.Add(sm.position - l + up);     // 3 right top
-
-                colors.Add(floor); colors.Add(floor); colors.Add(wallHigh); colors.Add(wallHigh);
+                verts.Add(sm.position - l);
+                verts.Add(sm.position + l);
+                verts.Add(sm.position + l + up);
+                verts.Add(sm.position - l + up);
 
                 if (i == segs) break;
 
                 int n = b + 4;
-                // floor
-                tris.AddRange(new[] { b + 0, n + 0, n + 1, b + 0, n + 1, b + 1 });
-                // left wall (outward)
-                tris.AddRange(new[] { b + 1, n + 2, n + 1, b + 1, b + 2, n + 2 });
-                // right wall (outward)
-                tris.AddRange(new[] { b + 0, n + 0, n + 3, b + 0, n + 3, b + 3 });
+                subs[SubFloor].AddRange(new[] { b + 0, n + 0, n + 1, b + 0, n + 1, b + 1 });
+
+                // Walls face INWARD. Getting this backwards culls the wall beside you and you
+                // see the outside of the opposite wall through it.
+                subs[SubWall].AddRange(new[] { b + 1, n + 1, n + 2, b + 1, n + 2, b + 2 });
+                subs[SubWall].AddRange(new[] { b + 0, n + 3, n + 0, b + 0, b + 3, n + 3 });
             }
 
-            Color stripe = new Color(0.86f, 0.80f, 0.66f);
-            Color gatePost = new Color(0.24f, 0.16f, 0.16f);
-            Color gateBeam = new Color(0.94f, 0.63f, 0.13f);
-
-            // Centreline: a lit strip down the middle. Without it the corridor has no
-            // implied direction and the eye cannot judge drift.
+            // Centreline.
             for (int i = 0; i < segs; i++)
             {
                 Sample a = _samples[i];
@@ -255,27 +236,22 @@ namespace Sora.Gameplay
 
                 int s0 = verts.Count;
                 verts.AddRange(new[] { a0, a1, b0, b1 });
-                colors.AddRange(new[] { stripe, stripe, stripe, stripe });
-                tris.AddRange(new[] { s0 + 0, s0 + 2, s0 + 3, s0 + 0, s0 + 3, s0 + 1 });
+                subs[SubStripe].AddRange(new[] { s0 + 0, s0 + 2, s0 + 3, s0 + 0, s0 + 3, s0 + 1 });
             }
 
-            // Chunky pylons along both walls — the speed cue. Never thin geometry:
-            // it shimmers into noise under pixelation.
+            // Pylons.
             for (int i = 0; i < segs; i += Mathf.Max(1, pylonEvery))
             {
                 Sample sm = _samples[i];
                 foreach (float sign in new[] { -1f, 1f })
                 {
                     Vector3 foot = sm.position + sm.lateral * sign * (halfWidth - 4f) + Vector3.up * 17f;
-                    AddBox(verts, tris, colors, foot,
-                           sm.lateral * 5f, Vector3.up * 34f, sm.tangent * 5f, pylon);
+                    AddBox(verts, subs[SubPylon], foot,
+                           sm.lateral * 5f, Vector3.up * 34f, sm.tangent * 5f);
                 }
             }
 
-            // Gates: the readable rhythm of a race, and the checkpoints for lap validation.
-            // Gates are placed at perimeter*(g+1)/count, so the LAST gate sits exactly on the
-            // start line. That makes lap completion happen when the aircraft crosses the
-            // finish line, not one gate earlier.
+            // Gates. Placed at perimeter*(g+1)/count so the last sits on the start line.
             int gateCount = Mathf.Max(2, Mathf.RoundToInt(_perimeter / Mathf.Max(50f, gateSpacing)));
             _gateArc = new float[gateCount];
             for (int g = 0; g < gateCount; g++)
@@ -286,21 +262,20 @@ namespace Sora.Gameplay
                 int idx = Mathf.RoundToInt((float)(g + 1) / gateCount * segs) % segs;
                 Sample sm = _samples[idx];
 
-                float postOffset = halfWidth - 7f;
-                float postHeight = wallHeight * 0.75f;
+                float postOffset = Mathf.Max(halfWidth - 7f, 6f);
+                float postHeight = wallHeight * 0.7f;
 
                 foreach (float sign in new[] { -1f, 1f })
                 {
-                    Vector3 post = sm.position
-                                   + sm.lateral * sign * postOffset
+                    Vector3 post = sm.position + sm.lateral * sign * postOffset
                                    + Vector3.up * (postHeight * 0.5f);
-                    AddBox(verts, tris, colors, post,
-                           sm.lateral * 7f, Vector3.up * postHeight, sm.tangent * 7f, gatePost);
+                    AddBox(verts, subs[SubGatePost], post,
+                           sm.lateral * 7f, Vector3.up * postHeight, sm.tangent * 7f);
                 }
 
                 Vector3 beam = sm.position + Vector3.up * (postHeight + 3f);
-                AddBox(verts, tris, colors, beam,
-                       sm.lateral * (postOffset * 2f), Vector3.up * 6f, sm.tangent * 7f, gateBeam);
+                AddBox(verts, subs[SubGateBeam], beam,
+                       sm.lateral * (postOffset * 2f), Vector3.up * 6f, sm.tangent * 7f);
             }
 
             var mesh = new Mesh { name = "GrayboxCorridor" };
@@ -308,16 +283,39 @@ namespace Sora.Gameplay
                 ? UnityEngine.Rendering.IndexFormat.UInt32
                 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.SetColors(colors);
+            mesh.subMeshCount = SubCount;
+            for (int i = 0; i < SubCount; i++)
+                mesh.SetTriangles(subs[i], i);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
             GetComponent<MeshFilter>().sharedMesh = mesh;
+
+            // One material per submesh. This is what actually carries the colour — vertex
+            // colours are ignored by URP/Lit.
+            var renderer = GetComponent<MeshRenderer>();
+            renderer.sharedMaterials = new[]
+            {
+                MakeMaterial(FloorColor), MakeMaterial(WallColor), MakeMaterial(StripeColor),
+                MakeMaterial(PylonColor), MakeMaterial(GatePostColor), MakeMaterial(GateBeamColor)
+            };
         }
 
-        static void AddBox(List<Vector3> v, List<int> t, List<Color> c,
-                           Vector3 center, Vector3 right, Vector3 up, Vector3 fwd, Color col)
+        static Material MakeMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                            ?? Shader.Find("Universal Render Pipeline/Unlit")
+                            ?? Shader.Find("Standard");
+
+            var mat = new Material(shader);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
+            return mat;
+        }
+
+        static void AddBox(List<Vector3> v, List<int> t,
+                           Vector3 center, Vector3 right, Vector3 up, Vector3 fwd)
         {
             Vector3[] p =
             {
@@ -332,7 +330,7 @@ namespace Sora.Gameplay
             };
 
             int b = v.Count;
-            for (int i = 0; i < 8; i++) { v.Add(p[i]); c.Add(col); }
+            for (int i = 0; i < 8; i++) v.Add(p[i]);
 
             int[] idx =
             {

@@ -149,7 +149,12 @@ namespace Sora.Sim
                                                    p.pivotBrakeDelay + Mathf.Max(p.pivotBrakeRamp, 0.01f),
                                                    s.pivotTime);
                     ramp = ramp * ramp * (3f - 2f * ramp);   // smoothstep
-                    accel -= (s.velocity / speed) * (p.pivotBrake * ramp);
+
+                    // Fade the brake out near the floor so the manoeuvre settles at a
+                    // controllable speed rather than stopping the aircraft dead.
+                    float aboveFloor = Mathf.Clamp01((speed - p.pivotBrakeFloor) / 15f);
+
+                    accel -= (s.velocity / speed) * (p.pivotBrake * ramp * aboveFloor);
                 }
 
                 // Speed brake: against the direction of travel, independent of the pivot.

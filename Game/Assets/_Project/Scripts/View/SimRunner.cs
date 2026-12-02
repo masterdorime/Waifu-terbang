@@ -8,6 +8,7 @@ namespace Sora.Gameplay
     /// Drives <see cref="FlightSim"/> at a fixed 60 Hz and interpolates the visual transform.
     /// This is the only place where real time meets simulated time.
     /// </summary>
+    [DefaultExecutionOrder(-100)]   // simulate before the camera and HUD read state
     public class SimRunner : MonoBehaviour
     {
         public PlaneProfile profile = PlaneProfile.CreateDefault();
