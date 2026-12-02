@@ -51,6 +51,12 @@ namespace Sora.Sim
             {
                 s.ultimateMeter = 0f;
                 s.nitroTimer = p.nitroDuration;
+
+                // Nitro counts as a combo action, and keeping the chain alive through it is
+                // what enables drift -> nitro -> drift sequences.
+                DriftModel.Register(ref s, p, ComboAction.Nitro);
+                s.chainTimer = Mathf.Max(s.chainTimer,
+                                         p.nitroDuration + p.chainWindowMs / 1000f);
             }
 
             if (s.nitroTimer > 0f)

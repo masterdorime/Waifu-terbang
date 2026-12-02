@@ -33,7 +33,21 @@ namespace Sora.Gameplay
         // Rebuilt at 10 Hz, not per OnGUI call: interpolation in OnGUI allocates and
         // produced a regular GC stutter.
         float _hudTimer;
-        string _lSpeed = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "", _lRace = "";
+        string _lSpeed = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "", _lRace = "", _lPattern = "";
+
+        /// <summary>D = drift, R = reversal, N = nitro. Newest action on the right.</summary>
+        static string Pattern(int history)
+        {
+            var sb = new System.Text.StringBuilder(6);
+            for (int i = 2; i >= 0; i--)
+            {
+                int action = (history >> (i * 2)) & 3;
+                if (action == 0) continue;
+                if (sb.Length > 0) sb.Append('·');
+                sb.Append(action switch { 1 => 'D', 2 => 'R', 3 => 'N', _ => '?' });
+            }
+            return sb.ToString();
+        }
 
         void Awake()
         {
@@ -65,6 +79,8 @@ namespace Sora.Gameplay
             _lUlt = $"<b>ULT</b>     {s.ultimateMeter:0}%";
             _lMode = s.pivoting ? "<color=#ffcc44><b>REVERSAL</b></color>"
                                 : (s.wasBraking ? "<color=#88ccff><b>BRAKE</b></color>" : "");
+
+            _lPattern = Pattern(s.comboHistory);
 
             _lRace = race == null
                 ? ""
@@ -222,9 +238,15 @@ namespace Sora.Gameplay
                 GUI.matrix = prevMatrix;
             }
 
+            // The pattern itself: D = drift, R = reversal, N = nitro. This is what makes a
+            // combo learnable instead of a number that happens to be high.
+            if (_lPattern.Length > 0)
+                GUI.Label(new Rect(cx - 110f, top + 50f, 220f, 20f),
+                          $"<color=#ffffff>{_lPattern}</color>", _label);
+
             // Chain window draining beneath the counter.
             float frac = Mathf.Clamp01(s.chainTimer / (runner.profile.chainWindowMs / 1000f));
-            Fill(new Rect(cx - 100f, top + 50f, 200f * frac, 4f),
+            Fill(new Rect(cx - 100f, top + 74f, 200f * frac, 4f),
                  new Color(colour.r, colour.g, colour.b, 0.85f));
         }
 

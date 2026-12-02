@@ -519,6 +519,49 @@ namespace Sora.Sim.Tests
         }
 
         [Test]
+        public void Combo_VarietyBeatsRepetition()
+        {
+            // drift -> drift is one type; drift -> nitro is two. The mixed chain must pay more.
+            var p = P();
+
+            var repeated = Fresh(p);
+            repeated.chainTimer = 0f;
+            DriftModel.Register(ref repeated, p, ComboAction.Drift);
+            repeated.chainTimer = 5f;
+            DriftModel.Register(ref repeated, p, ComboAction.Drift);
+
+            var mixed = Fresh(p);
+            mixed.chainTimer = 0f;
+            DriftModel.Register(ref mixed, p, ComboAction.Drift);
+            mixed.chainTimer = 5f;
+            DriftModel.Register(ref mixed, p, ComboAction.Nitro);
+
+            Assert.AreEqual(DriftModel.Variety(repeated), 1, "repetition should count one type");
+            Assert.AreEqual(DriftModel.Variety(mixed), 2, "mixing should count two types");
+
+            Assert.Greater(DriftModel.VarietyMultiplier(mixed, p),
+                           DriftModel.VarietyMultiplier(repeated, p),
+                           "a varied combo paid the same as a repeated one");
+        }
+
+        [Test]
+        public void Combo_RecordsTheActionPattern()
+        {
+            var p = P();
+            var s = Fresh(p);
+
+            s.chainTimer = 0f;
+            DriftModel.Register(ref s, p, ComboAction.Drift);
+            s.chainTimer = 5f;
+            DriftModel.Register(ref s, p, ComboAction.Nitro);
+            s.chainTimer = 5f;
+            DriftModel.Register(ref s, p, ComboAction.Drift);
+
+            // Newest action is the lowest 2 bits: D(1), N(3), D(1) -> history 0b01_11_01
+            Assert.AreEqual(0b011101, s.comboHistory & 0x3F);
+        }
+
+        [Test]
         public void Combo_RaisesTheSpeedFloor()
         {
             var p = P();

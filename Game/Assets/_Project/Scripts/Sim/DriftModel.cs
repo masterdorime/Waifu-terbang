@@ -8,8 +8,54 @@ namespace Sora.Sim
     /// Pure arithmetic over slip angle, speed and course curvature — no physics, no state
     /// outside <see cref="PlaneState"/>, so it is deterministic and replayable.</para>
     /// </summary>
+    /// <summary>What just happened, for combo bookkeeping. Values are packed 2 bits deep.</summary>
+    public enum ComboAction
+    {
+        None = 0,
+        Drift = 1,      // paid a tier boost by slip-drifting
+        Reversal = 2,   // paid a boost out of a post-stall reversal
+        Nitro = 3       // spent the banked nitro
+    }
+
     public static class DriftModel
     {
+        /// <summary>
+        /// Advance the combo with an action. Continuing inside the window raises Flow;
+        /// letting it lapse restarts the chain. Variety is tracked so that mixing move types
+        /// pays more than spamming one.
+        /// </summary>
+        public static void Register(ref PlaneState s, in PlaneProfile p, ComboAction action)
+        {
+            bool chained = s.chainTimer > 0f;
+
+            if (chained)
+                s.flow = Mathf.Min(s.flow + 1, p.maxFlow);
+            else
+            {
+                s.flow = 0;
+                s.comboMask = 0;
+                s.comboHistory = 0;
+            }
+
+            // Actions are 1..3, so shift by action-1 to land on bits 0..2 — the bits Variety reads.
+            s.comboMask |= 1 << ((int)action - 1);
+            s.comboHistory = ((s.comboHistory << 2) | ((int)action & 0x3)) & 0x3F;
+            s.peakFlow = Mathf.Max(s.peakFlow, s.flow);
+        }
+
+        /// <summary>How many distinct move types are in the current chain.</summary>
+        public static int Variety(in PlaneState s)
+        {
+            int mask = s.comboMask & 0x7;   // 3 action bits
+            int count = 0;
+            while (mask != 0) { count += mask & 1; mask >>= 1; }
+            return count;
+        }
+
+        /// <summary>Reward multiplier for mixing move types.</summary>
+        public static float VarietyMultiplier(in PlaneState s, in PlaneProfile p) =>
+            1f + p.varietyBonusPerType * Mathf.Max(0, Variety(s) - 1);
+
         public static float SlipYawDeg(Vector3 localVelocity) =>
             Mathf.Abs(Mathf.Atan2(localVelocity.x, localVelocity.z)) * Mathf.Rad2Deg;
 
@@ -80,11 +126,16 @@ namespace Sora.Sim
             bool perfect = s.timeSinceTierCross <= p.perfectWindowMs / 1000f;
             if (perfect) tier = Mathf.Min(tier + 1, 3);
 
-            // Flow: continuing a chain raises the level, otherwise it restarts.
-            s.flow = s.chainTimer > 0f ? Mathf.Min(s.flow + 1, p.maxFlow) : 0;
+            // Combo: register which move this was, so variety is tracked as well as length.
+            ComboAction action = s.pivoting ? ComboAction.Reversal : ComboAction.Drift;
+            Register(ref s, p, action);
+
+            float variety = VarietyMultiplier(s, p);
 
             int idx = Mathf.Clamp(tier - 1, 0, p.boostDuration.Length - 1);
-            float duration = p.boostDuration[idx] * (1f + p.flowDurationPerLevel * s.flow);
+            float duration = p.boostDuration[idx]
+                             * (1f + p.flowDurationPerLevel * s.flow)
+                             * variety;
 
             int tierIndex = Mathf.Clamp(idx, 0, p.boostSpeedBonus.Length - 1);
             s.boostTimer = Mathf.Max(s.boostTimer, duration);
@@ -99,7 +150,7 @@ namespace Sora.Sim
             // Chaining multiplies the fill, which is what makes the combo loop self-feeding:
             // more combo -> more nitro -> more speed -> more corners to chain.
             float fill = (s.charge / Mathf.Max(p.tier3Threshold, 0.001f)) * p.nitroPerFullCharge;
-            fill *= 1f + p.flowNitroBonusPerLevel * s.flow;
+            fill *= (1f + p.flowNitroBonusPerLevel * s.flow) * variety;
 
             s.ultimateMeter = Mathf.Min(p.nitroMax, s.ultimateMeter + fill);
 

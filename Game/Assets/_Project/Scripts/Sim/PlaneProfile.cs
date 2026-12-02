@@ -144,6 +144,12 @@ namespace Sora.Sim
         [Tooltip("Extra nitro fill per Flow level. Chaining is what makes the gauge arrive faster, " +
                  "which is how the combo loop feeds itself.")]
         public float flowNitroBonusPerLevel = 0.15f;
+
+        [Header("Combo variety")]
+        [Tooltip("Bonus per DISTINCT move type in the chain (drift / reversal / nitro). " +
+                 "Repeating one move never beats mixing them, which is what makes the combo a " +
+                 "pattern rather than a rhythm.")]
+        public float varietyBonusPerType = 0.10f;
         [Tooltip("Fractional top-speed increase while nitro burns. 0.50 = 605 km/h at 403 cruise.")]
         public float nitroSpeedBonus = 0.50f;
         public float nitroDuration = 3f;

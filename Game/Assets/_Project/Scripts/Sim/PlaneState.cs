@@ -46,10 +46,12 @@ namespace Sora.Sim
         public float boostBonus;   // temporary increase in top speed, e.g. 0.40 = +40%
         public float nitroTimer;   // banked nitro currently firing
 
-        // Flow
+        // Flow / combo
         public int flow;
         public float chainTimer;
         public float peakFlow;
+        public int comboMask;      // bitmask of action types used in this chain
+        public int comboHistory;   // last 3 actions, 2 bits each, newest lowest
 
         // Progression
         public float ultimateMeter;
