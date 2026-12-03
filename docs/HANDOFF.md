@@ -198,6 +198,8 @@ Current target screen:
 | Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Retained as a fallback; the current menu uses `UI/Art/Sky/DuskGradient.asset` + `MenuDuskSky.mat`. |
 | Innerscene F-15 / hangar | `UI/Models/F15Eagle.glb`, `AircraftHangar.glb` | CC0 | Imported fallbacks; not in the current scene. |
 | Akari standee | `UI/Art/AkariStandee.png` | Owner-supplied reference | Not used now; kept for reference. |
+| SORA logo | `UI/Resources/SoraLogoLight.png` | Owner-supplied | Used as the top-left wordmark; dark wordmark recolored to paper white for the dark UI. |
+| Canyon key art | `UI/Resources/CanyonPreview.jpg` | Owner-supplied | Used as the bottom-right season-card preview. |
 
 ### Fonts
 
@@ -361,6 +363,9 @@ charcoal/yellow/red system, but adopt this screen grammar.
 - UI tokens: signal red `#D1394F`, deep red `#8E2231`.
 - Rail is a gradient; RACE is a large bottom-left action with chamfered corners and hazard
   stripes; footer is transparent with keycaps. **Heat ladder removed** from the main menu.
+- The top-left wordmark is the owner PNG (`SoraLogoLight.png`), recolored for the dark rail.
+- The season card moved to the **bottom-right**, with the owner's canyon key art as its
+  preview. The route index is spread across the bottom instead of packed at the left.
 - The owner's mountain is the hero canyon wall, layered three deep with fog and a property
   block tint. Lamp glows, light shafts, dust, a dusk plate, post volume and a one-shot probe
   were added; the scene exposure was raised substantially.

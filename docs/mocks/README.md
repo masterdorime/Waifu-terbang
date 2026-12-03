@@ -51,10 +51,12 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
 This is a vertical slice, not a final look pass. Current cast: tevy hangar geometry,
 MiG-35, the supplied `mountain_low_poly.glb` as the hero canyon wall, a dusk sky plate,
 lamp glows, light shafts and dust. The heat ladder has been removed from the main menu; the
-screen is now hero + pairing + a large bottom-left RACE + a quiet route index. The UI is
-uGUI, using HarmonyOS Sans Condensed Italic and the reference's hot red. The menu camera
-has a restrained ACES / vignette / grain / low-bloom grade; the UI is composited post-free
-so captures match the runtime overlay.
+screen is now hero + pairing + a large bottom-left RACE + a spread route index. The
+top-left wordmark is the owner's PNG (recolored for the dark rail), and the bottom-right
+season card uses the owner's canyon key art as its preview. The UI is uGUI, using
+HarmonyOS Sans Condensed Italic and the reference's hot red. The menu camera has a
+restrained ACES / vignette / grain / low-bloom grade; the UI is composited post-free so
+captures match the runtime overlay.
 
 Still placeholder: tevy KTX2 textures were stripped so its materials are flat palette
 colours; the floor reflection is a one-shot probe with a pale bottom edge; dust is subtle;

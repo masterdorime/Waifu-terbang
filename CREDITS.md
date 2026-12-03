@@ -32,6 +32,13 @@ Iosevka is by be5invis and contributors, distributed under the SIL Open Font Lic
 | Goegap HDRI | https://polyhaven.com/a/goegap | **CC0-1.0** | Sky/background lighting. Author: Greg Zaal, Poly Haven. Not used by the current menu scene (procedural dusk gradient); retained as a fallback. |
 | Canyon Heat dusk gradient, mesas and set dressing | Original work for this project | — | Generated in `CanyonHeatSceneBuilder`; no external asset. |
 
+## Owner-supplied menu artwork
+
+| Asset | Path | Notes |
+|---|---|---|
+| Sora Circuit GP logo | `Game/Assets/_Project/UI/Resources/SoraLogoLight.png` | Owner-supplied PNG. The dark wordmark was recolored to paper white for the dark UI; red, grey and geometry are unchanged. Confirm authorship/rights before release. |
+| Canyon circuit key art | `Game/Assets/_Project/UI/Resources/CanyonPreview.jpg` | Owner-supplied JPEG. Used as the season-card preview. Confirm authorship/rights before release. |
+
 ## Unity packages and generated resources
 
 | Item | Source | Notes |
