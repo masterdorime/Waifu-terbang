@@ -18,6 +18,7 @@ namespace Sora.UI
         Image _marker;
         Image _underline;
         Image _background;
+        Image _focusFrame;
 
         Color _idleColor;
         Color _focusColor;
@@ -31,7 +32,8 @@ namespace Sora.UI
 
         public void Configure(RectTransform rect, TMP_Text label, TMP_Text prefix, TMP_Text suffix,
             Image marker, Image underline, Image background,
-            Color idleColor, Color focusColor, Color markerColor, Action action)
+            Color idleColor, Color focusColor, Color markerColor, Action action,
+            Image focusFrame = null)
         {
             _rect = rect;
             _label = label;
@@ -40,6 +42,7 @@ namespace Sora.UI
             _marker = marker;
             _underline = underline;
             _background = background;
+            _focusFrame = focusFrame;
             _idleColor = idleColor;
             _focusColor = focusColor;
             _markerColor = markerColor;
@@ -105,6 +108,13 @@ namespace Sora.UI
             {
                 var c = MenuTheme.Alpha(MenuTheme.A2, 0.42f * _focus);
                 _background.color = c;
+            }
+
+            if (_focusFrame != null)
+            {
+                var c = _markerColor;
+                c.a = _focus;
+                _focusFrame.color = c;
             }
         }
     }

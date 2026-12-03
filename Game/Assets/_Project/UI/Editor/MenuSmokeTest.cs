@@ -20,6 +20,7 @@ namespace Sora.UI.EditorTools
         static readonly string[] Scenes =
         {
             "Assets/_Project/Scenes/MainMenu.unity",
+            "Assets/_Project/Scenes/GameModeSelect.unity",
             "Assets/_Project/Scenes/CharacterSelect.unity",
             "Assets/_Project/Scenes/Garage.unity",
             "Assets/_Project/Scenes/Results.unity"

@@ -118,7 +118,7 @@ namespace Sora.UI
             var button = rt.gameObject.AddComponent<MenuButton>();
             button.Configure(rt, label, null, null, marker, underline, bg,
                 MenuTheme.Alpha(MenuTheme.S2, 1f), MenuTheme.Alpha(MenuTheme.S2, 1f),
-                MenuTheme.Alpha(MenuTheme.S2, 1f), () => Navigate(MenuNav.CharacterSelect));
+                MenuTheme.Alpha(MenuTheme.S2, 1f), () => Navigate(MenuNav.GameMode));
             Focus.Add(button);
         }
 

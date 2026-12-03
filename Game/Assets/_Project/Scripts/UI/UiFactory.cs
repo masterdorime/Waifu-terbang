@@ -11,6 +11,7 @@ namespace Sora.UI
     public static class UiFactory
     {
         static Texture2D _dither;
+        static Sprite _frameSprite;
 
         public static RectTransform AddRect(Transform parent, string name,
             Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot,
@@ -75,6 +76,55 @@ namespace Sora.UI
             text.characterSpacing = characterSpacing;
             text.text = content;
             return text;
+        }
+
+        /// <summary>Thin 9-slice frame for card focus/selection states.</summary>
+        public static Image Frame(Transform parent, string name, Color color,
+            float x, float y, float width, float height)
+        {
+            var rt = AddRect(parent, name, Vector2.zero, Vector2.zero, Vector2.zero,
+                new Vector2(x, y), new Vector2(width, height));
+            var image = rt.gameObject.AddComponent<Image>();
+            image.sprite = FrameSprite;
+            image.type = Image.Type.Sliced;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        static Sprite FrameSprite
+        {
+            get
+            {
+                if (_frameSprite != null) return _frameSprite;
+
+                const int S = 32;
+                const int B = 2;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+                {
+                    name = "MenuFrame",
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                var pixels = new Color32[S * S];
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        bool edge = x < B || y < B || x >= S - B || y >= S - B;
+                        pixels[y * S + x] = edge
+                            ? new Color32(255, 255, 255, 255)
+                            : new Color32(255, 255, 255, 0);
+                    }
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply(false, true);
+                _frameSprite = Sprite.Create(tex, new Rect(0f, 0f, S, S),
+                    new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                    new Vector4(6f, 6f, 6f, 6f));
+                _frameSprite.name = "MenuFrame";
+                return _frameSprite;
+            }
         }
 
         public static Image Rule(Transform parent, string name, Color color,

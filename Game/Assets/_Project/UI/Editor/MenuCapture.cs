@@ -19,6 +19,7 @@ namespace Sora.UI.EditorTools
         static readonly string[,] Scenes =
         {
             { "Assets/_Project/Scenes/MainMenu.unity", "sora-mainmenu.png" },
+            { "Assets/_Project/Scenes/GameModeSelect.unity", "sora-gamemode-1080.png" },
             { "Assets/_Project/Scenes/CharacterSelect.unity", "sora-character-select.png" },
             { "Assets/_Project/Scenes/Garage.unity", "sora-garage.png" },
             { "Assets/_Project/Scenes/Results.unity", "sora-results.png" }
@@ -37,7 +38,14 @@ namespace Sora.UI.EditorTools
             Capture(Scenes[0, 0], Scenes[0, 1]);
         }
 
-        static void Capture(string scenePath, string fileName)
+        [MenuItem("Sora/UI/Capture Game Mode (EditMode)")]
+        public static void EditModeCaptureGameMode()
+        {
+            Capture("Assets/_Project/Scenes/GameModeSelect.unity", "sora-gamemode-1080.png", 1920, 1080);
+            Capture("Assets/_Project/Scenes/GameModeSelect.unity", "sora-gamemode-720.png", 1280, 720);
+        }
+
+        static void Capture(string scenePath, string fileName, int width = 1920, int height = 1080)
         {
             EditorSceneManager.OpenScene(scenePath);
 
@@ -61,21 +69,21 @@ namespace Sora.UI.EditorTools
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = 1f;
-            canvas.scaleFactor = 1f;
+            canvas.scaleFactor = width / 1920f;
 
             Canvas.ForceUpdateCanvases();
             foreach (var text in canvas.GetComponentsInChildren<TMPro.TMP_Text>(true))
                 text.ForceMeshUpdate();
             Canvas.ForceUpdateCanvases();
 
-            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt;
-            cam.aspect = 16f / 9f;
+            cam.aspect = width / (float)height;
             cam.Render();
 
             RenderTexture.active = rt;
-            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
             File.WriteAllBytes(Path.Combine(OutputDir, fileName), tex.EncodeToPNG());
 

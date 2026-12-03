@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/MainMenu.unity
     guid: 0e82e911f592b9449bd4ff84dbddf213
   - enabled: 1
+    path: Assets/_Project/Scenes/GameModeSelect.unity
+    guid: 5cb53d8583ca2024ba0dc449376b7765
+  - enabled: 1
     path: Assets/_Project/Scenes/CharacterSelect.unity
     guid: 3970dc3c2d3506043bebd6793592e0e3
   - enabled: 1
