@@ -5,6 +5,7 @@
 | Font | Files | Licence | Embedding |
 |---|---|---|---|
 | HarmonyOS Sans (Regular / Medium / Bold / Black) | `Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_*.ttf` | HarmonyOS Sans Fonts License Agreement | App embedding permitted; credit required; no modification |
+| HarmonyOS Sans Condensed Italic (Medium / Bold / Black) | `Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Condensed_*_Italic.ttf` | HarmonyOS Sans Fonts License Agreement | App embedding permitted; credit required; no modification. Same family as above. |
 | Iosevka (Regular subset) | `Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf` | SIL Open Font License 1.1 | App embedding permitted |
 
 Licence texts are stored next to the fonts:
@@ -27,8 +28,9 @@ Iosevka is by be5invis and contributors, distributed under the SIL Open Font Lic
 | Canti — FLCL — Low Poly Pixel Art | https://sketchfab.com/3d-models/canti-flcl-low-poly-pixel-art-2ba3ac6c2fc04541b52f2319ff071a8e | **CC-BY-4.0** | Pilot placeholder. Credit: “Canti - FLCL - Low Poly Pixel Art” by Obviously Dracula, licensed CC-BY-4.0. |
 | tevy Aircraft Hangar | https://tevy.dev/models/aircraft-hangar | **CC0-1.0** | Geometry used. KTX2/meshopt textures were stripped for Unity/glTFast compatibility; flat palette materials are applied in-engine. |
 | MiG-35 fighter jet | User-supplied `mig-35_-_fighter_jet_-_free.glb` | **Confirm before shipping** | Placeholder jet. Licence not yet recorded; confirm the original download terms before release. |
-| Mountain low poly | User-supplied `mountain_low_poly.glb` | **Confirm before shipping** | Background mountain placeholder. Licence not yet recorded. |
-| Goegap HDRI | https://polyhaven.com/a/goegap | **CC0-1.0** | Sky/background lighting. Author: Greg Zaal, Poly Haven. |
+| Mountain low poly | User-supplied `mountain_low_poly.glb`; original https://sketchfab.com/3d-models/mountain-low-poly-71e32dedb6ae4a83b8f2ac108670f543 | **CC-BY-4.0** | “Mountain low poly” by **adventurer**, licensed CC-BY-4.0. Retained in the project but not used in the current hero; at menu scale it reads as a rock wall, so the hero uses original procedural mesas. |
+| Goegap HDRI | https://polyhaven.com/a/goegap | **CC0-1.0** | Sky/background lighting. Author: Greg Zaal, Poly Haven. Not used by the current menu scene (procedural dusk gradient); retained as a fallback. |
+| Canyon Heat dusk gradient, mesas and set dressing | Original work for this project | — | Generated in `CanyonHeatSceneBuilder`; no external asset. |
 
 ## Unity packages and generated resources
 

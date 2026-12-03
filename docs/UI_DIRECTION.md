@@ -24,6 +24,8 @@ The race HUD remains uGUI + TextMeshPro and keeps its neutral ramp + signal-yell
 | Paper | `#F2EEE8` | Primary text |
 | Signal yellow | `#F0C838` | The action: focus, primary CTA, active state |
 | Racing red | `#A85060` | Character identity, rival/danger, section rules |
+| Signal red | `#D1394F` | Measured from the Canyon Heat reference; logo plate, hot-lane arrow, FL5, section accents |
+| Deep red | `#8E2231` | Red shadow/plate under the signal red; never body text |
 | Distant blue | `#8898B0` | Aerial perspective / rare cool accent |
 
 No new hues beyond this set without recording them as UI tokens.
@@ -61,6 +63,7 @@ The stack now mirrors the actual Endfield type roles, with licence-safe choices:
 | Role | Face | Licence |
 |---|---|---|
 | Display / headings / body / logo | **HarmonyOS Sans** (Regular, Medium, Bold, Black) | HarmonyOS Sans Fonts License Agreement: free commercial use and embedding, **must credit**, **no modification** |
+| Editorial display / labels | **HarmonyOS Sans Condensed Italic** (Medium, Bold, Black) | Same HarmonyOS licence. The condensed italic is the Endfield-style voice for SORA, RACE, names and tracked labels. |
 | Numbers, telemetry, IDs, micro labels | **Iosevka** (Regular) | SIL Open Font License 1.1 |
 | Optional wide display | **Novecento Sans Wide** | **Not free for app embedding** — the free desktop styles are desktop-only. Buy an app licence or use HarmonyOS Black as the stand-in |
 
@@ -77,6 +80,8 @@ The stack now mirrors the actual Endfield type roles, with licence-safe choices:
 - Focus: marker/underline scale + label lift; no glow.
 - Screen transition: 100 ms ink fade.
 - No parallax inside the HUD. Menu hero may have a very slow camera drift (≤0.2 Hz).
+
+**Menu showroom grade exception.** The PSX world and the race HUD stay ungraded and unbloomed. The menu hero camera may use a restrained grade: ACES tonemapping, low contrast/saturation trim, vignette, film grain and ≤0.12 bloom. The UI is Screen Space Overlay, so the grade must never touch the interface; the capture tool composites the graded scene and the post-free UI separately.
 
 ## Implementation
 

@@ -49,12 +49,18 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
   `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity` (dev).
 
 This is a vertical slice, not a final look pass. Current cast: tevy hangar geometry,
-MiG-35, Canti as the pilot, the low-poly mountain, and the Poly Haven Goegap HDRI sky.
-The sidebar UI is built in uGUI. Still placeholder: the tevy KTX2 textures were stripped
-so its materials are flat palette colours, the wet-floor reflection is a reflection probe
-rather than planar, the dust is subtle, the season thumb is a block, and the floor still
-has a hot spot. The next art pass is planar reflection, hangar material detail, color
-grading, and character integration.
+MiG-35, Canti as ground crew, a procedural dusk sky plate and layered mesas. The supplied
+`mountain_low_poly.glb` is a detailed rock patch that reads as a wall at this scale; it is
+retained but not used in the hero. The sidebar UI is uGUI, now using HarmonyOS Sans
+Condensed Italic and the reference's hot red. The menu camera has a restrained ACES /
+vignette / grain / low-bloom grade; the UI is composited post-free so captures match the
+runtime overlay.
+
+Still placeholder: tevy KTX2 textures were stripped so its materials are flat palette
+colours; the floor reflection is a one-shot probe with a pale bottom edge; dust is subtle;
+workers/crates are nearly invisible; no light shafts; the season thumbnail is a block and
+the reference's bottom-right season banner is missing. The next art pass is planar/wet
+floor, hangar material detail, shafts, set dressing, and better season imagery.
 
 ## Why this exists
 

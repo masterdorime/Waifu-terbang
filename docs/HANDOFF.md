@@ -111,12 +111,19 @@ Core shell (uGUI):
 
 Current target screen:
 
-- `CanyonHeatScreen.cs` — SORA mark, RACE panel, heat ladder, current pairing,
-  stat pips, flow state, player/season cards, bottom nav.
+- `CanyonHeatScreen.cs` — condensed-italic SORA/RACE/nameplate, chamfered RACE panel,
+  heat ladder with red hot-lane rule/arrow, pairing stats, flow state, bordered
+  player/season cards, transparent footer, keycaps, viewport frame.
 - `CanyonHeatSceneBuilder.cs` — one build body (`BuildInto`) used for both
-  `CanyonHeatBlockout.unity` and `MainMenu.unity`; imports GLBs, fits/normalises models,
-  builds lights, sky, mountain, floor, dust, reflection probe. Also has
-  `VerifyMainMenu` (headless scene assertions) and 1080/720 captures for both scenes.
+  `CanyonHeatBlockout.unity` and `MainMenu.unity`; imports GLBs, builds the dusk sky
+  plate, mesas, set dressing, warm bay/rim lights, floor, dust, one-shot reflection probe
+  and the post volume. `VerifyMainMenu` asserts the scene; `CaptureMainMenu` composites
+  the graded scene with a post-free UI pass.
+- `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
+- `UI/Shaders/BlitAlpha.shader` — capture-time UI composite.
+- `UI/Shaders/UnlitGradient.shader` — unfogged sky/canyon plate.
+- `MenuFonts.cs` — adds the Condensed Black/Bold/Medium Italic SDFs.
+- `MenuTheme.cs` — adds UI-only signal red `R1 #D1394F` and deep red `R2 #8E2231`.
 - `GltfImportSmoke.cs` — verifies GLB imports.
 - `CanyonMaterialInspect.cs` — logs material/shader/texture assignments.
 - `MenuSceneBuilder.cs` — builds Character Select / Garage / Results and the roster
@@ -140,14 +147,18 @@ Current target screen:
   pale `#A9ADA8`, paper `#F2EEE8`.
 - Signal yellow `#F0C838`: action/focus/“act now”.
 - Racing red `#A85060`: identity/rival/danger/section rules.
-- Tier/flow: cyan `#40D8E0`, amber `#F0A020`, magenta `#E048C0`.
+- Signal red `#D1394F` + deep red `#8E2231`: UI-only editorial tokens measured from the
+  owner reference (logo plate, hot-lane arrow, FL5, section accents).
+- Tier/flow: cyan `#40D8E0`, yellow `#F0C838`, red `#D1394F` (FL3/FL4/FL5).
 - No new hues without recording them as UI tokens.
 - Yellow is a verb. Red is not the focus state.
 
 **Type**
 
-- **HarmonyOS Sans** — headings, body, UI, logo. Free commercial/embedding under the
-  HarmonyOS Sans Fonts License; credit required, no modification.
+- **HarmonyOS Sans** — headings, body, UI. Free commercial/embedding under the HarmonyOS
+  Sans Fonts License; credit required, no modification.
+- **HarmonyOS Sans Condensed Italic** — the editorial display/label voice (SORA, RACE,
+  names, tracked labels). Same family and licence; Medium/Bold/Black are in the project.
 - **Iosevka** — numbers, telemetry, IDs, key caps. SIL OFL 1.1.
 - **Novecento Sans Wide** — not used. Free styles are desktop-only; app embedding needs
   a paid licence. Do not embed the free files.
@@ -158,7 +169,8 @@ Current target screen:
 
 - One hero action, one quiet index. Large quiet dark fields.
 - Flat editorial panels, 1px rules, cut/angled corners, contour/halftone/dither motifs.
-- No rounded glass cards, no bloom on the PSX world.
+- No rounded glass cards, no bloom on the PSX world. The menu-showroom camera may use a
+  restrained grade (ACES, vignette, grain, ≤0.12 bloom); the UI stays out of the grade.
 - Motion 80–120 ms, ease-out, no bounce.
 - Keyboard + gamepad only; mouse optional, never required.
 - Cache strings; no per-frame string allocation in HUD/menu code.
@@ -180,8 +192,8 @@ Current target screen:
 | tevy hangar geometry | `Game/Assets/_Project/UI/Models/TevyHangarFlat.glb` | CC0 | Imported. KTX2/meshopt textures stripped; flat palette materials. |
 | MiG-35 | `Game/Assets/_Project/UI/Models/MiG35.glb` | User-supplied; confirm | Imported. Needs pitch −90° (handled in builder) to lie horizontal. |
 | Canti | `Game/Assets/_Project/UI/Models/Canti/scene.gltf` | CC-BY-4.0 | Imported. Credit in `CREDITS.md`. Used as pilot placeholder. |
-| Low-poly mountain | `Game/Assets/_Project/UI/Models/MountainLowPoly.glb` | User-supplied; confirm | Imported. Outside the bay. |
-| Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Imported. Skybox at `UI/Materials/MenuSky.mat`. |
+| Low-poly mountain | `Game/Assets/_Project/UI/Models/MountainLowPoly.glb` | **CC-BY-4.0** (adventurer, Sketchfab) | Retained but **not used in the hero**: it is a detailed rock patch that reads as a wall at menu scale. Credit is in `CREDITS.md`. |
+| Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Retained as a fallback; the current menu uses `UI/Art/Sky/DuskGradient.asset` + `MenuDuskSky.mat`. |
 | Innerscene F-15 / hangar | `UI/Models/F15Eagle.glb`, `AircraftHangar.glb` | CC0 | Imported fallbacks; not in the current scene. |
 | Akari standee | `UI/Art/AkariStandee.png` | Owner-supplied reference | Not used now; kept for reference. |
 
@@ -192,6 +204,9 @@ Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Regular.ttf
 Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Medium.ttf
 Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Bold.ttf
 Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Black.ttf
+Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Condensed_Medium_Italic.ttf
+Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Condensed_Bold_Italic.ttf
+Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Condensed_Black_Italic.ttf
 Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf
 Game/Assets/_Project/UI/Fonts/LICENSE-HarmonyOS-Sans.txt
 Game/Assets/_Project/UI/Fonts/LICENSE-Iosevka.md
@@ -212,21 +227,25 @@ Game/Assets/_Project/UI/Fonts/LICENSE-Iosevka.md
 
 ## 7. Current visual status / known problems
 
-- `CanyonHeatBlockout` has a low camera, Canti near the sidebar, MiG-35 on the apron,
-  tevy hangar structure, mountain and sky through the bay.
-- The floor still has a hot white patch from point lights/reflection. Needs exposure/color
-  grading and a darker, rougher floor or planar reflection.
+- `MainMenu` now uses the condensed-italic type, the hot red token, the gradient rail,
+  the dark selected row with a red rule/arrow, and the transparent footer.
+- The dusk pass added a warm procedural sky plate, layered mesas, a warm bay rim, a
+  post-processing volume (ACES, vignette, grain, low bloom) and a one-shot reflection
+  probe. The composite capture keeps the UI out of the grade.
+- The supplied `mountain_low_poly.glb` is **CC-BY-4.0 by adventurer**, and it is a detailed
+  rock patch that reads as a wall at menu scale. It is retained in the project but not used
+  in the hero; the hero uses procedural low-poly mesas. Credit is in `CREDITS.md`.
+- The floor is still too reflective/pale at the bottom edge. Tune the probe/roughness or
+  add a proper wet-floor mask.
 - Tevy materials are flat because textures were stripped. The hangar reads as clean grey
   structure rather than a detailed PBR hangar.
-- Reflection is a realtime reflection probe, not planar. The reference wants a wet-floor
-  mirror.
-- Dust is subtle; no light shafts/volumetric cones yet.
-- The season thumbnail is a flat block. The bay has no foreground gantry detail.
-- UI is uGUI and uses simple rectangles; the reference’s angled/cut panels, exact spacing,
-  gradients and dither are not fully implemented.
-- At 1280×720 the UI fits but small labels are tiny; verify and adjust.
-- `MainMenu.unity` is now the Canyon Heat scene. The old `MainMenuScreen` code is still
-  in the repo but no longer attached to any scene.
+- Workers/crates exist but are nearly invisible at the current exposure; no light shafts or
+  volumetric cones yet. The season thumbnail is still a block, and the reference’s
+  bottom-right season banner is missing.
+- UI is uGUI. Chamfered corners, stripes, borders and keycaps are now present, but exact
+  reference spacing, photo thumbnails and the full 8-screen set are still open.
+- At 1280×720 the UI fits; verify the enlarged nav/labels.
+- The old `MainMenuScreen` code is still in the repo but no longer attached to any scene.
 - No Game Mode, Friend Lobby, Pause, or Settings scenes.
 - No real in-game HUD; `DebugHud` is the IMGUI placeholder in gameplay scenes.
 
@@ -333,6 +352,16 @@ charcoal/yellow/red system, but adopt this screen grammar.
   copy sat bottom-right (empty black boxes); card children are now local to the card.
   Replaced the missing `❯` glyph with `»`.
 
+**P0.5 — UI grammar + mood pass — DONE 2026-12-03**
+- HarmonyOS Sans Condensed Italic (Medium/Bold/Black) added for the display voice.
+- UI tokens: signal red `#D1394F`, deep red `#8E2231`; FL5 red, FL4 yellow, FL3 cyan.
+- Rail is a gradient; RACE panel is chamfered with hazard stripes; selected ladder row is
+  near-black with a red rule and arrow; footer is transparent with keycaps.
+- Dusk sky plate, layered procedural mesas, warm bay/rim lights, post volume and a
+  one-shot probe. Captures now composite the graded scene with a post-free UI.
+- Still open: floor reflection/pale bottom edge, light shafts, worker visibility, season
+  photo thumbnail, bottom-right season banner, 720p label check.
+
 **P1 — Build the four core screens in the new reference grammar**
 - Character Select: large portrait, roster strip, bio, stats, nameplate.
 - Garage / Aircraft Select: aircraft hero, left thumbnail strip, pilot portrait, stats,
@@ -413,7 +442,9 @@ Verify the promoted menu headlessly (exits non-zero on failure):
 ... -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.VerifyMainMenu -quit ...
 ```
 
-Capture the promoted menu 1080/720 (needs graphics, no `-nographics`):
+Capture the promoted menu 1080/720 (needs graphics, no `-nographics`). The capture renders
+the graded 3D scene and the post-free UI separately and composites them, matching the
+runtime overlay:
 
 ```powershell
 ... -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.CaptureMainMenu -quit ...
@@ -442,6 +473,8 @@ Run EditMode tests (flight sim suite):
 ## 11. Commits
 
 ```
+bbc6fc0 feat(ui): dusk canyon mood, mesas, post and composite captures
+20d04a9 feat(ui): condensed-italic editorial type, hot red and reference layout
 7c39d20 docs(ui): record MainMenu promotion and P0 status
 55dc683 fix(ui): anchor player and season card copy to their scrims
 80a1a48 feat(ui): promote the Canyon Heat showroom to MainMenu
