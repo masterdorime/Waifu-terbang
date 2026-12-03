@@ -24,6 +24,20 @@ It is used **only as the hero art plate for this composition study**. It is not 
 
 The crop removes the original left menu and keeps the pilot, aircraft and hangar. The original bottom-right season card and top-right currency strip are either kept as reference or covered by the new UI; they are not production UI.
 
+## Canyon Heat hybrid
+
+- `canyon-heat.html` — the current target composition.
+- `canyon-heat-study.png` — rendered capture.
+
+This combines the owner's two references:
+
+- the **sidebar / heat-ladder / race-control layout** from the Canyon Heat reference;
+- the **character + normal-lit aircraft + hangar plate** from the earlier Hangar Menu reference.
+
+There is no thermal/false-colour treatment. The jet stays normal-lit. The sidebar uses HarmonyOS Sans + Iosevka, yellow for the RACE action, red for the hot lane, tier colours for the flow pills. The character is a layered reference plate, not a final 3D character.
+
+The production scene would replace the plate with the Innerscene hangar + F-15, a character standee or 3D pilot, and a real canyon render for the season card. The asset shortlist is in `docs/ASSET_CANDIDATES.md`.
+
 ## Why this exists
 
 The first Unity pass proved the interaction shell but used procedural greybox primitives. That was a blockout, not an art direction. This study fixes the composition, type, material language and hero scale so the Unity port has a concrete visual target.
