@@ -111,6 +111,12 @@ namespace Sora.UI.EditorTools
             var bodyMedium = MakeFont(FontsDir + "/HarmonyOS_Sans_Medium.ttf", FontsDir + "/HarmonyOSMedium SDF.asset");
             var bodySemi = displaySemi;
             var mono = MakeFont(FontsDir + "/Iosevka-Regular-Subset.ttf", FontsDir + "/IosevkaRegular SDF.asset");
+            var displayCondensed = MakeFont(FontsDir + "/HarmonyOS_Sans_Condensed_Black_Italic.ttf",
+                FontsDir + "/HarmonyOSCondensedBlackItalic SDF.asset");
+            var displayCondensedSemi = MakeFont(FontsDir + "/HarmonyOS_Sans_Condensed_Bold_Italic.ttf",
+                FontsDir + "/HarmonyOSCondensedBoldItalic SDF.asset");
+            var labelCondensed = MakeFont(FontsDir + "/HarmonyOS_Sans_Condensed_Medium_Italic.ttf",
+                FontsDir + "/HarmonyOSCondensedMediumItalic SDF.asset");
 
             string path = DataDir + "/MenuFonts.asset";
             var fonts = AssetDatabase.LoadAssetAtPath<MenuFonts>(path);
@@ -126,6 +132,9 @@ namespace Sora.UI.EditorTools
             fonts.bodyMedium = bodyMedium;
             fonts.bodySemi = bodySemi;
             fonts.mono = mono;
+            fonts.displayCondensed = displayCondensed;
+            fonts.displayCondensedSemi = displayCondensedSemi;
+            fonts.labelCondensed = labelCondensed;
             EditorUtility.SetDirty(fonts);
         }
 
@@ -212,7 +221,7 @@ namespace Sora.UI.EditorTools
             backdrop.cam = cam;
 
             var canvasGo = new GameObject("MenuCanvas", typeof(RectTransform), typeof(Canvas),
-                typeof(CanvasScaler), typeof(GraphicRaycaster));
+                typeof(CanvasScaler), typeof(GraphicRaycaster)) { layer = 5 };
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 0;

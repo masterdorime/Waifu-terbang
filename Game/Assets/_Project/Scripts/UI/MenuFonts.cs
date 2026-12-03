@@ -17,6 +17,10 @@ namespace Sora.UI
         public TMP_FontAsset bodyMedium;
         public TMP_FontAsset bodySemi;
         public TMP_FontAsset mono;
+        // Condensed italic cuts: the Endfield editorial display voice.
+        public TMP_FontAsset displayCondensed;
+        public TMP_FontAsset displayCondensedSemi;
+        public TMP_FontAsset labelCondensed;
 
         static MenuFonts _instance;
 
@@ -36,6 +40,12 @@ namespace Sora.UI
         public static TMP_FontAsset BodyMedium => Resolve(Instance != null ? Instance.bodyMedium : null);
         public static TMP_FontAsset BodySemi => Resolve(Instance != null ? Instance.bodySemi : null);
         public static TMP_FontAsset Mono => Resolve(Instance != null ? Instance.mono : null);
+        public static TMP_FontAsset DisplayCondensed =>
+            Resolve(Instance != null && Instance.displayCondensed != null ? Instance.displayCondensed : Display);
+        public static TMP_FontAsset DisplayCondensedSemi =>
+            Resolve(Instance != null && Instance.displayCondensedSemi != null ? Instance.displayCondensedSemi : DisplaySemi);
+        public static TMP_FontAsset LabelCondensed =>
+            Resolve(Instance != null && Instance.labelCondensed != null ? Instance.labelCondensed : BodySemi);
 
         static TMP_FontAsset Resolve(TMP_FontAsset font)
         {

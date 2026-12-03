@@ -32,6 +32,11 @@ namespace Sora.UI
 
             Build();
 
+            // Keep the runtime UI on the built-in UI layer. The reflection probe excludes
+            // it, so a capture or a realtime reflection can never bake UI colour into 3D.
+            foreach (var child in GetComponentsInChildren<Transform>(true))
+                child.gameObject.layer = 5;
+
             // Fade sits above content, toast above fade. Both are raycast-transparent.
             var fadeRect = UiFactory.Stretch(transform, "Fade", 0f, 0f, 0f, 0f);
             _fade = fadeRect.gameObject.AddComponent<Image>();

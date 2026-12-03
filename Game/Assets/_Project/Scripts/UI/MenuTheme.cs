@@ -56,6 +56,11 @@ namespace Sora.UI
         public static readonly Color32 S2 = new Color32(0xF0, 0xC8, 0x38, 0xFF);
         public static readonly Color32 S3 = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
 
+        // Signal red — UI-only editorial token (recorded in docs/UI_DIRECTION.md).
+        // Measured from the owner's Canyon Heat reference; hotter than the PSX ramp's B4.
+        public static readonly Color32 R1 = new Color32(0xD1, 0x39, 0x4F, 0xFF);
+        public static readonly Color32 R2 = new Color32(0x8E, 0x22, 0x31, 0xFF);
+
         // Emissive signals (never on a diffuse material)
         public static readonly Color32 X1 = new Color32(0x40, 0xD8, 0xE0, 0xFF);
         public static readonly Color32 X2 = new Color32(0xF0, 0xA0, 0x20, 0xFF);
