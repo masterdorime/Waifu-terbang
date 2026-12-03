@@ -59,7 +59,10 @@ namespace Sora.Gameplay
         const int SubGateBeam = 5;
         const int SubKerbWhite = 6;
         const int SubKerbRed = 7;
-        const int SubCount = 8;
+        const int SubWallBand = 8;      // alternating strata band
+        const int SubChevron = 9;       // corner signage
+        const int SubMesa = 10;         // distant silhouettes
+        const int SubCount = 11;
 
         /// <summary>
         /// Corridor cross-section, as (lateral ±1 of halfWidth, height ±1 of wallHeight).
@@ -134,6 +137,9 @@ namespace Sora.Gameplay
         static readonly Color GateBeamColor = Hex(0xE8A030); // amber
         static readonly Color KerbWhite = Hex(0xF0EDE4);
         static readonly Color KerbRed = Hex(0xC03028);
+        static readonly Color WallBandColor = Hex(0x8F4A26);   // darker stratum
+        static readonly Color ChevronColor = Hex(0xF0E8E0);
+        static readonly Color MesaColor = Hex(0xB06A44);
 
         static Color Hex(int rgb) => new Color(
             ((rgb >> 16) & 0xFF) / 255f,
@@ -437,7 +443,13 @@ namespace Sora.Gameplay
                         ? Vector3.up
                         : -a.lateral * Mathf.Sign(mid.x == 0f ? 1f : mid.x);
 
-                    AddQuadFlat(verts, subs[floor ? SubFloor : SubWall],
+                    // Alternate strata bands up the wall: horizontal colour banding is the
+                    // cheapest way to read a rock face as layered geology rather than a slab.
+                    int sub = floor
+                        ? SubFloor
+                        : ((k % 2 == 0) ? SubWall : SubWallBand);
+
+                    AddQuadFlat(verts, subs[sub],
                                 Point(a, k), Point(a, k + 1),
                                 Point(b, k + 1), Point(b, k),
                                 desired);
@@ -499,6 +511,35 @@ namespace Sora.Gameplay
                 }
             }
 
+            // Chevron signage on the outside of every real turn. This is the reference's
+            // "dynamic corners": the track tells you which way it goes before you reach it.
+            int chevronStride = Mathf.Max(8, segs / 40);
+            for (int i = 0; i < segs; i += chevronStride)
+            {
+                Sample a = _samples[i];
+                Sample next = _samples[(i + 1) % segs];
+
+                float curvature = a.curvature;
+                if (curvature < 1f / 320f) continue;      // straights get none
+
+                // Turn direction from the lateral change of the tangent.
+                float side = Mathf.Sign(Vector3.Dot(
+                    Vector3.Cross(a.tangent, next.tangent), Vector3.up));
+                if (side == 0f) side = 1f;
+
+                // Outside of the corner.
+                Vector3 outward = a.lateral * side;
+                Vector3 basePos = a.position + outward * (halfWidth * FloorHalf - 1.5f)
+                                  + Vector3.up * (wallHeight * 0.18f);
+
+                for (int c = 0; c < 3; c++)
+                {
+                    Vector3 p = basePos + a.tangent * (c * 4.5f);
+                    AddBox(verts, subs[SubChevron], p,
+                           outward * 0.6f, Vector3.up * 3.2f, a.tangent * 2.6f);
+                }
+            }
+
             // Gates. Placed at perimeter*(g+1)/count so the last sits on the start line.
             int gateCount = Mathf.Max(2, Mathf.RoundToInt(_perimeter / Mathf.Max(50f, gateSpacing)));
             _gateArc = new float[gateCount];
@@ -545,7 +586,8 @@ namespace Sora.Gameplay
             {
                 MakeMaterial(FloorColor), MakeMaterial(WallColor), MakeMaterial(StripeColor),
                 MakeMaterial(PylonColor), MakeMaterial(GatePostColor), MakeMaterial(GateBeamColor),
-                MakeMaterial(KerbWhite), MakeMaterial(KerbRed)
+                MakeMaterial(KerbWhite), MakeMaterial(KerbRed),
+                MakeMaterial(WallBandColor), MakeMaterial(ChevronColor), MakeMaterial(MesaColor)
             };
         }
 
