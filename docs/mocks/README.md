@@ -40,10 +40,13 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
 
 ## 3D blockout
 
+- `mainmenu-1080.png` — the promoted `MainMenu.unity`, 1920×1080.
+- `mainmenu-720.png` — the promoted `MainMenu.unity`, 1280×720 check.
 - `canyon-blockout.png` — first Unity blockout of the Innerscene hangar + F-15.
-- `canyon-menu-1080.png` — current vertical slice with the Canyon Heat UI.
-- `canyon-menu-720.png` — 1280×720 check.
-- Scene: `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
+- `canyon-menu-1080.png` — dev blockout before the top-right card placement fix.
+- `canyon-menu-720.png` — 1280×720 check of the dev blockout.
+- Scenes: `Game/Assets/_Project/Scenes/MainMenu.unity` (live) and
+  `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity` (dev).
 
 This is a vertical slice, not a final look pass. Current cast: tevy hangar geometry,
 MiG-35, Canti as the pilot, the low-poly mountain, and the Poly Haven Goegap HDRI sky.

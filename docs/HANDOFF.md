@@ -4,7 +4,8 @@
 **Branch:** `ui/menu-shell`
 **Worktree:** `C:\Users\TRISTAN\.local\share\opencode\worktree\efae76\ui-menu-shell`
 **Unity:** 6000.3.29f1 (6.3 LTS) — do not change
-**Latest commit:** `70095f0` (handoff doc commit follows it)
+**Latest commit at handoff:** `70095f0`; the P0 promotion commit follows the handoff doc.
+**P0 status:** done — `MainMenu.unity` is the Canyon Heat scene (see §3, §9).
 
 Read this before touching anything. Then read:
 
@@ -21,9 +22,10 @@ Read this before touching anything. Then read:
 The menu shell exists as code-driven uGUI. The current visual target is
 `CanyonHeatBlockout.unity`: tevy hangar geometry, MiG-35, Canti as a 3D pilot, a low-poly
 mountain, a Poly Haven HDRI sky, and the Canyon Heat sidebar (`CanyonHeatScreen.cs`).
-It is a **vertical slice / blockout**, not a final look. The four original menu scenes
-still use the older `MainMenuScreen` / `CharacterSelectScreen` / `GarageScreen` /
-`ResultsScreen` layouts. The eight new reference screens supplied by the owner on
+It is a **vertical slice / blockout**, not a final look. `MainMenu.unity` now uses the
+Canyon Heat scene; `CharacterSelect` / `Garage` / `Results` still use the older
+`CharacterSelectScreen` / `GarageScreen` / `ResultsScreen` layouts. The eight new
+reference screens supplied by the owner on
 2026-12-03 are the target for the full UI: Game Mode Selection, Garage/Aircraft Select,
 Character Select, Friend Lobby, In-Game HUD, Pause Menu, Race Results, Settings.
 
@@ -79,11 +81,11 @@ owner also touches `FlightTest.unity` and the build settings.
 
 | Scene | Screen script | Status |
 |---|---|---|
-| `MainMenu.unity` | `MainMenuScreen` | Older editorial rail. Not the Canyon Heat design. |
+| `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
 | `CharacterSelect.unity` | `CharacterSelectScreen` | Older layout. Needs the new reference pass. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
 | `Results.unity` | `ResultsScreen` | Older sample table. Needs the new reference pass. |
-| `CanyonHeatBlockout.unity` | `CanyonHeatScreen` | Current target/blockout. Not in build settings. |
+| `CanyonHeatBlockout.unity` | `CanyonHeatScreen` | Dev blockout of the same build. Not in build settings. |
 
 `FlightTest.unity` and `HairpinTest.unity` are gameplay scenes; do not edit them. They
 currently use `DebugHud` (IMGUI) from `Scripts/UI/DebugHud.cs`. Replacing that with a real
@@ -111,11 +113,15 @@ Current target screen:
 
 - `CanyonHeatScreen.cs` — SORA mark, RACE panel, heat ladder, current pairing,
   stat pips, flow state, player/season cards, bottom nav.
-- `CanyonHeatSceneBuilder.cs` — creates the scene, imports GLBs, fits/normalises models,
-  builds lights, sky, mountain, floor, dust, reflection probe, and captures 1080/720.
+- `CanyonHeatSceneBuilder.cs` — one build body (`BuildInto`) used for both
+  `CanyonHeatBlockout.unity` and `MainMenu.unity`; imports GLBs, fits/normalises models,
+  builds lights, sky, mountain, floor, dust, reflection probe. Also has
+  `VerifyMainMenu` (headless scene assertions) and 1080/720 captures for both scenes.
 - `GltfImportSmoke.cs` — verifies GLB imports.
 - `CanyonMaterialInspect.cs` — logs material/shader/texture assignments.
-- `MenuSceneBuilder.cs` — builds the four original menu scenes and the roster asset.
+- `MenuSceneBuilder.cs` — builds Character Select / Garage / Results and the roster
+  asset. `BuildMainMenu` now delegates to `CanyonHeatSceneBuilder` so `BuildAll`
+  cannot regress the promoted menu.
 - `MenuCapture.cs` / `MenuSmokeTest.cs` — old-scene capture and smoke tests.
 
 ---
@@ -219,8 +225,8 @@ Game/Assets/_Project/UI/Fonts/LICENSE-Iosevka.md
 - UI is uGUI and uses simple rectangles; the reference’s angled/cut panels, exact spacing,
   gradients and dither are not fully implemented.
 - At 1280×720 the UI fits but small labels are tiny; verify and adjust.
-- `MainMenu.unity` is still the old editorial screen. `CanyonHeatBlockout` is not the
-  live main menu.
+- `MainMenu.unity` is now the Canyon Heat scene. The old `MainMenuScreen` code is still
+  in the repo but no longer attached to any scene.
 - No Game Mode, Friend Lobby, Pause, or Settings scenes.
 - No real in-game HUD; `DebugHud` is the IMGUI placeholder in gameplay scenes.
 
@@ -317,11 +323,15 @@ charcoal/yellow/red system, but adopt this screen grammar.
 
 ## 9. What the next agent should do — priority order
 
-**P0 — Promote the current target**
-- Turn `CanyonHeatBlockout` into the actual `MainMenu.unity` (or rebuild MainMenu with
-  `CanyonHeatScreen`). Keep the blockout scene as a dev scene if useful.
-- Add the scene to `EditorBuildSettings` with owner awareness.
-- Keep `CanyonHeatScreen` data-driven from `MenuSession`/`RosterDefinition`.
+**P0 — Promote the current target — DONE 2026-12-03**
+- `MainMenu.unity` is built by `CanyonHeatSceneBuilder.BuildMainMenu()` and attaches
+  `CanyonHeatScreen`; `CanyonHeatBlockout.unity` remains the dev scene.
+- `MainMenu` is the first enabled scene in `EditorBuildSettings` (GUID preserved).
+- `CanyonHeatScreen` still reads `MenuSession`/`RosterDefinition`.
+- `VerifyMainMenu` asserts scene, component, camera, canvas and build-settings order.
+- Fixed while promoting: player/season card scrims were anchored top-right while their
+  copy sat bottom-right (empty black boxes); card children are now local to the card.
+  Replaced the missing `❯` glyph with `»`.
 
 **P1 — Build the four core screens in the new reference grammar**
 - Character Select: large portrait, roster strip, bio, stats, nameplate.
@@ -388,7 +398,25 @@ Capture 1080/720 (needs graphics, no `-nographics`):
   -logFile "C:\Users\TRISTAN\AppData\Local\Temp\opencode\canyon-capture.log"
 ```
 
-Rebuild old menu scenes + roster:
+Build the live main menu (same body, saves `MainMenu.unity`):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.BuildMainMenu -quit ...
+```
+
+Verify the promoted menu headlessly (exits non-zero on failure):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.VerifyMainMenu -quit ...
+```
+
+Capture the promoted menu 1080/720 (needs graphics, no `-nographics`):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.CaptureMainMenu -quit ...
+```
+
+Rebuild old menu scenes + roster (MainMenu now routes through the Canyon Heat builder):
 
 ```powershell
 ... -executeMethod Sora.UI.EditorTools.MenuSceneBuilder.BuildAll -quit ...
@@ -423,15 +451,18 @@ Do not rewrite history. Add focused commits on `ui/menu-shell`.
 ## 12. Deliverables / captures
 
 ```
-docs/mocks/canyon-menu-1080.png
+docs/mocks/mainmenu-1080.png      <- live main menu (promoted)
+docs/mocks/mainmenu-720.png
+docs/mocks/canyon-menu-1080.png   <- dev blockout before the card fix
 docs/mocks/canyon-menu-720.png
 docs/mocks/canyon-heat-study.png
 docs/mocks/main-menu-study.png
 docs/mocks/canyon-blockout.png
 ```
 
-The current Unity scene is `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
-The old four scenes remain in `Game/Assets/_Project/Scenes/`.
+The live menu scene is `Game/Assets/_Project/Scenes/MainMenu.unity`.
+The dev blockout is `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
+The old three scenes remain in `Game/Assets/_Project/Scenes/`.
 
 ---
 
@@ -442,6 +473,6 @@ The old four scenes remain in `Game/Assets/_Project/Scenes/`.
 > `FlightTest.unity`, `ProjectSettings`, or `Packages/manifest.json` without coordinating.
 > Keep HarmonyOS Sans + Iosevka and the charcoal/yellow/red system. The owner supplied
 > eight new references (Game Mode, Garage, Character Select, Friend Lobby, HUD, Pause,
-> Results, Settings) — they are the authority for the full UI. Start by promoting the
-> Canyon Heat target into `MainMenu`, then build the four core screens, then the missing
+> Results, Settings) — they are the authority for the full UI. P0 (Canyon Heat in
+> `MainMenu`) is done; start at P1 and build the four core screens, then the missing
 > screens, then the HUD, then the art pass. Verify 1080/720 and keep tests green.
