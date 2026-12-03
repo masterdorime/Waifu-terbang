@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace Sora.UI.EditorTools
@@ -17,8 +18,9 @@ namespace Sora.UI.EditorTools
         const string HangarPath = "Assets/_Project/UI/Models/TevyHangarFlat.glb";
         const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
         const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
-        const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
-        const string SkyPath = "Assets/_Project/UI/Art/Sky/goegap_4k.hdr";
+        const string DuskSkyTexPath = "Assets/_Project/UI/Art/Sky/DuskGradient.asset";
+        const string DuskSkyMatPath = "Assets/_Project/UI/Materials/MenuDuskSky.mat";
+        const string PostProfilePath = "Assets/_Project/UI/Post/MenuPost.asset";
         const string BlockoutScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
         public const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         static readonly string CaptureDir = Path.Combine(Path.GetTempPath(), "opencode");
@@ -51,7 +53,6 @@ namespace Sora.UI.EditorTools
             var hangarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HangarPath);
             var jetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
             var pilotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PilotPath);
-            var mountainPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MountainPath);
             if (hangarPrefab == null || jetPrefab == null || pilotPrefab == null)
             {
                 // Fail before NewScene so a missing import cannot silently leave a stale menu.
@@ -71,16 +72,14 @@ namespace Sora.UI.EditorTools
             if (closedGear != null) closedGear.gameObject.SetActive(false);
             FitTo(jet, 18f, false, new Vector3(7f, 0f, 2f), 245f, -90f);
 
+            // Ground-crew scale, beside the jet rather than in the hero's foreground.
             var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
             pilot.name = "Canti";
-            FitTo(pilot, 2.2f, true, new Vector3(-1.0f, 0f, -6f), 180f, -90f);
+            FitTo(pilot, 1.8f, true, new Vector3(12f, 0f, 9f), 160f, -90f);
 
-            if (mountainPrefab != null)
-            {
-                var mountain = (GameObject)PrefabUtility.InstantiatePrefab(mountainPrefab);
-                mountain.name = "Canyon Mountain";
-                FitTo(mountain, 90f, true, new Vector3(-16f, 0f, 88f), 0f, 0f);
-            }
+            // The low-poly mountain asset is a detailed rock patch; at menu scale it reads
+            // as a wall. Use graphic low-poly mesas for the canyon silhouette instead.
+            AddCanyonRidges();
 
             // Wet apron. The hangar model has no floor mesh.
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -88,95 +87,125 @@ namespace Sora.UI.EditorTools
             floor.transform.position = new Vector3(0f, 0.01f, 0f);
             floor.transform.localScale = new Vector3(8f, 1f, 7f);
             var floorRenderer = floor.GetComponent<MeshRenderer>();
-            floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.05f, 0.06f, 0.07f), 0.45f, 0.05f);
+            floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.015f, 0.017f, 0.021f), 0.20f, 0.0f);
 
             // Desert floor outside the tevy door, under the mountain.
             var sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
             sand.name = "Desert Floor";
-            sand.transform.position = new Vector3(0f, -0.15f, 105f);
-            sand.transform.localScale = new Vector3(300f, 1f, 160f);
-            sand.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("DesertSand", new Color(0.62f, 0.42f, 0.28f), 0.04f, 0f);
+            sand.transform.position = new Vector3(0f, -0.15f, 170f);
+            sand.transform.localScale = new Vector3(520f, 1f, 320f);
+            sand.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("DesertSand", new Color(0.42f, 0.30f, 0.22f), 0.02f, 0f);
 
-            EnsureSky();
+            EnsureDuskSky();
 
-            // Foreground gantry; the UI rail will sit over its left side.
+
+            // A known-UV gradient plate behind the ridges. More controllable than relying
+            // on the skybox mapping for the bright hazy exterior seen through the bay.
+            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            backdrop.name = "Canyon Backdrop";
+            backdrop.transform.position = new Vector3(0f, 0f, 650f);
+            backdrop.transform.localScale = new Vector3(1400f, 700f, 1f);
+            var skyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(DuskSkyTexPath);
+            backdrop.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeUnlitTexture("CanyonBackdrop", skyTex);
+            Object.DestroyImmediate(backdrop.GetComponent<Collider>());
+
+            // Foreground gantry silhouettes frame the shot; the UI rail sits over the left.
             var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
             beam.name = "Foreground Gantry";
             beam.transform.position = new Vector3(-8f, 4.5f, -13f);
             beam.transform.localScale = new Vector3(1.2f, 9f, 1.2f);
-            beam.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("Gantry", new Color(0.06f, 0.07f, 0.08f), 0.25f, 0.1f);
+            beam.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("Gantry", new Color(0.03f, 0.035f, 0.04f), 0.3f, 0.4f);
             Object.DestroyImmediate(beam.GetComponent<Collider>());
 
-            // Lighting: sun through the door plus interior fill.
+            AddBeam("Foreground Brace A", new Vector3(4f, 0.8f, -9f),
+                new Vector3(20f, 0.35f, 0.35f), 12f, new Color(0.03f, 0.035f, 0.04f));
+            AddBeam("Foreground Brace B", new Vector3(14f, 0.5f, -8f),
+                new Vector3(14f, 0.25f, 0.25f), -14f, new Color(0.035f, 0.04f, 0.045f));
+
+            // Lighting: low warm sun through the bay, a weak cool fill, one hot rim.
             var sunGo = new GameObject("Sun");
-            sunGo.transform.rotation = Quaternion.Euler(22f, 200f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(8f, 198f, 0f);
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.9f, 0.76f);
-            sun.intensity = 1.5f;
+            sun.color = new Color(1f, 0.86f, 0.70f);
+            sun.intensity = 1.1f;
             sun.shadows = LightShadows.Soft;
 
             var fillGo = new GameObject("Interior Fill");
-            fillGo.transform.position = new Vector3(0f, 12f, 8f);
+            fillGo.transform.position = new Vector3(0f, 10f, 6f);
             var fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Point;
-            fill.color = new Color(0.62f, 0.72f, 0.88f);
-            fill.intensity = 2f;
-            fill.range = 40f;
+            fill.color = new Color(0.55f, 0.65f, 0.85f);
+            fill.intensity = 0.5f;
+            fill.range = 35f;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.16f, 0.18f, 0.22f);
+            RenderSettings.ambientLight = new Color(0.16f, 0.15f, 0.14f);
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(0.16f, 0.17f, 0.20f);
+            RenderSettings.fogColor = new Color(0.34f, 0.30f, 0.27f);
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 25f;
-            RenderSettings.fogEndDistance = 95f;
+            RenderSettings.fogStartDistance = 20f;
+            RenderSettings.fogEndDistance = 700f;
 
             // Cool fill from the camera side so the jet front is not crushed.
             var fillSunGo = new GameObject("Fill Sun");
             fillSunGo.transform.rotation = Quaternion.Euler(16f, 20f, 0f);
             var fillSun = fillSunGo.AddComponent<Light>();
             fillSun.type = LightType.Directional;
-            fillSun.color = new Color(0.58f, 0.68f, 0.84f);
-            fillSun.intensity = 0.75f;
+            fillSun.color = new Color(0.62f, 0.66f, 0.76f);
+            fillSun.intensity = 0.45f;
             fillSun.shadows = LightShadows.None;
 
-            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 4f, 32f);
-            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 4f, 32f);
-            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 3f, 30f);
-            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 2f, 22f);
-            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 4f, 18f);
-            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(0.72f, 0.82f, 1f), 8f, 30f);
+            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.82f, 0.62f), 2.2f, 40f);
+            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.82f, 0.62f), 2.2f, 40f);
+            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 1.4f, 30f);
+            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 1.8f, 22f);
+            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 3.0f, 18f);
+            AddPoint("Jet Warm Fill", new Vector3(2f, 3f, -2f), new Color(1f, 0.78f, 0.58f), 2.0f, 14f);
+            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(1f, 0.65f, 0.42f), 3.5f, 30f);
+            AddPoint("Top Rim A", new Vector3(3f, 4.2f, 4f), new Color(1f, 0.66f, 0.42f), 2.5f, 9f);
+            AddPoint("Top Rim B", new Vector3(7f, 4.6f, 2f), new Color(1f, 0.66f, 0.42f), 3.0f, 9f);
+            AddPoint("Top Rim C", new Vector3(11f, 4.0f, 0f), new Color(1f, 0.66f, 0.42f), 2.5f, 9f);
+            AddPoint("Bay Glow", new Vector3(8f, 4f, 18f), new Color(1f, 0.62f, 0.38f), 4.0f, 28f);
+            AddRimSpot(new Vector3(7f, 7f, 24f), new Vector3(7f, 1.8f, 2f),
+                new Color(1f, 0.60f, 0.35f), 18f, 50f, 55f);
+            AddRimSpot(new Vector3(14f, 4f, 6f), new Vector3(7f, 2f, 2f),
+                new Color(1f, 0.75f, 0.50f), 16f, 30f, 50f);
 
+            AddSetDressing();
             AddDust();
 
             var probeGo = new GameObject("Reflection Probe");
             var probe = probeGo.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
-            probe.refreshMode = ReflectionProbeRefreshMode.EveryFrame;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             probe.size = new Vector3(70f, 25f, 55f);
-            probe.resolution = 256;
+            probe.resolution = 128;
+            probe.intensity = 0.3f;
             probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
             probe.backgroundColor = new Color(0.03f, 0.035f, 0.04f);
-            probe.cullingMask = ~0;
+            probe.cullingMask = ~(1 << 5); // never capture the UI layer
+            probeGo.AddComponent<MenuProbeRefresh>();
             var camGo = new GameObject("Canyon Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.Skybox;
-            cam.backgroundColor = new Color(0.08f, 0.09f, 0.11f);
-            cam.fieldOfView = 40f;
+            cam.backgroundColor = new Color(0.05f, 0.055f, 0.06f);
+            cam.fieldOfView = 38f;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 250f;
-            camGo.transform.position = new Vector3(0f, 1.7f, -16f);
-            camGo.transform.LookAt(new Vector3(2f, 3.0f, 4f));
+            cam.farClipPlane = 900f;
+            camGo.transform.position = new Vector3(0f, 1.5f, -15f);
+            camGo.transform.LookAt(new Vector3(3f, 2.8f, 4f));
             camGo.AddComponent<AudioListener>();
 
             var cameraData = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
-            cameraData.renderPostProcessing = false;
-            cameraData.volumeLayerMask = 0;
+            cameraData.renderPostProcessing = true;
+            cameraData.volumeLayerMask = 1;
+            EnsurePost(camGo);
 
             var canvasGo = new GameObject("MenuCanvas", typeof(RectTransform), typeof(Canvas),
-                typeof(CanvasScaler), typeof(GraphicRaycaster));
+                typeof(CanvasScaler), typeof(GraphicRaycaster)) { layer = 5 };
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
@@ -271,6 +300,10 @@ namespace Sora.UI.EditorTools
 
             if (screen != null) screen.BuildForTest();
 
+            // Keep the runtime UI off the scene camera and reflection probe.
+            foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = 5;
+
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = 1f;
@@ -301,55 +334,136 @@ namespace Sora.UI.EditorTools
                 text.ForceMeshUpdate();
             Canvas.ForceUpdateCanvases();
 
-            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
-            cam.targetTexture = rt;
+            var sceneRt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var uiRt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var finalRt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+
+            // 1. Scene pass with post, UI hidden and excluded from camera/probe.
+            int oldCameraMask = cam.cullingMask;
+            cam.cullingMask = ~(1 << 5);
+            var probe = Object.FindFirstObjectByType<ReflectionProbe>();
+            int oldProbeMask = probe != null ? probe.cullingMask : ~0;
+            if (probe != null)
+            {
+                probe.cullingMask = ~(1 << 5);
+                probe.RenderProbe(); // discard any cubemap that captured the runtime UI
+            }
+
+            canvas.enabled = false;
+            cam.targetTexture = sceneRt;
             cam.aspect = width / (float)height;
             cam.Render();
 
-            RenderTexture.active = rt;
+            // 2. UI pass into a transparent target, without the scene grade.
+            //    Runtime menu UI is Screen Space Overlay, so it must not receive post.
+            canvas.enabled = true;
+            foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = 5;
+
+            var uiGo = new GameObject("UI Capture Camera");
+            var uiCam = uiGo.AddComponent<Camera>();
+            uiCam.CopyFrom(cam);
+            uiCam.clearFlags = CameraClearFlags.SolidColor;
+            uiCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            uiCam.cullingMask = 1 << 5;
+            uiCam.targetTexture = uiRt;
+            uiCam.depth = cam.depth + 1;
+            var uiData = uiGo.AddComponent<UniversalAdditionalCameraData>();
+            uiData.renderPostProcessing = false;
+            canvas.worldCamera = uiCam;
+            Canvas.ForceUpdateCanvases();
+            uiCam.Render();
+
+            // 3. Scene first, then alpha-blend the UI over it.
+            Graphics.Blit(sceneRt, finalRt);
+            var alphaMat = new Material(Shader.Find("Sora/BlitAlpha"));
+            Graphics.Blit(uiRt, finalRt, alphaMat);
+            Object.DestroyImmediate(alphaMat);
+
+            RenderTexture.active = finalRt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
             byte[] png = tex.EncodeToPNG();
             File.WriteAllBytes(Path.Combine(CaptureDir, fileName), png);
-            File.WriteAllBytes(ProjectCapturePath(fileName), png);
-
-            cam.targetTexture = null;
-            RenderTexture.active = null;
-            Object.DestroyImmediate(rt);
-            Object.DestroyImmediate(tex);
-            Debug.Log("[CanyonHeat] Wrote " + Path.Combine(CaptureDir, fileName));
-            Debug.Log("[CanyonHeat] Copied to " + ProjectCapturePath(fileName));
-        }
-
-        static void EnsureSky()
-        {
-            var importer = AssetImporter.GetAtPath(SkyPath) as TextureImporter;
-            if (importer != null)
+            try
             {
-                importer.textureType = TextureImporterType.Default;
-                importer.sRGBTexture = true;
-                importer.mipmapEnabled = true;
-                importer.maxTextureSize = 4096;
-                importer.SaveAndReimport();
+                File.WriteAllBytes(ProjectCapturePath(fileName), png);
+                Debug.Log("[CanyonHeat] Copied to " + ProjectCapturePath(fileName));
+            }
+            catch (IOException exception)
+            {
+                Debug.LogWarning("[CanyonHeat] Could not replace " + fileName + ": " + exception.Message);
             }
 
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SkyPath);
-            var shader = Shader.Find("Skybox/Panoramic") ?? Shader.Find("Skybox/Procedural");
-            if (tex == null || shader == null)
+            canvas.worldCamera = cam;
+            canvas.enabled = true;
+            cam.cullingMask = oldCameraMask;
+            if (probe != null) probe.cullingMask = oldProbeMask;
+            cam.targetTexture = null;
+            RenderTexture.active = null;
+            Object.DestroyImmediate(uiGo);
+            Object.DestroyImmediate(sceneRt);
+            Object.DestroyImmediate(uiRt);
+            Object.DestroyImmediate(finalRt);
+            Object.DestroyImmediate(tex);
+            Debug.Log("[CanyonHeat] Wrote " + Path.Combine(CaptureDir, fileName));
+        }
+
+        static void EnsureDuskSky()
+        {
+            const int H = 256;
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(DuskSkyTexPath);
+            bool created = tex == null;
+            if (created)
             {
-                Debug.LogWarning("[CanyonHeat] Sky asset or shader missing.");
+                tex = new Texture2D(2, H, TextureFormat.RGBA32, false)
+                {
+                    name = "DuskGradient",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+            }
+
+            // Regenerate every build so palette tweaks cannot leave a stale sky asset.
+            var below = new Color(0.13f, 0.11f, 0.10f);
+            var horizon = new Color(0.82f, 0.66f, 0.50f);
+            var mid = new Color(0.52f, 0.50f, 0.48f);
+            var zenith = new Color(0.20f, 0.22f, 0.26f);
+            var px = new Color32[2 * H];
+            for (int y = 0; y < H; y++)
+            {
+                float v = y / (float)(H - 1);
+                Color c;
+                if (v < 0.46f)
+                    c = Color.Lerp(below, horizon, Mathf.SmoothStep(0f, 1f, v / 0.46f));
+                else if (v < 0.58f)
+                    c = Color.Lerp(horizon, mid, (v - 0.46f) / 0.12f);
+                else
+                    c = Color.Lerp(mid, zenith, Mathf.Pow((v - 0.58f) / 0.42f, 0.7f));
+                px[y * 2] = c;
+                px[y * 2 + 1] = c;
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            EditorUtility.SetDirty(tex);
+            if (created) AssetDatabase.CreateAsset(tex, DuskSkyTexPath);
+
+            var shader = Shader.Find("Skybox/Panoramic") ?? Shader.Find("Skybox/Procedural");
+            if (shader == null)
+            {
+                Debug.LogWarning("[CanyonHeat] Skybox shader missing.");
                 return;
             }
 
-            string dir = "Assets/_Project/UI/Materials";
-            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/_Project/UI", "Materials");
-            string path = dir + "/MenuSky.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/UI/Materials"))
+                AssetDatabase.CreateFolder("Assets/_Project/UI", "Materials");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(DuskSkyMatPath);
             if (mat == null)
             {
-                mat = new Material(shader) { name = "MenuSky" };
-                AssetDatabase.CreateAsset(mat, path);
+                mat = new Material(shader) { name = "MenuDuskSky" };
+                AssetDatabase.CreateAsset(mat, DuskSkyMatPath);
             }
             else
             {
@@ -359,10 +473,179 @@ namespace Sora.UI.EditorTools
             mat.SetTexture("_MainTex", tex);
             mat.SetFloat("_Mapping", 1f);
             mat.SetFloat("_ImageType", 0f);
-            mat.SetFloat("_Exposure", 0.75f);
+            mat.SetFloat("_Exposure", 1.1f);
             mat.SetFloat("_Rotation", 0f);
             EditorUtility.SetDirty(mat);
             RenderSettings.skybox = mat;
+        }
+
+        static void EnsurePost(GameObject camGo)
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/UI/Post"))
+                AssetDatabase.CreateFolder("Assets/_Project/UI", "Post");
+
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PostProfilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "MenuPost";
+                AssetDatabase.CreateAsset(profile, PostProfilePath);
+            }
+
+            var tone = GetOrAdd<Tonemapping>(profile);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            var color = GetOrAdd<ColorAdjustments>(profile);
+            color.postExposure.Override(0.05f);
+            color.contrast.Override(12f);
+            color.saturation.Override(-5f);
+            color.colorFilter.Override(new Color(1.03f, 0.99f, 0.95f));
+
+            var white = GetOrAdd<WhiteBalance>(profile);
+            white.temperature.Override(8f);
+            white.tint.Override(0f);
+
+            var vignette = GetOrAdd<Vignette>(profile);
+            vignette.color.Override(Color.black);
+            vignette.intensity.Override(0.32f);
+            vignette.smoothness.Override(0.45f);
+
+            var grain = GetOrAdd<FilmGrain>(profile);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(0.12f);
+            grain.response.Override(0.8f);
+
+            var bloom = GetOrAdd<Bloom>(profile);
+            bloom.threshold.Override(1.0f);
+            bloom.intensity.Override(0.12f);
+            bloom.scatter.Override(0.55f);
+            bloom.tint.Override(new Color(1f, 0.90f, 0.80f));
+
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+
+            var volGo = new GameObject("Menu Post");
+            var volume = volGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            volume.sharedProfile = profile;
+        }
+
+        static T GetOrAdd<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            if (profile.TryGet<T>(out var existing)) return existing;
+            var added = profile.Add<T>();
+            AssetDatabase.AddObjectToAsset(added, profile);
+            return added;
+        }
+
+        static void AddBeam(string name, Vector3 position, Vector3 scale, float zRotation, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.position = position;
+            go.transform.localScale = scale;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, zRotation);
+            go.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial(name, color, 0.3f, 0.4f);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+
+        static void AddBox(string name, Vector3 position, Vector3 scale, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.position = position;
+            go.transform.localScale = scale;
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+
+        static void AddLightTower(string name, Vector3 basePosition, float height)
+        {
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.name = name + " Pole";
+            pole.transform.position = basePosition + Vector3.up * (height * 0.5f);
+            pole.transform.localScale = new Vector3(0.16f, height * 0.5f, 0.16f);
+            pole.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeMaterial(name + " Steel", new Color(0.05f, 0.055f, 0.06f), 0.3f, 0.5f);
+            Object.DestroyImmediate(pole.GetComponent<Collider>());
+
+            var head = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            head.name = name + " Head";
+            head.transform.position = basePosition + Vector3.up * height;
+            head.transform.localScale = new Vector3(1.4f, 0.28f, 0.6f);
+            head.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeUnlit(name + " Lamp", new Color(1f, 0.82f, 0.62f));
+            Object.DestroyImmediate(head.GetComponent<Collider>());
+
+            AddPoint(name + " Glow", basePosition + Vector3.up * (height - 0.5f),
+                new Color(1f, 0.8f, 0.58f), 1.5f, 24f);
+        }
+
+        static void AddWorker(string name, Vector3 basePosition, float height)
+        {
+            float s = height / 1.8f;
+            var suit = MakeMaterial("HiVis", new Color(0.95f, 0.34f, 0.08f), 0.1f, 0f);
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = name + " Body";
+            body.transform.position = basePosition + Vector3.up * (0.95f * s);
+            body.transform.localScale = new Vector3(0.30f * s, 0.55f * s, 0.30f * s);
+            body.GetComponent<MeshRenderer>().sharedMaterial = suit;
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = name + " Head";
+            head.transform.position = basePosition + Vector3.up * (1.55f * s);
+            head.transform.localScale = Vector3.one * (0.22f * s);
+            head.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeMaterial("WorkerHelmet", new Color(0.90f, 0.85f, 0.75f), 0.2f, 0f);
+            Object.DestroyImmediate(head.GetComponent<Collider>());
+
+            for (int i = -1; i <= 1; i += 2)
+            {
+                var leg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                leg.name = name + " Leg";
+                leg.transform.position = basePosition + Vector3.up * (0.32f * s)
+                    + Vector3.right * (0.10f * s * i);
+                leg.transform.localScale = new Vector3(0.09f * s, 0.32f * s, 0.09f * s);
+                leg.GetComponent<MeshRenderer>().sharedMaterial = suit;
+                Object.DestroyImmediate(leg.GetComponent<Collider>());
+            }
+        }
+
+        static void AddSetDressing()
+        {
+            var steel = MakeMaterial("ContainerSteel", new Color(0.09f, 0.10f, 0.11f), 0.25f, 0.5f);
+            var rust = MakeMaterial("ContainerRust", new Color(0.28f, 0.14f, 0.10f), 0.15f, 0.2f);
+            var dark = MakeMaterial("SetDark", new Color(0.035f, 0.04f, 0.045f), 0.2f, 0.3f);
+
+            AddBox("Container A", new Vector3(13f, 1.6f, 8f), new Vector3(5.5f, 3.2f, 3f), steel);
+            AddBox("Container B", new Vector3(14f, 1.2f, 12f), new Vector3(4.5f, 2.4f, 2.4f), rust);
+            AddBox("Container C", new Vector3(10.5f, 0.9f, 14f), new Vector3(3f, 1.8f, 2f), dark);
+            AddBox("Crate A", new Vector3(-4f, 0.6f, 5f), new Vector3(1.8f, 1.2f, 1.8f), rust);
+            AddBox("Crate B", new Vector3(-5.5f, 0.5f, 7f), new Vector3(1.4f, 1f, 1.4f), steel);
+
+            AddLightTower("Light Tower A", new Vector3(18f, 0f, 34f), 22f);
+            AddLightTower("Light Tower B", new Vector3(-24f, 0f, 42f), 26f);
+
+            AddWorker("Worker A", new Vector3(4.5f, 0f, 6.5f), 1.8f);
+            AddWorker("Worker B", new Vector3(10.5f, 0f, 7.5f), 1.7f);
+        }
+
+        static void AddRimSpot(Vector3 position, Vector3 target, Color color,
+            float intensity, float range, float angle)
+        {
+            var go = new GameObject("Bay Rim Spot");
+            go.transform.position = position;
+            go.transform.LookAt(target);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = range;
+            light.spotAngle = angle;
+            light.shadows = LightShadows.None;
         }
 
         static Bounds GetBounds(GameObject go)
@@ -487,7 +770,9 @@ namespace Sora.UI.EditorTools
             light.color = color;
             light.intensity = intensity;
             light.range = range;
-            light.shadows = LightShadows.Soft;
+            // Point-light shadows are the expensive part and the menu is static;
+            // the sun and the bay rim spot carry the shadowing.
+            light.shadows = LightShadows.None;
         }
 
         static void AddLamp(string name, Vector3 position)
@@ -500,13 +785,30 @@ namespace Sora.UI.EditorTools
             Object.DestroyImmediate(go.GetComponent<Collider>());
             AddPoint(name + " Light", position + Vector3.down * 0.6f, new Color(1f, 0.86f, 0.68f), 12f, 30f);
         }
-        static void Mesa(string name, Vector3 position, Vector3 scale, Color color)
+        static void AddCanyonRidges()
+        {
+            var near = new Color(0.22f, 0.15f, 0.12f);
+            var mid = new Color(0.30f, 0.22f, 0.18f);
+            var far = new Color(0.38f, 0.31f, 0.27f);
+
+            // Low, distant ridges: the bay should read as bright sky over a canyon rim,
+            // not a wall of boxes behind the jet.
+            Mesa("Mesa Near L", new Vector3(-104f, 8f, 380f), new Vector3(170f, 16f, 62f), near, 10f);
+            Mesa("Mesa Near R", new Vector3(118f, 7f, 405f), new Vector3(150f, 14f, 62f), near, -8f);
+
+            Mesa("Mesa Mid", new Vector3(-40f, 12f, 505f), new Vector3(240f, 24f, 92f), mid, 6f);
+
+            Mesa("Mesa Far", new Vector3(55f, 16f, 610f), new Vector3(320f, 32f, 120f), far, -4f);
+        }
+
+        static void Mesa(string name, Vector3 position, Vector3 scale, Color color, float yaw = 0f)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.position = position;
             go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit(name, color);
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial(name, color, 0.04f, 0f);
             Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
@@ -544,6 +846,18 @@ namespace Sora.UI.EditorTools
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", color.linear);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            return mat;
+        }
+
+        static Material MakeUnlitTexture(string name, Texture2D texture)
+        {
+            var shader = Shader.Find("Sora/UnlitGradient")
+                         ?? Shader.Find("Universal Render Pipeline/Unlit")
+                         ?? Shader.Find("Unlit/Texture");
+            var mat = new Material(shader) { name = name };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", texture);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", texture);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
             return mat;
         }
 
