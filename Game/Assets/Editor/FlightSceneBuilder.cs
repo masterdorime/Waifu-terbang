@@ -85,12 +85,13 @@ public static class FlightSceneBuilder
         fillGo.transform.rotation = Quaternion.Euler(28f, 205f, 0f);
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.42f, 0.40f, 0.38f);
+        RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.55f);
+        // Cool mint haze against warm rock: the complementary split from the reference art.
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.91f, 0.85f, 0.75f);
+        RenderSettings.fogColor = new Color(0.60f, 0.75f, 0.75f);
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 900f;
-        RenderSettings.fogEndDistance = 3200f;
+        RenderSettings.fogStartDistance = 700f;
+        RenderSettings.fogEndDistance = 2600f;
 
         // ---- Course ---------------------------------------------------------
         var courseGo = new GameObject("Course");
@@ -145,7 +146,7 @@ public static class FlightSceneBuilder
         cam.nearClipPlane = 0.3f;
         cam.farClipPlane = 8000f;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.53f, 0.61f, 0.72f);
+        cam.backgroundColor = new Color(0.66f, 0.82f, 0.82f);   // pale mint sky, per reference
         cam.fieldOfView = 70f;
         camGo.transform.position = course.SpawnPoint + Vector3.up * 5f - Vector3.forward * 17f;
 
@@ -174,6 +175,31 @@ public static class FlightSceneBuilder
         AssetDatabase.SaveAssets();
         Debug.Log($"[Sora] Scene built: {scenePath}  ({course.Perimeter:0} m loop, " +
                   $"{course.Perimeter / 111f:0} s per lap at 400 km/h)");
+    }
+
+    /// <summary>
+    /// Builds a Windows player of the circuit. Useful for verification without opening the
+    /// editor, for sharing a playable build, and required at ship time anyway.
+    ///   Unity.exe -batchmode -quit -projectPath Game -executeMethod FlightSceneBuilder.BuildPlayer
+    /// </summary>
+    [MenuItem("Sora/Build/Windows Player")]
+    public static void BuildPlayer()
+    {
+        const string outPath = "Builds/SoraCircuitGP.exe";
+
+        var options = new BuildPlayerOptions
+        {
+            scenes = new[] { CircuitPath },
+            locationPathName = outPath,
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None
+        };
+
+        var report = UnityEditor.BuildPipeline.BuildPlayer(options);
+        var summary = report.summary;
+
+        Debug.Log($"[Sora] Player build: {summary.result}, " +
+                  $"{summary.totalSize / (1024f * 1024f):0.0} MB -> {outPath}");
     }
 
     static GameObject MakeBox(Transform parent, string name, Vector3 localPos,

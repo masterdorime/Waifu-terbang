@@ -18,6 +18,7 @@ namespace Sora.Gameplay
     /// one flat brown.</para>
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+    [DefaultExecutionOrder(-200)]   // build the sample table before SimRunner (-100) asks for SpawnPoint
     public class CorridorCourse : MonoBehaviour
     {
         [Header("Shape")]
@@ -40,6 +41,15 @@ namespace Sora.Gameplay
         [Header("Curvature reference")]
         public float mediumCornerRadius = 350f;
 
+        [Header("Rock")]
+        [Tooltip("Metres of coherent noise applied to wall vertices. Without this every wall " +
+                 "quad is one huge flat plane and the canyon reads as a corridor, not rock.")]
+        public float wallNoise = 4f;
+        public float wallNoiseScale = 0.012f;
+        [Tooltip("Vertical subdivisions per wall. Two points over a 140 m wall gives one " +
+                 "30 m facet that fills the screen; 7 gives rock.")]
+        public int wallSteps = 7;
+
         // Submesh order — the renderer is given one material per entry, in this order.
         const int SubFloor = 0;
         const int SubWall = 1;
@@ -47,7 +57,9 @@ namespace Sora.Gameplay
         const int SubPylon = 3;
         const int SubGatePost = 4;
         const int SubGateBeam = 5;
-        const int SubCount = 6;
+        const int SubKerbWhite = 6;
+        const int SubKerbRed = 7;
+        const int SubCount = 8;
 
         /// <summary>
         /// Corridor cross-section, as (lateral ±1 of halfWidth, height ±1 of wallHeight).
@@ -61,9 +73,11 @@ namespace Sora.Gameplay
             new Vector2(-0.88f, 0.64f),
             new Vector2(-0.88f, 0.34f),
             new Vector2(-0.74f, 0.32f),
-            new Vector2(-0.74f, 0.02f),
-            new Vector2(0.00f, -0.04f),
-            new Vector2(0.74f, 0.02f),
+            // Flat floor at y=0: the collision plane, the centreline and the kerbs all assume
+            // it, and a dip here buried the kerbs 2.8 m under the floor.
+            new Vector2(-0.74f, 0.00f),
+            new Vector2(0.00f, 0.00f),
+            new Vector2(0.74f, 0.00f),
             new Vector2(0.74f, 0.32f),
             new Vector2(0.88f, 0.34f),
             new Vector2(0.88f, 0.64f),
@@ -71,17 +85,60 @@ namespace Sora.Gameplay
             new Vector2(1.00f, 1.00f)
         };
 
-        static bool IsFloor(Vector2 p) => Mathf.Abs(p.x) <= 0.8f && p.y <= 0.1f;
+        static bool IsFloor(Vector2 p) => p.y <= 0.02f;
+
+        /// <summary>
+        /// Cross-section generated from <see cref="wallSteps"/> so the walls are subdivided
+        /// into readable facets: rim → wall → floor → wall → rim.
+        /// </summary>
+        Vector2[] BuildProfile()
+        {
+            int steps = Mathf.Clamp(wallSteps, 1, 24);
+            var pts = new List<Vector2>(steps * 2 + 3);
+
+            // Near-vertical wall with a slight outward lean. Leaning all the way to 1.0 made
+            // a 14 m-over-140 m ramp, which reads as a smooth slope rather than a cliff.
+            const float rimX = 0.84f;
+
+            // Left side, rim first, walking down to the floor edge.
+            for (int i = steps; i >= 1; i--)
+            {
+                float t = i / (float)steps;
+                pts.Add(new Vector2(-Mathf.Lerp(FloorHalf, rimX, t), t));
+            }
+
+            pts.Add(new Vector2(-FloorHalf, 0f));
+            pts.Add(new Vector2(0f, 0f));
+            pts.Add(new Vector2(FloorHalf, 0f));
+
+            // Right side, floor edge up to the rim.
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                pts.Add(new Vector2(Mathf.Lerp(FloorHalf, rimX, t), t));
+            }
+
+            return pts.ToArray();
+        }
 
         /// <summary>Half-width of the drivable floor as a fraction of the profile's outer edge.</summary>
         const float FloorHalf = 0.74f;
 
-        static readonly Color FloorColor = new Color(0.62f, 0.44f, 0.32f);
-        static readonly Color WallColor = new Color(0.50f, 0.25f, 0.20f);
-        static readonly Color StripeColor = new Color(0.88f, 0.82f, 0.68f);
-        static readonly Color PylonColor = new Color(0.20f, 0.14f, 0.13f);
-        static readonly Color GatePostColor = new Color(0.24f, 0.16f, 0.16f);
-        static readonly Color GateBeamColor = new Color(0.94f, 0.63f, 0.13f);
+        // Sampled from the project's reference art (2026-12-03): saturated terracotta and
+        // maroon rock, cool mint atmosphere. Flat colour, no textures.
+        static readonly Color FloorColor = Hex(0xC08850);   // sand
+        static readonly Color WallColor = Hex(0xA85E30);    // terracotta
+        static readonly Color StripeColor = Hex(0xE8D8B0);  // pale centreline
+        static readonly Color PylonColor = Hex(0x581830);   // deep maroon
+        static readonly Color GatePostColor = Hex(0x281810); // near black
+        static readonly Color GateBeamColor = Hex(0xE8A030); // amber
+        static readonly Color KerbWhite = Hex(0xF0EDE4);
+        static readonly Color KerbRed = Hex(0xC03028);
+
+        static Color Hex(int rgb) => new Color(
+            ((rgb >> 16) & 0xFF) / 255f,
+            ((rgb >> 8) & 0xFF) / 255f,
+            (rgb & 0xFF) / 255f);
 
         struct Sample
         {
@@ -336,39 +393,79 @@ namespace Sora.Gameplay
             for (int i = 0; i < SubCount; i++) subs[i] = new List<int>(segs * 6);
 
             // Corridor: the cross-section profile swept along the path.
-            int ringSize = Profile.Length;
-            for (int i = 0; i <= segs; i++)
+            // Vertices are NOT shared between quads — that is what produces the faceted
+            // flat-shaded look of the reference art. Sharing them would average the normals
+            // and turn the canyon back into a smooth tube.
+            Vector2[] profile = BuildProfile();
+            int ringSize = profile.Length;
+
+            Vector3 Point(Sample s, int k)
             {
-                Sample sm = _samples[i % segs];
-                for (int k = 0; k < ringSize; k++)
+                Vector2 pr = profile[k];
+
+                float lateral = pr.x * halfWidth;
+                float height = pr.y * wallHeight;
+
+                // Only displace rock, never the drivable floor: noise on the floor would
+                // break the analytic collision bounds.
+                bool wall = !IsFloor(pr);
+
+                if (wall && wallNoise > 0.01f)
                 {
-                    Vector2 pr = Profile[k];
-                    verts.Add(sm.position
-                              + sm.lateral * (pr.x * halfWidth)
-                              + Vector3.up * (pr.y * wallHeight));
+                    float n = Mathf.PerlinNoise(
+                        s.position.x * wallNoiseScale + k * 7.31f,
+                        s.position.z * wallNoiseScale + k * 2.17f);
+
+                    lateral += (n - 0.5f) * wallNoise;
+                    height += (n - 0.5f) * wallNoise * 0.6f;
                 }
+
+                return s.position + s.lateral * lateral + Vector3.up * height;
             }
 
             for (int i = 0; i < segs; i++)
             {
-                Sample sm = _samples[i];
-                int ringA = i * ringSize;
-                int ringB = (i + 1) * ringSize;
+                Sample a = _samples[i];
+                Sample b = _samples[(i + 1) % segs];
 
                 for (int k = 0; k < ringSize - 1; k++)
                 {
-                    Vector2 mid = (Profile[k] + Profile[k + 1]) * 0.5f;
+                    Vector2 mid = (profile[k] + profile[k + 1]) * 0.5f;
                     bool floor = IsFloor(mid);
 
-                    // Surface faces the corridor interior: up for the floor, inward for walls.
                     Vector3 desired = floor
                         ? Vector3.up
-                        : -sm.lateral * Mathf.Sign(mid.x == 0f ? 1f : mid.x);
+                        : -a.lateral * Mathf.Sign(mid.x == 0f ? 1f : mid.x);
 
-                    AddQuad(verts, subs[floor ? SubFloor : SubWall],
-                            ringA + k, ringA + k + 1,
-                            ringB + k + 1, ringB + k,
-                            desired);
+                    AddQuadFlat(verts, subs[floor ? SubFloor : SubWall],
+                                Point(a, k), Point(a, k + 1),
+                                Point(b, k + 1), Point(b, k),
+                                desired);
+                }
+            }
+
+            // Red/white kerbs along both floor edges — the reference's readability trick,
+            // and the thing that makes the racing line legible at speed.
+            const float kerbWidth = 3f;
+            const int kerbRun = 6;
+            for (int i = 0; i < segs; i++)
+            {
+                Sample a = _samples[i];
+                Sample b = _samples[(i + 1) % segs];
+                bool white = (i / kerbRun) % 2 == 0;
+
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float edge = halfWidth * FloorHalf;
+                    float inner = edge - kerbWidth;
+
+                    Vector3 ai = a.position + a.lateral * side * inner + Vector3.up * 0.09f;
+                    Vector3 ao = a.position + a.lateral * side * edge + Vector3.up * 0.09f;
+                    Vector3 bi = b.position + b.lateral * side * inner + Vector3.up * 0.09f;
+                    Vector3 bo = b.position + b.lateral * side * edge + Vector3.up * 0.09f;
+
+                    AddQuadFlat(verts, subs[white ? SubKerbWhite : SubKerbRed],
+                                ai, ao, bo, bi, Vector3.up);
                 }
             }
 
@@ -430,9 +527,8 @@ namespace Sora.Gameplay
             }
 
             var mesh = new Mesh { name = "GrayboxCorridor" };
-            mesh.indexFormat = verts.Count > 65000
-                ? UnityEngine.Rendering.IndexFormat.UInt32
-                : UnityEngine.Rendering.IndexFormat.UInt16;
+            // Unshared vertices made this exceed 65k on the long circuit.
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.subMeshCount = SubCount;
             for (int i = 0; i < SubCount; i++)
@@ -448,7 +544,8 @@ namespace Sora.Gameplay
             renderer.sharedMaterials = new[]
             {
                 MakeMaterial(FloorColor), MakeMaterial(WallColor), MakeMaterial(StripeColor),
-                MakeMaterial(PylonColor), MakeMaterial(GatePostColor), MakeMaterial(GateBeamColor)
+                MakeMaterial(PylonColor), MakeMaterial(GatePostColor), MakeMaterial(GateBeamColor),
+                MakeMaterial(KerbWhite), MakeMaterial(KerbRed)
             };
         }
 
@@ -466,19 +563,24 @@ namespace Sora.Gameplay
         }
 
         /// <summary>
-        /// Emits a quad, choosing the winding so the face points along <paramref name="desired"/>.
-        /// Winding-by-hand is how both of this file's geometry bugs happened; this makes it
-        /// impossible to author a back-facing surface.
+        /// Emits a quad with its own four vertices — unshared, so RecalculateNormals produces
+        /// a per-face normal and the surface reads as faceted rock.
+        /// <para>Winding is chosen against <paramref name="desired"/>, so a back-facing surface
+        /// cannot be authored by hand — the cause of this file's two earlier geometry bugs.</para>
         /// </summary>
-        static void AddQuad(List<Vector3> v, List<int> t,
-                            int a, int b, int c, int d, Vector3 desired)
+        static void AddQuadFlat(List<Vector3> v, List<int> t,
+                                Vector3 ai, Vector3 bi, Vector3 bj, Vector3 aj,
+                                Vector3 desired)
         {
-            Vector3 normal = Vector3.Cross(v[b] - v[a], v[c] - v[a]);
+            int b = v.Count;
+            v.Add(ai); v.Add(bi); v.Add(bj); v.Add(aj);
+
+            Vector3 normal = Vector3.Cross(bi - ai, bj - ai);
 
             if (Vector3.Dot(normal, desired) >= 0f)
-                t.AddRange(new[] { a, b, c, a, c, d });
+                t.AddRange(new[] { b + 0, b + 1, b + 2, b + 0, b + 2, b + 3 });
             else
-                t.AddRange(new[] { a, c, b, a, d, c });
+                t.AddRange(new[] { b + 0, b + 2, b + 1, b + 0, b + 3, b + 2 });
         }
 
         static void AddBox(List<Vector3> v, List<int> t,

@@ -57,6 +57,12 @@ namespace Sora.Gameplay
 
         public void ResetToStart()
         {
+            // Belt and braces: if the course has not baked its samples yet (execution order,
+            // or a course added at runtime), SpawnPoint would be meaningless and the aircraft
+            // would start inside the rock.
+            if (course != null && course.GateArcLengths.Length == 0)
+                course.Build();
+
             Vector3 start = course != null ? course.SpawnPoint : new Vector3(0f, 34f, -40f);
             Quaternion rot = course != null ? course.RotationAt(0f) : Quaternion.identity;
 
