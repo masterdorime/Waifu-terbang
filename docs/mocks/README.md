@@ -64,6 +64,17 @@ workers/crates are nearly invisible; no light shafts; the season thumbnail is a 
 the reference's bottom-right season banner is missing. The next art pass is planar/wet
 floor, hangar material detail, shafts, set dressing, and better season imagery.
 
+## Game Mode Selection
+
+- `gamemode-1080.png` — built `GameModeSelect.unity`, 1920×1080.
+- `gamemode-720.png` — 1280×720 check.
+- Scene: `Game/Assets/_Project/Scenes/GameModeSelect.unity`.
+
+Four photographic cards over the owner's hangar plate. Time Trial uses the canyon key art;
+Ghost/Lobby/Multiplayer use the owner-supplied Gemini images. Selected card uses the gold
+frame + underline; `Esc` returns to MainMenu, `Enter` confirms. Time Trial/Ghost route to
+Character Select; Lobby/Multiplayer are toasts until those screens exist.
+
 ## Why this exists
 
 The first Unity pass proved the interaction shell but used procedural greybox primitives. That was a blockout, not an art direction. This study fixes the composition, type, material language and hero scale so the Unity port has a concrete visual target.

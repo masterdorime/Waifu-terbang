@@ -82,6 +82,7 @@ owner also touches `FlightTest.unity` and the build settings.
 | Scene | Screen script | Status |
 |---|---|---|
 | `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
+| `GameModeSelect.unity` | `GameModeScreen` | **Built 2026-12-04** — four photographic mode cards, gold selected state, owner art. In build settings after MainMenu. |
 | `CharacterSelect.unity` | `CharacterSelectScreen` | Older layout. Needs the new reference pass. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
 | `Results.unity` | `ResultsScreen` | Older sample table. Needs the new reference pass. |
@@ -121,6 +122,9 @@ Current target screen:
   glows, light shafts, dust, floor, one-shot reflection probe and the post volume.
   `VerifyMainMenu` asserts the scene; `CaptureMainMenu` composites the graded scene with
   a post-free UI pass.
+- `GameModeScreen.cs` — four photographic mode cards (Time Trial, Ghost Race, Friend
+  Lobby, Multiplayer), gold focus frame, `Esc BACK` / `Enter CONFIRM`. Time Trial and Ghost
+  route to Character Select; lobby/multiplayer toast until those screens exist.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
 - `UI/Shaders/BlitAlpha.shader` — capture-time UI composite.
 - `UI/Shaders/UnlitGradient.shader` — unfogged sky/canyon plate.
@@ -128,9 +132,9 @@ Current target screen:
 - `MenuTheme.cs` — adds UI-only signal red `R1 #D1394F` and deep red `R2 #8E2231`.
 - `GltfImportSmoke.cs` — verifies GLB imports.
 - `CanyonMaterialInspect.cs` — logs material/shader/texture assignments.
-- `MenuSceneBuilder.cs` — builds Character Select / Garage / Results and the roster
-  asset. `BuildMainMenu` now delegates to `CanyonHeatSceneBuilder` so `BuildAll`
-  cannot regress the promoted menu.
+- `MenuSceneBuilder.cs` — builds Game Mode Select / Character Select / Garage / Results
+  and the roster asset. `BuildMainMenu` delegates to `CanyonHeatSceneBuilder` so `BuildAll`
+  cannot regress the promoted menu. `BuildGameModeSelectOnly` rebuilds just the new scene.
 - `MenuCapture.cs` / `MenuSmokeTest.cs` — old-scene capture and smoke tests.
 
 ---
@@ -265,7 +269,11 @@ selected/action state, red slash accent, white text, small caps, thin rules, ang
 cards, and photographic hangar/canyon backdrops. Keep HarmonyOS Sans + Iosevka and the
 charcoal/yellow/red system, but adopt this screen grammar.
 
-### 8.1 Game Mode Selection
+### 8.1 Game Mode Selection — BUILT 2026-12-04
+
+Implemented as `GameModeSelect.unity` / `GameModeScreen.cs`. Owner-supplied card art:
+canyon key art (Time Trial), Gemini ghost jet, Gemini pilots, Gemini canyon duel, and the
+hangar background. Time Trial/Ghost route to Character Select; Lobby/Multiplayer toast.
 
 - Top-left red slash + `Game Mode Selection`.
 - Heading `SELECT MODE`.
@@ -385,8 +393,8 @@ charcoal/yellow/red system, but adopt this screen grammar.
   system. The owner’s latest references use a header + content card system; unify with the
   current sidebar rather than maintaining two languages.
 
-**P2 — Add the missing screens (confirm ownership first)**
-- Game Mode Selection.
+**P2 - Add the missing screens (confirm ownership first)**
+- Game Mode Selection — **DONE 2026-12-04** (`GameModeSelect.unity`, `GameModeScreen`).
 - Friend Lobby.
 - Pause Menu.
 - Settings.
@@ -464,6 +472,18 @@ runtime overlay:
 ... -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.CaptureMainMenu -quit ...
 ```
 
+Build Game Mode Select only (adds `GameModeSelect.unity` to build settings):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuSceneBuilder.BuildGameModeSelectOnly -quit ...
+```
+
+Capture Game Mode Select 1080/720 (needs graphics, no `-nographics`):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCaptureGameMode -quit ...
+```
+
 Rebuild old menu scenes + roster (MainMenu now routes through the Canyon Heat builder):
 
 ```powershell
@@ -512,6 +532,8 @@ Do not rewrite history. Add focused commits on `ui/menu-shell`.
 ```
 docs/mocks/mainmenu-1080.png      <- live main menu (promoted)
 docs/mocks/mainmenu-720.png
+docs/mocks/gamemode-1080.png      <- Game Mode Selection
+docs/mocks/gamemode-720.png
 docs/mocks/canyon-menu-1080.png   <- dev blockout before the card fix
 docs/mocks/canyon-menu-720.png
 docs/mocks/canyon-heat-study.png
@@ -520,6 +542,7 @@ docs/mocks/canyon-blockout.png
 ```
 
 The live menu scene is `Game/Assets/_Project/Scenes/MainMenu.unity`.
+The Game Mode scene is `Game/Assets/_Project/Scenes/GameModeSelect.unity`.
 The dev blockout is `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
 The old three scenes remain in `Game/Assets/_Project/Scenes/`.
 
