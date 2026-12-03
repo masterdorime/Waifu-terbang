@@ -55,20 +55,25 @@ namespace Sora.UI
 
         void BuildBrand(Transform root)
         {
-            // Red offset plate behind the wordmark.
-            Txt(root, "SoraShadow", "SORA", MenuFonts.DisplayCondensed, 104f,
-                MenuTheme.Alpha(MenuTheme.R1, 0.95f), TextAlignmentOptions.Left,
-                78f, 918f, 500f, 118f, -3f);
-            Txt(root, "Sora", "SORA", MenuFonts.DisplayCondensed, 104f,
-                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                70f, 926f, 500f, 118f, -3f);
-            Txt(root, "Circuit", "CIRCUIT GP", MenuFonts.DisplayCondensedSemi, 36f,
-                MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
-                116f, 880f, 420f, 46f, 2f);
-            Txt(root, "Kicker", "GRAND PRIX // SEASON 01 // CANYON CIRCUIT",
-                MenuFonts.LabelCondensed, 11f, MenuTheme.Alpha(MenuTheme.A4, 1f),
-                TextAlignmentOptions.Left, 48f, 844f, 540f, 18f, 7f);
-            Rule(root, "KickerRule", MenuTheme.Alpha(MenuTheme.A3, 0.35f), 48f, 836f, 552f, 1f);
+            var logo = Resources.Load<Texture2D>("SoraLogoLight");
+            if (logo != null)
+            {
+                float width = 560f;
+                float height = width * logo.height / logo.width;
+                Raw(root, "Logo", logo, Color.white, 48f, 1018f - height, width, height,
+                    new Rect(0f, 0f, 1f, 1f));
+            }
+            else
+            {
+                // Fallback if the owner logo has not imported yet.
+                Txt(root, "Sora", "SORA", MenuFonts.DisplayCondensed, 104f,
+                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                    70f, 926f, 500f, 118f, -3f);
+                Txt(root, "Circuit", "CIRCUIT GP", MenuFonts.DisplayCondensedSemi, 36f,
+                    MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
+                    116f, 880f, 420f, 46f, 2f);
+            }
+
         }
 
         void BuildRace(Transform root)
@@ -183,12 +188,12 @@ namespace Sora.UI
                         ? () => Navigate(scene)
                         : () => ShowToast(label + "  //  NOT YET WIRED");
                 var button = NavButton(root, "Nav" + i, label,
-                    new Vector2(48f + i * 108f, 44f), new Vector2(104f, 30f), action);
+                    new Vector2(48f + i * 180f, 38f), new Vector2(170f, 34f), action);
                 Focus.Add(button);
                 if (i < items.Length - 1)
-                    Txt(root, "NavSep" + i, "/", MenuFonts.LabelCondensed, 15f,
+                    Txt(root, "NavSep" + i, "/", MenuFonts.LabelCondensed, 17f,
                         MenuTheme.Alpha(MenuTheme.A4, 0.7f), TextAlignmentOptions.Left,
-                        48f + i * 108f + 104f, 50f, 10f, 20f, 0f);
+                        48f + i * 180f + 170f, 44f, 10f, 22f, 0f);
             }
         }
 
@@ -215,39 +220,45 @@ namespace Sora.UI
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right,
                 300f, 40f, 84f, 20f, 0f);
 
-            var season = TopRightCard(root, "SeasonCard", MenuTheme.Alpha(MenuTheme.A1, 0.86f),
-                150f, 400f, 132f);
+            // Season preview moves to the bottom-right and uses the owner's canyon key art.
+            var season = BottomRightCard(root, "SeasonCard", MenuTheme.Alpha(MenuTheme.A1, 0.88f),
+                100f, 460f, 200f);
             var sRt = season.rectTransform;
-            Border(sRt, 400f, 132f, MenuTheme.Alpha(MenuTheme.A3, 0.5f));
-            Img(sRt, "RedStrip", MenuTheme.Alpha(MenuTheme.R1, 1f), 0f, 0f, 4f, 132f);
-            Txt(sRt, "SeasonTag", "SEASON 01", MenuFonts.DisplayCondensedSemi, 11f,
+            Border(sRt, 460f, 200f, MenuTheme.Alpha(MenuTheme.A3, 0.5f));
+            Img(sRt, "RedStrip", MenuTheme.Alpha(MenuTheme.R1, 1f), 0f, 0f, 4f, 200f);
+            Txt(sRt, "SeasonTag", "SEASON 01", MenuFonts.DisplayCondensedSemi, 12f,
                 MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
-                16f, 104f, 180f, 18f, 4f);
-            Txt(sRt, "SeasonName", "CANYON CIRCUIT", MenuFonts.DisplayCondensedSemi, 17f,
+                16f, 162f, 140f, 20f, 4f);
+            Txt(sRt, "SeasonName", "CANYON CIRCUIT", MenuFonts.DisplayCondensedSemi, 19f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                16f, 76f, 250f, 24f, 1f);
+                16f, 126f, 150f, 28f, 1f);
             Txt(sRt, "SeasonSub", "GRAND PRIX // 2026", MenuFonts.Mono, 10f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                16f, 58f, 240f, 16f, 0f);
+                16f, 104f, 140f, 16f, 0f);
+            Rule(sRt, "ImageEdge", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 160f, 0f, 1f, 200f);
 
-            Img(sRt, "SeasonThumb", MenuTheme.Alpha(MenuTheme.G3, 0.85f), 292f, 32f, 92f, 68f);
-            Img(sRt, "SeasonGround", MenuTheme.F3, 292f, 32f, 92f, 26f);
-            Img(sRt, "SeasonRidge", MenuTheme.F2, 292f, 50f, 92f, 18f);
-            Stripe(sRt, "SeasonRoad", MenuTheme.Alpha(MenuTheme.A2, 0.8f),
-                336f, 30f, 8f, 70f, 32f);
-            UiFactory.Rule(sRt, "ThumbEdge", MenuTheme.Alpha(MenuTheme.A6, 0.18f),
-                292f, 99f, 92f, 1f);
+            var canyon = Resources.Load<Texture2D>("CanyonPreview");
+            if (canyon != null)
+            {
+                Raw(sRt, "CanyonPreview", canyon, Color.white, 161f, 0f, 299f, 200f,
+                    new Rect(0.08f, 0f, 0.84f, 1f));
+            }
+            else
+            {
+                Img(sRt, "SeasonThumb", MenuTheme.Alpha(MenuTheme.G3, 0.85f), 161f, 0f, 299f, 200f);
+                Img(sRt, "SeasonGround", MenuTheme.F3, 161f, 0f, 299f, 70f);
+            }
 
             // Footer sits over the image, not on a solid slab.
             UiFactory.Panel(root, "FooterScrim", MenuTheme.Alpha(MenuTheme.A1, 0.42f),
-                0f, 0f, 0f, 1016f);
-            Rule(root, "BottomRule", MenuTheme.Alpha(MenuTheme.A3, 0.45f), 0f, 1016f, 1920f, 1f);
+                0f, 0f, 0f, 1000f);
+            Rule(root, "BottomRule", MenuTheme.Alpha(MenuTheme.A3, 0.45f), 0f, 1000f, 1920f, 1f);
             Txt(root, "Build", "BUILD 0.1  //  CANYON HEAT", MenuFonts.LabelCondensed, 9f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                48f, 18f, 500f, 16f, 6f);
+                48f, 12f, 500f, 16f, 6f);
 
-            Keycap(root, "ENTER", "SELECT", 1548f, 36f, 52f);
-            Keycap(root, "ESC", "BACK", 1736f, 36f, 38f);
+            Keycap(root, "ENTER", "SELECT", 1548f, 38f, 52f);
+            Keycap(root, "ESC", "BACK", 1736f, 38f, 38f);
         }
 
         void BuildFrame(Transform root)
@@ -291,14 +302,40 @@ namespace Sora.UI
             return card;
         }
 
+        static Image BottomRightCard(Transform root, string name, Color color,
+            float bottom, float width, float height)
+        {
+            var card = UiFactory.Panel(root, name, color, 0f, 0f, 0f, 0f);
+            var rt = card.rectTransform;
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+            rt.anchoredPosition = new Vector2(-48f, bottom);
+            rt.sizeDelta = new Vector2(width, height);
+            return card;
+        }
+
+        static RawImage Raw(Transform parent, string name, Texture texture, Color color,
+            float x, float y, float w, float h, Rect uv)
+        {
+            var rt = UiFactory.AddRect(parent, name, Vector2.zero, Vector2.zero, Vector2.zero,
+                new Vector2(x, y), new Vector2(w, h));
+            var raw = rt.gameObject.AddComponent<RawImage>();
+            raw.texture = texture;
+            raw.color = color;
+            raw.raycastTarget = false;
+            raw.uvRect = uv;
+            return raw;
+        }
+
         MenuButton NavButton(Transform root, string name, string label, Vector2 position, Vector2 size, System.Action action)
         {
             var rt = UiFactory.AddRect(root, name, Vector2.zero, Vector2.zero, Vector2.zero, position, size);
             var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f), 0f, 0f, 0f, 0f);
-            var text = Txt(rt, "Label", label, MenuFonts.LabelCondensed, 15f,
+            var text = Txt(rt, "Label", label, MenuFonts.LabelCondensed, 17f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                0f, 4f, size.x - 8f, 22f, 2f);
-            var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f), size.x - 4f, 4f, 2f, 20f);
+                0f, 4f, size.x - 8f, 24f, 2f);
+            var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f), size.x - 4f, 4f, 2f, 24f);
             var button = rt.gameObject.AddComponent<MenuButton>();
             button.Configure(rt, text, null, null, marker, null, bg,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), MenuTheme.Alpha(MenuTheme.A6, 1f),
