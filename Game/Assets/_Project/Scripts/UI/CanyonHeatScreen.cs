@@ -110,7 +110,7 @@ namespace Sora.UI
                 if (focus)
                 {
                     UiFactory.Panel(row, "Focus", MenuTheme.Alpha(MenuTheme.S1, 0.82f), 0f, 0f, 0f, 0f);
-                    Txt(row, "Chev", "❯", MenuFonts.BodySemi, 14f, MenuTheme.Alpha(MenuTheme.S3, 1f),
+                    Txt(row, "Chev", "»", MenuFonts.BodySemi, 14f, MenuTheme.Alpha(MenuTheme.S3, 1f),
                         TextAlignmentOptions.Left, -18f, 8f, 20f, 20f, 0f);
                 }
 
@@ -205,38 +205,34 @@ namespace Sora.UI
 
         void BuildMeta(Transform root)
         {
-            // Player card.
-            var player = UiFactory.Panel(root, "PlayerCard", MenuTheme.Alpha(MenuTheme.A1, 0.82f), 0f, 0f, 0f, 0f);
+            // Player card, top-right. Children are local to the card so the copy and the
+            // scrim can never drift apart again.
+            var player = TopRightCard(root, "PlayerCard", MenuTheme.Alpha(MenuTheme.A1, 0.82f), 36f, 360f, 84f);
             var pRt = player.rectTransform;
-            pRt.anchorMin = Vector2.one;
-            pRt.anchorMax = Vector2.one;
-            pRt.pivot = new Vector2(1f, 1f);
-            pRt.anchoredPosition = new Vector2(-48f, -36f);
-            pRt.sizeDelta = new Vector2(360f, 84f);
-            UiFactory.Rule(root, "PlayerRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 1512f, 36f, 360f, 1f);
-            Txt(root, "PlayerTag", "PLAYER ID", MenuFonts.BodySemi, 8f, MenuTheme.Alpha(MenuTheme.A4, 1f),
-                TextAlignmentOptions.Left, 1536f, 84f, 120f, 14f, 4f);
-            Txt(root, "PlayerName", "DORIME", MenuFonts.BodySemi, 14f, MenuTheme.Alpha(MenuTheme.A6, 1f),
-                TextAlignmentOptions.Left, 1536f, 58f, 220f, 22f, 3f);
-            Txt(root, "PlayerLevel", "LV 12", MenuFonts.Mono, 11f, MenuTheme.Alpha(MenuTheme.A5, 1f),
-                TextAlignmentOptions.Right, 1780f, 68f, 80f, 20f, 0f);
+            UiFactory.Rule(pRt, "TopRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 0f, 83f, 360f, 1f);
+            Img(pRt, "MarkBox", MenuTheme.Alpha(MenuTheme.A2, 0.9f), 14f, 16f, 52f, 52f);
+            Txt(pRt, "Mark", "D", MenuFonts.Display, 24f, MenuTheme.Alpha(MenuTheme.A5, 1f),
+                TextAlignmentOptions.Center, 14f, 26f, 52f, 32f, 0f);
+            Txt(pRt, "PlayerTag", "PLAYER ID", MenuFonts.BodySemi, 8f, MenuTheme.Alpha(MenuTheme.A4, 1f),
+                TextAlignmentOptions.Left, 80f, 52f, 180f, 14f, 4f);
+            Txt(pRt, "PlayerName", "DORIME", MenuFonts.BodySemi, 14f, MenuTheme.Alpha(MenuTheme.A6, 1f),
+                TextAlignmentOptions.Left, 80f, 28f, 200f, 22f, 3f);
+            Txt(pRt, "PlayerLevel", "LV 12", MenuFonts.Mono, 11f, MenuTheme.Alpha(MenuTheme.A5, 1f),
+                TextAlignmentOptions.Right, 292f, 32f, 54f, 20f, 0f);
 
-            // Season tag.
-            var season = UiFactory.Panel(root, "SeasonCard", MenuTheme.Alpha(MenuTheme.A1, 0.86f), 0f, 0f, 0f, 0f);
+            // Season tag, directly under the player card.
+            var season = TopRightCard(root, "SeasonCard", MenuTheme.Alpha(MenuTheme.A1, 0.86f), 146f, 360f, 128f);
             var sRt = season.rectTransform;
-            sRt.anchorMin = Vector2.one;
-            sRt.anchorMax = Vector2.one;
-            sRt.pivot = new Vector2(1f, 1f);
-            sRt.anchoredPosition = new Vector2(-48f, -146f);
-            sRt.sizeDelta = new Vector2(360f, 128f);
-            UiFactory.Rule(root, "SeasonRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 1512f, 146f, 360f, 1f);
-            Txt(root, "SeasonTag", "SEASON 01", MenuFonts.BodySemi, 8f, MenuTheme.Alpha(MenuTheme.S1, 1f),
-                TextAlignmentOptions.Left, 1536f, 230f, 140f, 14f, 4f);
-            Txt(root, "SeasonName", "CANYON CIRCUIT", MenuFonts.BodySemi, 13f, MenuTheme.Alpha(MenuTheme.A6, 1f),
-                TextAlignmentOptions.Left, 1536f, 204f, 220f, 20f, 2f);
-            Txt(root, "SeasonSub", "GRAND PRIX // 2026", MenuFonts.Mono, 9f, MenuTheme.Alpha(MenuTheme.A5, 1f),
-                TextAlignmentOptions.Left, 1536f, 184f, 220f, 16f, 0f);
-            Img(root, "SeasonThumb", MenuTheme.F3, 1772f, 178f, 84f, 60f);
+            UiFactory.Rule(sRt, "TopRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 0f, 127f, 360f, 1f);
+            Txt(sRt, "SeasonTag", "SEASON 01", MenuFonts.BodySemi, 8f, MenuTheme.Alpha(MenuTheme.S1, 1f),
+                TextAlignmentOptions.Left, 14f, 102f, 140f, 14f, 4f);
+            Txt(sRt, "SeasonName", "CANYON CIRCUIT", MenuFonts.BodySemi, 13f, MenuTheme.Alpha(MenuTheme.A6, 1f),
+                TextAlignmentOptions.Left, 14f, 76f, 200f, 20f, 2f);
+            Txt(sRt, "SeasonSub", "GRAND PRIX // 2026", MenuFonts.Mono, 9f, MenuTheme.Alpha(MenuTheme.A5, 1f),
+                TextAlignmentOptions.Left, 14f, 56f, 220f, 16f, 0f);
+            Img(sRt, "SeasonThumb", MenuTheme.Alpha(MenuTheme.G3, 0.65f), 262f, 34f, 84f, 60f);
+            Img(sRt, "SeasonGround", MenuTheme.F3, 262f, 34f, 84f, 26f);
+            UiFactory.Rule(sRt, "ThumbEdge", MenuTheme.Alpha(MenuTheme.A6, 0.16f), 262f, 93f, 84f, 1f);
 
             // Bottom bar.
             UiFactory.Panel(root, "BottomBar", MenuTheme.Alpha(MenuTheme.A1, 0.96f), 0f, 0f, 0f, 1024f);
@@ -245,6 +241,18 @@ namespace Sora.UI
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left, 48f, 18f, 500f, 16f, 4f);
             Txt(root, "Keys", "ENTER  SELECT        ESC  BACK", MenuFonts.Mono, 9f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right, 1300f, 18f, 572f, 16f, 0f);
+        }
+
+        static Image TopRightCard(Transform root, string name, Color color, float top, float width, float height)
+        {
+            var card = UiFactory.Panel(root, name, color, 0f, 0f, 0f, 0f);
+            var rt = card.rectTransform;
+            rt.anchorMin = Vector2.one;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-48f, -top);
+            rt.sizeDelta = new Vector2(width, height);
+            return card;
         }
 
         MenuButton NavButton(Transform root, string name, string label, Vector2 position, Vector2 size, System.Action action)
