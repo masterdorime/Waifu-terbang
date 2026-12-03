@@ -21,11 +21,11 @@ namespace Sora.UI.EditorTools
         const string SkyPath = "Assets/_Project/UI/Art/Sky/goegap_4k.hdr";
         const string BlockoutScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
         public const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
-        const string CaptureDir = "C:/Users/TRISTAN/AppData/Local/Temp/opencode";
+        static readonly string CaptureDir = Path.Combine(Path.GetTempPath(), "opencode");
         const string ProjectCaptureDir = "docs/mocks";
 
         [MenuItem("Sora/UI/Build Canyon Heat Blockout")]
-        public static void Build() => BuildInto(BlockoutScenePath);
+        public static void Build() { BuildInto(BlockoutScenePath); }
 
         /// <summary>
         /// Promotes the Canyon Heat slice to the shipping main menu. Kept as a separate
@@ -46,20 +46,21 @@ namespace Sora.UI.EditorTools
             BuildInto(MainMenuScenePath);
         }
 
-        public static void BuildInto(string scenePath)
+        public static bool BuildInto(string scenePath)
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
             var hangarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HangarPath);
             var jetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
             var pilotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PilotPath);
             var mountainPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MountainPath);
             if (hangarPrefab == null || jetPrefab == null || pilotPrefab == null)
             {
-                Debug.LogError("[CanyonHeat] Missing GLB prefabs.");
-                return;
+                // Fail before NewScene so a missing import cannot silently leave a stale menu.
+                Debug.LogError("[CanyonHeat] Missing GLB prefabs; " + scenePath + " was not written.");
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return false;
             }
 
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var hangar = (GameObject)PrefabUtility.InstantiatePrefab(hangarPrefab);
             hangar.name = "Tevy Hangar";
             hangar.transform.position = Vector3.zero;
@@ -190,6 +191,7 @@ namespace Sora.UI.EditorTools
             EditorSceneManager.SaveScene(scene, scenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[CanyonHeat] Scene built: " + scenePath);
+            return true;
         }
 
         /// <summary>
@@ -203,18 +205,21 @@ namespace Sora.UI.EditorTools
             if (failure != null)
             {
                 Debug.LogError("[CanyonHeat] Main menu verification failed: " + failure);
-                EditorApplication.Exit(1);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
                 return;
             }
 
             Debug.Log("[CanyonHeat] Main menu verified: " + MainMenuScenePath);
-            EditorApplication.Exit(0);
+            if (Application.isBatchMode) EditorApplication.Exit(0);
         }
 
         public static string CheckMainMenu()
         {
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath) == null)
                 return "scene asset missing";
+
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return "cancelled by user";
 
             EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
 
@@ -226,8 +231,8 @@ namespace Sora.UI.EditorTools
 
             if (Camera.main == null) return "no main camera";
 
-            var canvas = Object.FindFirstObjectByType<Canvas>(FindObjectsInactive.Include);
-            if (canvas == null) return "no canvas";
+            var canvas = screen.GetComponent<Canvas>();
+            if (canvas == null) return "screen has no canvas";
             if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) return "canvas is not screen-space overlay";
 
             var scaler = canvas.GetComponent<CanvasScaler>();
@@ -235,8 +240,13 @@ namespace Sora.UI.EditorTools
             if (scaler.referenceResolution != new Vector2(1920f, 1080f)) return "canvas is not 1920x1080 reference";
 
             var scenes = UnityEditor.EditorBuildSettings.scenes;
-            if (scenes.Length == 0 || scenes[0].path != MainMenuScenePath)
-                return "MainMenu is not the first enabled build scene";
+            if (scenes.Length == 0) return "build settings are empty";
+            var first = scenes[0];
+            string guid = AssetDatabase.AssetPathToGUID(MainMenuScenePath);
+            if (!first.enabled) return "first build scene is disabled";
+            if (first.path != MainMenuScenePath) return "MainMenu is not the first build scene";
+            if (!string.Equals(first.guid.ToString(), guid, System.StringComparison.OrdinalIgnoreCase))
+                return "build settings GUID is stale";
 
             return null;
         }
@@ -269,6 +279,10 @@ namespace Sora.UI.EditorTools
 
             CaptureSize(cam, canvas, 1280, 720, 1280f / 1920f, prefix + "720.png");
             CaptureSize(cam, canvas, 1920, 1080, 1f, prefix + "1080.png");
+
+            // BuildForTest leaves a runtime-built UI hierarchy in a production scene.
+            // Drop it rather than letting a later manual save bake it in.
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
 
         static string ProjectCapturePath(string fileName)
@@ -280,6 +294,7 @@ namespace Sora.UI.EditorTools
 
         static void CaptureSize(Camera cam, Canvas canvas, int width, int height, float scale, string fileName)
         {
+            Directory.CreateDirectory(CaptureDir);
             canvas.scaleFactor = scale;
             Canvas.ForceUpdateCanvases();
             foreach (var text in canvas.GetComponentsInChildren<TMP_Text>(true))

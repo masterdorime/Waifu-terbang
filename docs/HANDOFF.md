@@ -372,7 +372,10 @@ charcoal/yellow/red system, but adopt this screen grammar.
   design tokens and UXML/USS. Keep the HUD uGUI.
 - Verify 1920×1080 and 1280×720; no clipping, no tiny text.
 - Keyboard + gamepad focus on every screen.
-- Keep 28/28 EditMode tests green.
+- Keep 28/28 FlightSim EditMode tests green.
+- UI has no NUnit assembly yet (UI code lives in `Assembly-CSharp`, which a Unity test
+  asmdef cannot reference). UI verification is `MenuSmokeTest.EditModeBuild` and
+  `CanyonHeatSceneBuilder.VerifyMainMenu`, both headless and now exit non-zero on failure.
 
 ---
 
@@ -422,7 +425,13 @@ Rebuild old menu scenes + roster (MainMenu now routes through the Canyon Heat bu
 ... -executeMethod Sora.UI.EditorTools.MenuSceneBuilder.BuildAll -quit ...
 ```
 
-Run EditMode tests:
+Smoke every menu screen in edit mode (exits non-zero on failure):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuSmokeTest.EditModeBuild -quit ...
+```
+
+Run EditMode tests (flight sim suite):
 
 ```powershell
 ... -runTests -testPlatform EditMode -testResults "...\editmode.xml" -logFile "...\tests.log"
@@ -433,6 +442,9 @@ Run EditMode tests:
 ## 11. Commits
 
 ```
+7c39d20 docs(ui): record MainMenu promotion and P0 status
+55dc683 fix(ui): anchor player and season card copy to their scrims
+80a1a48 feat(ui): promote the Canyon Heat showroom to MainMenu
 70095f0 feat(ui): HDRI sky, mountain backdrop, lower exposure and camera pass
 7fab20f feat(ui): lower camera angle and move pilot beside the sidebar
 7354f96 feat(ui): tevy hangar, MiG-35, Canti pilot, lighting and dust pass

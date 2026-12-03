@@ -21,7 +21,7 @@ namespace Sora.UI.EditorTools
         const string UiDir = "Assets/_Project/UI";
         const string FontsDir = UiDir + "/Fonts";
         const string DataDir = UiDir + "/Resources";
-        const string MainMenuPath = ScenesDir + "/MainMenu.unity";
+        const string MainMenuPath = CanyonHeatSceneBuilder.MainMenuScenePath;
         const string CharacterSelectPath = ScenesDir + "/CharacterSelect.unity";
         const string GaragePath = ScenesDir + "/Garage.unity";
         const string ResultsPath = ScenesDir + "/Results.unity";
@@ -181,8 +181,7 @@ namespace Sora.UI.EditorTools
 
         // The main menu is the Canyon Heat showroom, not the older editorial rail.
         // Routing it here keeps BuildAll from regressing the promoted scene.
-        static void BuildMainMenu() =>
-            CanyonHeatSceneBuilder.BuildInto(CanyonHeatSceneBuilder.MainMenuScenePath);
+        static void BuildMainMenu() { CanyonHeatSceneBuilder.BuildInto(MainMenuPath); }
 
         static void BuildCharacterSelect() =>
             BuildScene<CharacterSelectScreen>(CharacterSelectPath, MenuBackdrop.BackdropMode.Hangar);

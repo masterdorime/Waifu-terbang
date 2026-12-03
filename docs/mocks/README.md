@@ -43,7 +43,7 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
 - `mainmenu-1080.png` — the promoted `MainMenu.unity`, 1920×1080.
 - `mainmenu-720.png` — the promoted `MainMenu.unity`, 1280×720 check.
 - `canyon-blockout.png` — first Unity blockout of the Innerscene hangar + F-15.
-- `canyon-menu-1080.png` — dev blockout before the top-right card placement fix.
+- `canyon-menu-1080.png` — dev blockout capture (regenerates with the current UI).
 - `canyon-menu-720.png` — 1280×720 check of the dev blockout.
 - Scenes: `Game/Assets/_Project/Scenes/MainMenu.unity` (live) and
   `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity` (dev).

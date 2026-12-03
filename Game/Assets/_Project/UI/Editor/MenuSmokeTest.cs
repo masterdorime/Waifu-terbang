@@ -28,6 +28,7 @@ namespace Sora.UI.EditorTools
         [MenuItem("Sora/UI/EditMode Build Smoke")]
         public static void EditModeBuild()
         {
+            _failed = false;
             Application.logMessageReceived += OnLog;
 
             foreach (string scenePath in Scenes)
@@ -41,6 +42,8 @@ namespace Sora.UI.EditorTools
 
             Debug.Log("[MenuSmoke] EDITMODE " + (_failed ? "FAIL" : "PASS") +
                       " fonts=" + (MenuFonts.Instance != null) + " pilots=" + MenuSession.PilotCount);
+
+            if (Application.isBatchMode) EditorApplication.Exit(_failed ? 1 : 0);
         }
 
         static void Smoke(string scenePath)
@@ -67,7 +70,10 @@ namespace Sora.UI.EditorTools
             if (screen == null) { _failed = true; Debug.Log("[MenuSmoke] FAIL " + scenePath + " no screen"); }
             if (canvas == null) { _failed = true; Debug.Log("[MenuSmoke] FAIL " + scenePath + " no Canvas"); }
             if (children < 10) { _failed = true; Debug.Log("[MenuSmoke] FAIL " + scenePath + " children=" + children); }
-            if (dioramaChildren < 1) { _failed = true; Debug.Log("[MenuSmoke] FAIL " + scenePath + " diorama=" + dioramaChildren); }
+            // MainMenu is a real 3D scene and has no MenuBackdrop; only scenes that use
+            // the procedural diorama are expected to build it.
+            if (backdrop != null && dioramaChildren < 1)
+            { _failed = true; Debug.Log("[MenuSmoke] FAIL " + scenePath + " diorama=" + dioramaChildren); }
 
             Debug.Log("[MenuSmoke] " + scenePath + " children=" + children + " diorama=" + dioramaChildren);
 
@@ -116,11 +122,11 @@ namespace Sora.UI.EditorTools
 
             EditorApplication.update -= Tick;
 
-            var screen = Object.FindFirstObjectByType<MainMenuScreen>();
+            var screen = Object.FindFirstObjectByType<MenuScreen>();
             var canvas = Object.FindFirstObjectByType<Canvas>();
             int children = canvas != null ? canvas.transform.childCount : 0;
 
-            if (screen == null) { _failed = true; Debug.Log("[MenuSmoke] ERROR: no MainMenuScreen"); }
+            if (screen == null) { _failed = true; Debug.Log("[MenuSmoke] ERROR: no MenuScreen"); }
             if (canvas == null) { _failed = true; Debug.Log("[MenuSmoke] ERROR: no Canvas"); }
             if (children < 10) { _failed = true; Debug.Log("[MenuSmoke] ERROR: canvas children=" + children); }
             if (MenuFonts.Instance == null) { _failed = true; Debug.Log("[MenuSmoke] ERROR: no MenuFonts"); }

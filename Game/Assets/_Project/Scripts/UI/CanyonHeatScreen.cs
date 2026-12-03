@@ -194,11 +194,13 @@ namespace Sora.UI
             for (int i = 0; i < items.Length; i++)
             {
                 var (label, scene) = items[i];
+                System.Action action = label == "QUIT"
+                    ? (System.Action)QuitGame
+                    : scene != null
+                        ? () => Navigate(scene)
+                        : () => ShowToast(label + "  //  NOT YET WIRED");
                 var button = NavButton(root, "Nav" + i, label,
-                    new Vector2(48f + i * 100f, 64f), new Vector2(100f, 28f),
-                    scene != null
-                        ? (System.Action)(() => Navigate(scene))
-                        : () => ShowToast(label + "  //  NOT YET WIRED"));
+                    new Vector2(48f + i * 100f, 64f), new Vector2(100f, 28f), action);
                 Focus.Add(button);
             }
         }
@@ -210,7 +212,7 @@ namespace Sora.UI
             var player = TopRightCard(root, "PlayerCard", MenuTheme.Alpha(MenuTheme.A1, 0.82f), 36f, 360f, 84f);
             var pRt = player.rectTransform;
             UiFactory.Rule(pRt, "TopRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 0f, 83f, 360f, 1f);
-            Img(pRt, "MarkBox", MenuTheme.Alpha(MenuTheme.A2, 0.9f), 14f, 16f, 52f, 52f);
+            Img(pRt, "MarkBox", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 14f, 16f, 52f, 52f);
             Txt(pRt, "Mark", "D", MenuFonts.Display, 24f, MenuTheme.Alpha(MenuTheme.A5, 1f),
                 TextAlignmentOptions.Center, 14f, 26f, 52f, 32f, 0f);
             Txt(pRt, "PlayerTag", "PLAYER ID", MenuFonts.BodySemi, 8f, MenuTheme.Alpha(MenuTheme.A4, 1f),

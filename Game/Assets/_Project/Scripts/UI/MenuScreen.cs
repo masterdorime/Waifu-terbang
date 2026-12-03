@@ -112,6 +112,15 @@ namespace Sora.UI
             Navigate(MenuNav.MainMenu);
         }
 
+        protected static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         protected void ShowToast(string message)
         {
             _toast.text = message;
