@@ -111,14 +111,16 @@ Core shell (uGUI):
 
 Current target screen:
 
-- `CanyonHeatScreen.cs` — condensed-italic SORA/RACE/nameplate, chamfered RACE panel,
-  heat ladder with red hot-lane rule/arrow, pairing stats, flow state, bordered
-  player/season cards, transparent footer, keycaps, viewport frame.
+- `CanyonHeatScreen.cs` — condensed-italic SORA mark, pairing nameplate/stats/flow,
+  large RACE action in the bottom-left, quiet route index, bordered player/season cards,
+  transparent footer, keycaps, viewport frame. **The heat ladder was removed from the
+  main menu** — it is a season/leaderboard idea, not a main-menu navigation.
 - `CanyonHeatSceneBuilder.cs` — one build body (`BuildInto`) used for both
   `CanyonHeatBlockout.unity` and `MainMenu.unity`; imports GLBs, builds the dusk sky
-  plate, mesas, set dressing, warm bay/rim lights, floor, dust, one-shot reflection probe
-  and the post volume. `VerifyMainMenu` asserts the scene; `CaptureMainMenu` composites
-  the graded scene with a post-free UI pass.
+  plate, the supplied mountain canyon wall, set dressing, warm bay/rim lights, lamp
+  glows, light shafts, dust, floor, one-shot reflection probe and the post volume.
+  `VerifyMainMenu` asserts the scene; `CaptureMainMenu` composites the graded scene with
+  a post-free UI pass.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
 - `UI/Shaders/BlitAlpha.shader` — capture-time UI composite.
 - `UI/Shaders/UnlitGradient.shader` — unfogged sky/canyon plate.
@@ -229,18 +231,20 @@ Game/Assets/_Project/UI/Fonts/LICENSE-Iosevka.md
 
 - `MainMenu` now uses the condensed-italic type, the hot red token, the gradient rail,
   the dark selected row with a red rule/arrow, and the transparent footer.
-- The dusk pass added a warm procedural sky plate, layered mesas, a warm bay rim, a
-  post-processing volume (ACES, vignette, grain, low bloom) and a one-shot reflection
-  probe. The composite capture keeps the UI out of the grade.
-- The supplied `mountain_low_poly.glb` is **CC-BY-4.0 by adventurer**, and it is a detailed
-  rock patch that reads as a wall at menu scale. It is retained in the project but not used
-  in the hero; the hero uses procedural low-poly mesas. Credit is in `CREDITS.md`.
-- The floor is still too reflective/pale at the bottom edge. Tune the probe/roughness or
-  add a proper wet-floor mask.
+- The dusk pass added a warm procedural sky plate, the supplied **mountain canyon wall**
+  (CC-BY-4.0, tinted via a material property block and layered three deep), warm bay/rim
+  lights, lamp glows, light shafts, dust, a post-processing volume (ACES, vignette, grain,
+  low bloom) and a one-shot reflection probe. The composite capture keeps the UI out of
+  the grade.
+- The mountain is back in the hero as the canyon wall. Its left edge is tucked behind the
+  rail and its top behind the hangar frame; the fog softens the rock texture. The model's
+  red pylon/centreline artefact under the MiG is a MiG-35 asset issue, not set dressing.
+- The floor is dark/matte; a previous glossy puddle blew out (removed). If a wet floor is
+  wanted, use a masked planar reflection, not a single glossy plane.
 - Tevy materials are flat because textures were stripped. The hangar reads as clean grey
   structure rather than a detailed PBR hangar.
-- Workers/crates exist but are nearly invisible at the current exposure; no light shafts or
-  volumetric cones yet. The season thumbnail is still a block, and the reference’s
+- Lamp glows, light shafts and dust are in; workers/crates are still nearly invisible at
+  the current exposure. The season thumbnail is still a block, and the reference’s
   bottom-right season banner is missing.
 - UI is uGUI. Chamfered corners, stripes, borders and keycaps are now present, but exact
   reference spacing, photo thumbnails and the full 8-screen set are still open.
@@ -354,13 +358,18 @@ charcoal/yellow/red system, but adopt this screen grammar.
 
 **P0.5 — UI grammar + mood pass — DONE 2026-12-03**
 - HarmonyOS Sans Condensed Italic (Medium/Bold/Black) added for the display voice.
-- UI tokens: signal red `#D1394F`, deep red `#8E2231`; FL5 red, FL4 yellow, FL3 cyan.
-- Rail is a gradient; RACE panel is chamfered with hazard stripes; selected ladder row is
-  near-black with a red rule and arrow; footer is transparent with keycaps.
-- Dusk sky plate, layered procedural mesas, warm bay/rim lights, post volume and a
-  one-shot probe. Captures now composite the graded scene with a post-free UI.
-- Still open: floor reflection/pale bottom edge, light shafts, worker visibility, season
-  photo thumbnail, bottom-right season banner, 720p label check.
+- UI tokens: signal red `#D1394F`, deep red `#8E2231`.
+- Rail is a gradient; RACE is a large bottom-left action with chamfered corners and hazard
+  stripes; footer is transparent with keycaps. **Heat ladder removed** from the main menu.
+- The owner's mountain is the hero canyon wall, layered three deep with fog and a property
+  block tint. Lamp glows, light shafts, dust, a dusk plate, post volume and a one-shot probe
+  were added; the scene exposure was raised substantially.
+- Captures composite the graded scene with a post-free UI.
+- Still open: masked wet floor, worker/container visibility, season photo thumbnail,
+  bottom-right season banner, MiG pylon artefact, 720p label check.
+- **Opinion on the main menu:** the heat ladder was a season/leaderboard screen, not a
+  main-menu control. The simpler hero + RACE + pairing + quiet index is the correct main
+  menu; move the ladder to a future Season/Event screen if it is kept.
 
 **P1 — Build the four core screens in the new reference grammar**
 - Character Select: large portrait, roster strip, bio, stats, nameplate.

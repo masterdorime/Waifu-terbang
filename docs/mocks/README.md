@@ -49,12 +49,12 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
   `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity` (dev).
 
 This is a vertical slice, not a final look pass. Current cast: tevy hangar geometry,
-MiG-35, Canti as ground crew, a procedural dusk sky plate and layered mesas. The supplied
-`mountain_low_poly.glb` is a detailed rock patch that reads as a wall at this scale; it is
-retained but not used in the hero. The sidebar UI is uGUI, now using HarmonyOS Sans
-Condensed Italic and the reference's hot red. The menu camera has a restrained ACES /
-vignette / grain / low-bloom grade; the UI is composited post-free so captures match the
-runtime overlay.
+MiG-35, the supplied `mountain_low_poly.glb` as the hero canyon wall, a dusk sky plate,
+lamp glows, light shafts and dust. The heat ladder has been removed from the main menu; the
+screen is now hero + pairing + a large bottom-left RACE + a quiet route index. The UI is
+uGUI, using HarmonyOS Sans Condensed Italic and the reference's hot red. The menu camera
+has a restrained ACES / vignette / grain / low-bloom grade; the UI is composited post-free
+so captures match the runtime overlay.
 
 Still placeholder: tevy KTX2 textures were stripped so its materials are flat palette
 colours; the floor reflection is a one-shot probe with a pale bottom edge; dust is subtle;
