@@ -38,6 +38,17 @@ There is no thermal/false-colour treatment. The jet stays normal-lit. The sideba
 
 The production scene would replace the plate with the Innerscene hangar + F-15, a character standee or 3D pilot, and a real canyon render for the season card. The asset shortlist is in `docs/ASSET_CANDIDATES.md`.
 
+## 3D blockout
+
+- `canyon-blockout.png` — first Unity blockout of the Innerscene hangar + F-15.
+- Scene: `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
+
+This is a technical blockout, not a look pass. The GLBs import and the F-15 is framed
+inside the hangar. The hangar materials are still flat, the bay reads as a dark opening,
+the floor is too warm, and the pilot is a capsule placeholder. The next pass replaces the
+placeholder with the layered character, fixes the hangar materials/bay, and adds the
+Canyon Heat UI.
+
 ## Why this exists
 
 The first Unity pass proved the interaction shell but used procedural greybox primitives. That was a blockout, not an art direction. This study fixes the composition, type, material language and hero scale so the Unity port has a concrete visual target.

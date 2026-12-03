@@ -1,6 +1,10 @@
 # Asset candidates — high-fidelity menu
 
-**Status:** research only. Nothing here has been imported into `Game/Assets` yet.
+**Status:** the Innerscene F-15 and Aircraft Hangar have been imported into
+`Game/Assets/_Project/UI/Models` via glTFast. The first blockout is
+`Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity` (capture:
+`docs/mocks/canyon-blockout.png`). The rest of this file remains the shortlist for the
+next pass.
 
 ## Recommended pair
 
