@@ -1,0 +1,55 @@
+{
+ "slug": "canyon-wall",
+ "triangles": 31031,
+ "texture_px": 2048,
+ "triangles_light": 15515,
+ "texture_px_light": 1024,
+ "files": {
+  "glb": {
+   "name": "canyon-wall.glb",
+   "bytes": 1255772
+  },
+  "blend": {
+   "name": "canyon-wall.blend",
+   "bytes": 1677118
+  },
+  "fbx": {
+   "name": "canyon-wall.fbx",
+   "bytes": 3009164
+  },
+  "obj": {
+   "name": "canyon-wall-obj.zip",
+   "bytes": 1287419
+  },
+  "usdz": {
+   "name": "canyon-wall.usdz",
+   "bytes": 2217160
+  },
+  "glb_light": {
+   "name": "canyon-wall-light.glb",
+   "bytes": 598180
+  },
+  "fbx_light": {
+   "name": "canyon-wall-light.fbx",
+   "bytes": 1569180
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "8.331 x 3.983 x 6.921",
+  "triangles": 31031,
+  "textures": "PBR 2048px: base color, roughness, metallic, normal (baked)",
+  "generator": "Created by grab3d",
+  "created": "2026-10-19",
+  "real_size": "stylized canyon wall, approx. 8 m wide, 4 m deep, 6.5 m tall",
+  "notes": "three stepped terraces of warm sandstone with strong horizontal layers and pastel red, peach and sand coloured bands, sandy rim at the foot, a few boulders, pebbles and dry grass tufts on the ledges; front faces -Y, flat underside, origin bottom center; two mirrored copies face each other to form a canyon",
+  "set": "Cozy Terrain Kit"
+ },
+ "origin": {
+  "method": "procedural",
+  "detail": "Built procedurally with Blender scripts. The scripts were written with the help of an AI coding assistant. No generative AI model produced the geometry or textures directly.",
+  "ai_content": false,
+  "ai_assisted_code": true
+ }
+}
