@@ -30,15 +30,14 @@ namespace Sora.UI
 
             // The rail is a gradient over the hero, not an opaque slab. The copy still
             // sits on the near-opaque part; the fade keeps the hangar readable at the edge.
-            UiFactory.Panel(root, "Rail", MenuTheme.Alpha(MenuTheme.A1, 0.92f),
+            UiFactory.Panel(root, "Rail", MenuTheme.Alpha(MenuTheme.A1, 0.80f),
                 0f, 0f, 1920f - RailSolid, 0f);
-            UiFactory.HorizontalFade(root, "RailFade", MenuTheme.A1, 0.92f, 0f,
+            UiFactory.HorizontalFade(root, "RailFade", MenuTheme.A1, 0.80f, 0f,
                 RailSolid, 0f, 1920f - RailFadeEnd, 0f);
 
             BuildBrand(root);
-            BuildRace(root);
-            BuildLadder(root);
             BuildPairing(root);
+            BuildRace(root);
             BuildNav(root);
             BuildMeta(root);
             BuildFrame(root);
@@ -75,7 +74,7 @@ namespace Sora.UI
         void BuildRace(Transform root)
         {
             var rt = UiFactory.AddRect(root, "RaceButton", Vector2.zero, Vector2.zero, Vector2.zero,
-                new Vector2(48f, 640f), new Vector2(500f, 190f));
+                new Vector2(48f, 150f), new Vector2(500f, 190f));
 
             var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A1, 0.55f), 0f, 0f, 0f, 0f);
             var leftTab = Img(rt, "RedTab", MenuTheme.Alpha(MenuTheme.R1, 1f), 0f, 0f, 5f, 190f);
@@ -92,16 +91,16 @@ namespace Sora.UI
                 Stripe(rt, "Hazard" + i, MenuTheme.Alpha(MenuTheme.S2, 0.42f),
                     438f + i * 9f, 12f, 3f, 34f, -45f);
 
-            Txt(rt, "Next", "NEXT HEAT // 04", MenuFonts.DisplayCondensedSemi, 14f,
+            Txt(rt, "Next", "QUICK RACE // CANYON CIRCUIT", MenuFonts.DisplayCondensedSemi, 14f,
                 MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
-                28f, 158f, 300f, 22f, 2f);
+                28f, 158f, 340f, 22f, 2f);
             Txt(rt, "Players", "2–4 PILOTS", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right,
                 300f, 160f, 172f, 18f, 5f);
             var label = Txt(rt, "Label", "RACE", MenuFonts.DisplayCondensed, 106f,
                 MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
                 22f, 62f, 430f, 104f, -2f);
-            Txt(rt, "Enter", "ENTER HEAT CONTROL", MenuFonts.LabelCondensed, 12f,
+            Txt(rt, "Enter", "START RACE", MenuFonts.LabelCondensed, 12f,
                 MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
                 28f, 28f, 360f, 18f, 5f);
             Txt(rt, "Chev", "»", MenuFonts.DisplayCondensed, 46f,
@@ -118,81 +117,22 @@ namespace Sora.UI
             Focus.Add(button);
         }
 
-        void BuildLadder(Transform root)
-        {
-            Txt(root, "LadderHead", "HEAT LADDER", MenuFonts.DisplayCondensedSemi, 16f,
-                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                48f, 614f, 260f, 24f, 2f);
-            Txt(root, "LadderCols", "LANE / PILOT / AIRCRAFT", MenuFonts.LabelCondensed, 9f,
-                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
-                240f, 618f, 220f, 16f, 5f);
-            Txt(root, "LadderSplitCol", "SPLIT", MenuFonts.LabelCondensed, 9f,
-                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
-                470f, 618f, 68f, 16f, 5f);
-            Rule(root, "LadderRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 48f, 608f, 540f, 1f);
-
-            var roster = MenuSession.Roster;
-            int count = roster != null && roster.pilots != null ? roster.pilots.Length : 0;
-            string[] splits = { "01:12.480", "+00.842", "+02.117", "+05.604" };
-            for (int i = 0; i < 4; i++)
-            {
-                float y = 554f - i * 46f;
-                bool focus = i == 0;
-                var row = UiFactory.AddRect(root, "LadderRow" + i, Vector2.zero, Vector2.zero, Vector2.zero,
-                    new Vector2(48f, y), new Vector2(540f, 42f));
-                if (focus)
-                {
-                    UiFactory.Panel(row, "Focus", MenuTheme.Alpha(MenuTheme.R1, 0.10f), 0f, 0f, 0f, 0f);
-                    Rule(row, "FocusTop", MenuTheme.Alpha(MenuTheme.R1, 0.9f), 0f, 41f, 540f, 1f);
-                    Txt(row, "Chev", "»", MenuFonts.DisplayCondensed, 18f,
-                        MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
-                        -22f, 10f, 24f, 22f, 0f);
-                }
-
-                string lane = (i + 1).ToString("00");
-                string name = "GHOST";
-                string craft = "UNREGISTERED";
-                if (i < count && roster.pilots[i] != null)
-                {
-                    name = roster.pilots[i].pilotName;
-                    craft = roster.pilots[i].aircraftName;
-                }
-
-                Txt(row, "Lane", lane, MenuFonts.Mono, 13f,
-                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                    8f, 11f, 36f, 20f, 0f);
-                Txt(row, "Who", name + "  //  " + craft, MenuFonts.DisplayCondensedSemi, 14f,
-                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                    52f, 10f, 286f, 24f, 1f);
-                Txt(row, "Split", splits[i], MenuFonts.Mono, 13f,
-                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Right,
-                    344f, 11f, 100f, 20f, 0f);
-
-                int flow = 5 - Mathf.Min(i, 2);
-                Color32 flowColor = flow >= 5 ? MenuTheme.R1 : (flow == 4 ? MenuTheme.S2 : MenuTheme.X1);
-                Img(row, "FlowBg", MenuTheme.Alpha(flowColor, 1f), 460f, 10f, 54f, 22f);
-                Color flowText = flow >= 5 ? MenuTheme.Alpha(MenuTheme.A6, 1f) : MenuTheme.Alpha(MenuTheme.A1, 1f);
-                Txt(row, "Flow", "FL" + flow, MenuFonts.Mono, 10f, flowText,
-                    TextAlignmentOptions.Center, 460f, 13f, 54f, 16f, 0f);
-            }
-        }
-
         void BuildPairing(Transform root)
         {
             Txt(root, "PairTag", "CURRENT PAIRING", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                48f, 366f, 260f, 18f, 6f);
-            Rule(root, "PairRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 48f, 360f, 540f, 1f);
+                48f, 560f, 260f, 18f, 6f);
+            Rule(root, "PairRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 48f, 554f, 540f, 1f);
 
             _pilotName = Txt(root, "PilotName", "AKARI", MenuFonts.DisplayCondensed, 56f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                48f, 306f, 320f, 62f, -1f);
+                48f, 500f, 320f, 62f, -1f);
             _callsign = Txt(root, "Callsign", "// SUNLINE", MenuFonts.DisplayCondensedSemi, 13f,
                 MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
-                246f, 322f, 220f, 20f, 3f);
+                246f, 516f, 220f, 20f, 3f);
             _aircraft = Txt(root, "Aircraft", "KESTREL-07 / INTERCEPTOR", MenuFonts.LabelCondensed, 12f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                48f, 284f, 340f, 20f, 3f);
+                48f, 478f, 340f, 20f, 3f);
 
             string[] labels = { "SPEED", "HANDLING", "DRIFT" };
             _speedBars = new Image[5];
@@ -200,7 +140,7 @@ namespace Sora.UI
             _driftBars = new Image[5];
             for (int row = 0; row < 3; row++)
             {
-                float y = 246f - row * 22f;
+                float y = 438f - row * 22f;
                 Txt(root, labels[row], labels[row], MenuFonts.LabelCondensed, 10f,
                     MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
                     48f, y, 76f, 14f, 4f);
@@ -210,17 +150,17 @@ namespace Sora.UI
                         130f + i * 36f, y + 3f, 30f, 7f);
             }
 
-            _swatchA = Img(root, "SwatchA", MenuTheme.B4, 48f, 172f, 26f, 14f);
-            _swatchB = Img(root, "SwatchB", MenuTheme.E2, 80f, 172f, 26f, 14f);
-            _swatchC = Img(root, "SwatchC", MenuTheme.B3, 112f, 172f, 26f, 14f);
+            _swatchA = Img(root, "SwatchA", MenuTheme.B4, 48f, 358f, 26f, 14f);
+            _swatchB = Img(root, "SwatchB", MenuTheme.E2, 80f, 358f, 26f, 14f);
+            _swatchC = Img(root, "SwatchC", MenuTheme.B3, 112f, 358f, 26f, 14f);
 
             Txt(root, "FlowTag", "FLOW STATE", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                400f, 250f, 120f, 16f, 6f);
+                400f, 442f, 120f, 16f, 6f);
             _flowNumber = Txt(root, "FlowNumber", "05", MenuFonts.DisplayCondensed, 68f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                400f, 186f, 140f, 74f, 0f);
-            Rule(root, "FlowLeft", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 388f, 190f, 1f, 82f);
+                400f, 378f, 140f, 74f, 0f);
+            Rule(root, "FlowLeft", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 388f, 382f, 1f, 82f);
         }
 
         void BuildNav(Transform root)
@@ -230,7 +170,7 @@ namespace Sora.UI
                 ("GARAGE", MenuNav.Garage),
                 ("CHARACTERS", MenuNav.CharacterSelect),
                 ("RESULTS", MenuNav.Results),
-                ("OPTIONS", (string)null),
+                ("SETTINGS", (string)null),
                 ("QUIT", (string)null)
             };
 

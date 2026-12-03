@@ -19,6 +19,7 @@ namespace Sora.UI.EditorTools
         const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
         const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
         const string DuskSkyTexPath = "Assets/_Project/UI/Art/Sky/DuskGradient.asset";
+        const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
         const string DuskSkyMatPath = "Assets/_Project/UI/Materials/MenuDuskSky.mat";
         const string PostProfilePath = "Assets/_Project/UI/Post/MenuPost.asset";
         const string BlockoutScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
@@ -53,6 +54,7 @@ namespace Sora.UI.EditorTools
             var hangarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HangarPath);
             var jetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
             var pilotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PilotPath);
+            var mountainPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MountainPath);
             if (hangarPrefab == null || jetPrefab == null || pilotPrefab == null)
             {
                 // Fail before NewScene so a missing import cannot silently leave a stale menu.
@@ -70,16 +72,33 @@ namespace Sora.UI.EditorTools
             jet.name = "MiG-35";
             var closedGear = FindChild(jet.transform, "MiG-35-LandingClosed_4");
             if (closedGear != null) closedGear.gameObject.SetActive(false);
+            // The showroom jet is clean; drop the pylon/rail bundle.
+            var rails = FindChild(jet.transform, "MiG-35-Rails_7");
+            if (rails != null) rails.gameObject.SetActive(false);
             FitTo(jet, 18f, false, new Vector3(7f, 0f, 2f), 245f, -90f);
 
-            // Ground-crew scale, beside the jet rather than in the hero's foreground.
+            // The pilot's identity lives in the UI nameplate; the placeholder robot
+            // read as red shards behind the landing gear in the hero shot.
             var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
             pilot.name = "Canti";
             FitTo(pilot, 1.8f, true, new Vector3(12f, 0f, 9f), 160f, -90f);
+            pilot.SetActive(false);
 
-            // The low-poly mountain asset is a detailed rock patch; at menu scale it reads
-            // as a wall. Use graphic low-poly mesas for the canyon silhouette instead.
-            AddCanyonRidges();
+            // The owner's mountain is the hero backdrop. Keep its double-sided rock
+            // material; layer two tinted copies behind it for depth.
+            if (mountainPrefab != null)
+            {
+                AddRidge(mountainPrefab, "Canyon Wall Near", 95f,
+                    new Vector3(-50f, 0f, 130f), 12f, 3.6f, new Color(0.55f, 0.42f, 0.34f));
+                AddRidge(mountainPrefab, "Canyon Wall Mid", 80f,
+                    new Vector3(-90f, 0f, 190f), -8f, 3.2f, new Color(0.45f, 0.38f, 0.33f));
+                AddRidge(mountainPrefab, "Canyon Wall Far", 110f,
+                    new Vector3(90f, 0f, 250f), 22f, 3.4f, new Color(0.35f, 0.33f, 0.30f));
+            }
+            else
+            {
+                AddCanyonRidges();
+            }
 
             // Wet apron. The hangar model has no floor mesh.
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -87,7 +106,7 @@ namespace Sora.UI.EditorTools
             floor.transform.position = new Vector3(0f, 0.01f, 0f);
             floor.transform.localScale = new Vector3(8f, 1f, 7f);
             var floorRenderer = floor.GetComponent<MeshRenderer>();
-            floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.015f, 0.017f, 0.021f), 0.20f, 0.0f);
+            floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.04f, 0.042f, 0.046f), 0.25f, 0.0f);
 
             // Desert floor outside the tevy door, under the mountain.
             var sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -129,7 +148,7 @@ namespace Sora.UI.EditorTools
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, 0.86f, 0.70f);
-            sun.intensity = 1.1f;
+            sun.intensity = 1.5f;
             sun.shadows = LightShadows.Soft;
 
             var fillGo = new GameObject("Interior Fill");
@@ -141,12 +160,12 @@ namespace Sora.UI.EditorTools
             fill.range = 35f;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.16f, 0.15f, 0.14f);
+            RenderSettings.ambientLight = new Color(0.26f, 0.25f, 0.24f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.34f, 0.30f, 0.27f);
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = 20f;
-            RenderSettings.fogEndDistance = 700f;
+            RenderSettings.fogEndDistance = 300f;
 
             // Cool fill from the camera side so the jet front is not crushed.
             var fillSunGo = new GameObject("Fill Sun");
@@ -154,26 +173,30 @@ namespace Sora.UI.EditorTools
             var fillSun = fillSunGo.AddComponent<Light>();
             fillSun.type = LightType.Directional;
             fillSun.color = new Color(0.62f, 0.66f, 0.76f);
-            fillSun.intensity = 0.45f;
+            fillSun.intensity = 0.8f;
             fillSun.shadows = LightShadows.None;
 
-            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.82f, 0.62f), 2.2f, 40f);
-            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.82f, 0.62f), 2.2f, 40f);
-            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 1.4f, 30f);
-            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 1.8f, 22f);
-            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 3.0f, 18f);
-            AddPoint("Jet Warm Fill", new Vector3(2f, 3f, -2f), new Color(1f, 0.78f, 0.58f), 2.0f, 14f);
-            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(1f, 0.65f, 0.42f), 3.5f, 30f);
-            AddPoint("Top Rim A", new Vector3(3f, 4.2f, 4f), new Color(1f, 0.66f, 0.42f), 2.5f, 9f);
-            AddPoint("Top Rim B", new Vector3(7f, 4.6f, 2f), new Color(1f, 0.66f, 0.42f), 3.0f, 9f);
-            AddPoint("Top Rim C", new Vector3(11f, 4.0f, 0f), new Color(1f, 0.66f, 0.42f), 2.5f, 9f);
-            AddPoint("Bay Glow", new Vector3(8f, 4f, 18f), new Color(1f, 0.62f, 0.38f), 4.0f, 28f);
+            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.82f, 0.62f), 3.0f, 40f);
+            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.82f, 0.62f), 3.0f, 40f);
+            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 1.8f, 30f);
+            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 2.5f, 22f);
+            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 4.0f, 18f);
+            AddPoint("Jet Warm Fill", new Vector3(2f, 3f, -2f), new Color(1f, 0.78f, 0.58f), 3.0f, 14f);
+            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(1f, 0.65f, 0.42f), 4.5f, 30f);
+            AddPoint("Front Floor", new Vector3(4f, 2f, -7f), new Color(1f, 0.80f, 0.60f), 4.0f, 30f);
+            AddPoint("Top Rim A", new Vector3(3f, 4.2f, 4f), new Color(1f, 0.66f, 0.42f), 3.0f, 9f);
+            AddPoint("Top Rim B", new Vector3(7f, 4.6f, 2f), new Color(1f, 0.66f, 0.42f), 4.0f, 9f);
+            AddPoint("Top Rim C", new Vector3(11f, 4.0f, 0f), new Color(1f, 0.66f, 0.42f), 3.0f, 9f);
+            AddPoint("Bay Glow", new Vector3(8f, 4f, 18f), new Color(1f, 0.62f, 0.38f), 5.0f, 28f);
             AddRimSpot(new Vector3(7f, 7f, 24f), new Vector3(7f, 1.8f, 2f),
-                new Color(1f, 0.60f, 0.35f), 18f, 50f, 55f);
+                new Color(1f, 0.60f, 0.35f), 22f, 50f, 55f);
             AddRimSpot(new Vector3(14f, 4f, 6f), new Vector3(7f, 2f, 2f),
-                new Color(1f, 0.75f, 0.50f), 16f, 30f, 50f);
+                new Color(1f, 0.75f, 0.50f), 20f, 30f, 50f);
 
             AddSetDressing();
+            AddLamp("Bay Lamp A", new Vector3(-10f, 12f, 22f));
+            AddLamp("Bay Lamp B", new Vector3(12f, 12f, 22f));
+            AddLightShafts();
             AddDust();
 
             var probeGo = new GameObject("Reflection Probe");
@@ -496,9 +519,9 @@ namespace Sora.UI.EditorTools
             tone.mode.Override(TonemappingMode.ACES);
 
             var color = GetOrAdd<ColorAdjustments>(profile);
-            color.postExposure.Override(0.05f);
-            color.contrast.Override(12f);
-            color.saturation.Override(-5f);
+            color.postExposure.Override(0.7f);
+            color.contrast.Override(8f);
+            color.saturation.Override(-2f);
             color.colorFilter.Override(new Color(1.03f, 0.99f, 0.95f));
 
             var white = GetOrAdd<WhiteBalance>(profile);
@@ -719,13 +742,13 @@ namespace Sora.UI.EditorTools
             main.duration = 10f;
             main.startLifetime = 14f;
             main.startSpeed = 0.05f;
-            main.startSize = 0.04f;
-            main.maxParticles = 220;
+            main.startSize = 0.11f;
+            main.maxParticles = 500;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startColor = new Color(0.75f, 0.78f, 0.82f, 0.18f);
+            main.startColor = new Color(1f, 0.84f, 0.66f, 0.38f);
 
             var emission = ps.emission;
-            emission.rateOverTime = 16f;
+            emission.rateOverTime = 30f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(36f, 8f, 34f);
@@ -780,11 +803,144 @@ namespace Sora.UI.EditorTools
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.position = position;
-            go.transform.localScale = new Vector3(1.8f, 0.35f, 0.7f);
+            go.transform.localScale = new Vector3(1.0f, 0.18f, 0.4f);
             go.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit(name + " Lens", new Color(1f, 0.9f, 0.7f));
             Object.DestroyImmediate(go.GetComponent<Collider>());
-            AddPoint(name + " Light", position + Vector3.down * 0.6f, new Color(1f, 0.86f, 0.68f), 12f, 30f);
+
+            var glow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            glow.name = name + " Glow";
+            glow.transform.position = position + new Vector3(0f, -0.2f, -0.3f);
+            glow.transform.localScale = new Vector3(4.5f, 4.5f, 1f);
+            glow.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeAdditiveMaterial(name + " GlowMat", MakeGlowTexture());
+            Object.DestroyImmediate(glow.GetComponent<Collider>());
+
+            AddPoint(name + " Light", position + Vector3.down * 0.6f, new Color(1f, 0.86f, 0.68f), 3f, 20f);
         }
+
+        static Texture2D MakeGlowTexture()
+        {
+            const int S = 64;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+            {
+                name = "LampGlow",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = (x - (S - 1) * 0.5f) / ((S - 1) * 0.5f);
+                    float dy = (y - (S - 1) * 0.5f) / ((S - 1) * 0.5f);
+                    float r = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    byte a = (byte)(Mathf.Pow(r, 2.2f) * 0.85f * 255f);
+                    pixels[y * S + x] = new Color32(255, 238, 214, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        static void AddLightShafts()
+        {
+            var texture = MakeShaftTexture();
+            var material = MakeAdditiveMaterial("LightShaft", texture);
+            AddShaft("Shaft A", new Vector3(-6f, 8f, 22f), new Vector3(9f, 18f, 1f), 12f, material);
+            AddShaft("Shaft B", new Vector3(9f, 9f, 20f), new Vector3(11f, 22f, 1f), -10f, material);
+            AddShaft("Shaft C", new Vector3(1f, 7f, 26f), new Vector3(6f, 16f, 1f), 4f, material);
+        }
+
+        static void AddShaft(string name, Vector3 position, Vector3 scale, float angle, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.position = position;
+            go.transform.localScale = scale;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+
+        static Texture2D MakeShaftTexture()
+        {
+            const int W = 64;
+            const int H = 128;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+            {
+                name = "LightShaftTexture",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                float v = y / (float)(H - 1);
+                float vertical = Mathf.SmoothStep(0f, 1f, v) * Mathf.SmoothStep(0f, 1f, 1f - v * 0.55f);
+                for (int x = 0; x < W; x++)
+                {
+                    float u = x / (float)(W - 1);
+                    float edge = Mathf.Sin(u * Mathf.PI);
+                    edge *= edge;
+                    byte a = (byte)(Mathf.Clamp01(vertical * edge * 0.22f) * 255f);
+                    pixels[y * W + x] = new Color32(255, 232, 205, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        static Material MakeAdditiveMaterial(string name, Texture2D texture)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                         ?? Shader.Find("Sprites/Default")
+                         ?? Shader.Find("Unlit/Texture");
+            var mat = new Material(shader) { name = name };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", texture);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", texture);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.68f, 1f));
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 2f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            mat.renderQueue = 3000;
+            return mat;
+        }
+        static void AddRidge(GameObject prefab, string name, float height, Vector3 center,
+            float yaw, float widen, Color tint)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.name = name;
+            FitTo(go, height, true, center, yaw, 0f);
+            if (widen != 1f)
+            {
+                var scale = go.transform.localScale;
+                go.transform.localScale = new Vector3(scale.x * widen, scale.y, scale.z);
+                var bounds = GetBounds(go);
+                go.transform.position += new Vector3(center.x - bounds.center.x, 0f, center.z - bounds.center.z);
+            }
+
+            // Tint through a property block: cloning a glTF material in batchmode crashed
+            // Unity, but a block override is safe and keeps the imported rock texture.
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var source = renderer.sharedMaterial;
+                if (source == null) continue;
+                renderer.GetPropertyBlock(block);
+                if (source.HasProperty("_BaseColor")) block.SetColor("_BaseColor", tint);
+                else if (source.HasProperty("_Color")) block.SetColor("_Color", tint);
+                if (source.HasProperty("_Smoothness")) block.SetFloat("_Smoothness", 0f);
+                else if (source.HasProperty("_Glossiness")) block.SetFloat("_Glossiness", 0f);
+                if (source.HasProperty("_Metallic")) block.SetFloat("_Metallic", 0f);
+                renderer.SetPropertyBlock(block);
+            }
+        }
+
         static void AddCanyonRidges()
         {
             var near = new Color(0.22f, 0.15f, 0.12f);
