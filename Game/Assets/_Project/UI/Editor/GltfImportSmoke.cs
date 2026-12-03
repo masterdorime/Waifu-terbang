@@ -9,8 +9,9 @@ namespace Sora.UI.EditorTools
     /// </summary>
     public static class GltfImportSmoke
     {
-        const string HangarPath = "Assets/_Project/UI/Models/AircraftHangar.glb";
-        const string JetPath = "Assets/_Project/UI/Models/F15Eagle.glb";
+        const string HangarPath = "Assets/_Project/UI/Models/TevyHangarFlat.glb";
+        const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
+        const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
 
         [MenuItem("Sora/UI/Check GLB Imports")]
         public static void Run()
@@ -19,6 +20,7 @@ namespace Sora.UI.EditorTools
 
             Report(HangarPath);
             Report(JetPath);
+            Report(PilotPath);
         }
 
         static void Report(string path)

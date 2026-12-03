@@ -47,22 +47,22 @@ namespace Sora.UI
             {
                 new PilotDefinition
                 {
-                    id = "akari",
-                    pilotName = "AKARI",
-                    callsign = "SUNLINE",
-                    aircraftName = "KESTREL-07",
-                    aircraftClass = "INTERCEPTOR",
-                    number = "07",
+                    id = "canti",
+                    pilotName = "CANTI",
+                    callsign = "ATOMIC",
+                    aircraftName = "MIG-35",
+                    aircraftClass = "MULTIROLE",
+                    number = "01",
                     liveryMain = MenuTheme.Solid(MenuTheme.B4),
                     liverySecondary = MenuTheme.Solid(MenuTheme.E2),
                     liveryAccent = MenuTheme.Solid(MenuTheme.E4),
                     signature = MenuTheme.Solid(MenuTheme.B4),
                     statSpeed = 4,
-                    statTurn = 3,
-                    statBoost = 5,
-                    driftProfile = "Charges slowly. Chains forever.",
-                    ultimateName = "AFTERBURNER HALO",
-                    bio = "Canyon-born. Flies the line nobody else can hold."
+                    statTurn = 4,
+                    statBoost = 3,
+                    driftProfile = "Runs on atomic batteries. Never flinches.",
+                    ultimateName = "ATOMIC KNUCKLE",
+                    bio = "A robot with a guitar case and no patience for formation flying."
                 },
                 new PilotDefinition
                 {

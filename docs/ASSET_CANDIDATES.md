@@ -1,10 +1,11 @@
 # Asset candidates — high-fidelity menu
 
-**Status:** the Innerscene F-15 and Aircraft Hangar have been imported into
-`Game/Assets/_Project/UI/Models` via glTFast. The first blockout is
-`Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity` (capture:
-`docs/mocks/canyon-blockout.png`). The rest of this file remains the shortlist for the
-next pass.
+**Status:** the current scene uses **tevy hangar geometry** (`TevyHangarFlat.glb`,
+textures stripped for glTFast compatibility), the **user-supplied MiG-35**, and
+**Canti** (CC-BY-4.0) as the pilot. Captures:
+`docs/mocks/canyon-menu-1080.png` and `canyon-menu-720.png`. The Innerscene F-15/hangar
+remain in the project as fallbacks. The rest of this file is the shortlist/notes for the
+next art pass.
 
 ## Recommended pair
 

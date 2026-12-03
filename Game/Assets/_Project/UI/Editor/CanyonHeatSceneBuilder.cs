@@ -9,16 +9,15 @@ using UnityEngine.UI;
 namespace Sora.UI.EditorTools
 {
     /// <summary>
-    /// Blockout for the high-fidelity Canyon Heat menu.
-    /// Imports the Innerscene hangar + F-15 GLBs and frames the shot.
+    /// Canyon Heat menu scene: tevy hangar, MiG-35, Canti pilot, lighting and dust.
     /// Run with -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.Build -quit.
     /// </summary>
     public static class CanyonHeatSceneBuilder
     {
-        const string HangarPath = "Assets/_Project/UI/Models/AircraftHangar.glb";
-        const string JetPath = "Assets/_Project/UI/Models/F15Eagle.glb";
+        const string HangarPath = "Assets/_Project/UI/Models/TevyHangarFlat.glb";
+        const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
+        const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
         const string ScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
-        const string StandeePath = "Assets/_Project/UI/Art/AkariStandee.png";
         const string CaptureDir = "C:/Users/TRISTAN/AppData/Local/Temp/opencode";
         const string ProjectCaptureDir = "docs/mocks";
 
@@ -29,22 +28,26 @@ namespace Sora.UI.EditorTools
 
             var hangarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HangarPath);
             var jetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
-            if (hangarPrefab == null || jetPrefab == null)
+            var pilotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PilotPath);
+            if (hangarPrefab == null || jetPrefab == null || pilotPrefab == null)
             {
                 Debug.LogError("[CanyonHeat] Missing GLB prefabs.");
                 return;
             }
 
             var hangar = (GameObject)PrefabUtility.InstantiatePrefab(hangarPrefab);
-            hangar.name = "Hangar";
+            hangar.name = "Tevy Hangar";
             hangar.transform.position = Vector3.zero;
-            var doorLeaves = FindChild(hangar.transform, "Door leaves");
-            if (doorLeaves != null) doorLeaves.gameObject.SetActive(false);
 
             var jet = (GameObject)PrefabUtility.InstantiatePrefab(jetPrefab);
-            jet.name = "F15 Eagle";
-            jet.transform.position = new Vector3(7f, 0f, 2f);
-            jet.transform.rotation = Quaternion.Euler(0f, 245f, 0f);
+            jet.name = "MiG-35";
+            var closedGear = FindChild(jet.transform, "MiG-35-LandingClosed_4");
+            if (closedGear != null) closedGear.gameObject.SetActive(false);
+            FitTo(jet, 18f, false, new Vector3(7f, 0f, 2f), 245f, -90f);
+
+            var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
+            pilot.name = "Canti";
+            FitTo(pilot, 2.2f, true, new Vector3(1.5f, 0f, -6f), 180f, -90f);
 
             // Wet apron. The hangar model has no floor mesh.
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -54,31 +57,21 @@ namespace Sora.UI.EditorTools
             var floorRenderer = floor.GetComponent<MeshRenderer>();
             floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.08f, 0.09f, 0.10f), 0.55f, 0.05f);
 
-            // Bright desert opening beyond the hangar door.
+            // Bright desert opening beyond the tevy door.
             var baySky = GameObject.CreatePrimitive(PrimitiveType.Cube);
             baySky.name = "Bay Sky";
-            baySky.transform.position = new Vector3(0f, 11f, 29.4f);
-            baySky.transform.localScale = new Vector3(56f, 7f, 0.2f);
+            baySky.transform.position = new Vector3(0f, 11f, 24.2f);
+            baySky.transform.localScale = new Vector3(48f, 7f, 0.2f);
             baySky.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit("BaySky", new Color(0.53f, 0.61f, 0.72f));
 
             var baySand = GameObject.CreatePrimitive(PrimitiveType.Cube);
             baySand.name = "Bay Sand";
-            baySand.transform.position = new Vector3(0f, 4f, 29.35f);
-            baySand.transform.localScale = new Vector3(56f, 8f, 0.2f);
+            baySand.transform.position = new Vector3(0f, 4f, 24.15f);
+            baySand.transform.localScale = new Vector3(48f, 8f, 0.2f);
             baySand.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit("BaySand", new Color(0.85f, 0.60f, 0.42f));
 
-            Mesa("Bay Mesa West", new Vector3(-24f, 2f, 29.25f), new Vector3(10f, 4f, 0.3f), new Color(0.43f, 0.23f, 0.19f));
-            Mesa("Bay Mesa East", new Vector3(24f, 2f, 29.25f), new Vector3(8f, 3f, 0.3f), new Color(0.53f, 0.28f, 0.22f));
-
-            var sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            sand.name = "Desert Floor";
-            sand.transform.position = new Vector3(0f, -0.4f, 44f);
-            sand.transform.localScale = new Vector3(180f, 1f, 60f);
-            sand.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit("DesertSand", new Color(0.71f, 0.48f, 0.33f));
-
-            Mesa("Mesa West", new Vector3(-28f, 7f, 38f), new Vector3(18f, 14f, 8f), new Color(0.43f, 0.23f, 0.19f));
-            Mesa("Mesa Centre", new Vector3(6f, 10f, 40f), new Vector3(22f, 20f, 9f), new Color(0.35f, 0.20f, 0.17f));
-            Mesa("Mesa East", new Vector3(36f, 6f, 37f), new Vector3(16f, 12f, 7f), new Color(0.53f, 0.28f, 0.22f));
+            Mesa("Bay Mesa West", new Vector3(-20f, 2f, 24.1f), new Vector3(10f, 4f, 0.3f), new Color(0.43f, 0.23f, 0.19f));
+            Mesa("Bay Mesa East", new Vector3(20f, 2f, 24.1f), new Vector3(8f, 3f, 0.3f), new Color(0.53f, 0.28f, 0.22f));
 
             // Foreground gantry; the UI rail will sit over its left side.
             var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -94,7 +87,7 @@ namespace Sora.UI.EditorTools
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, 0.9f, 0.76f);
-            sun.intensity = 2.8f;
+            sun.intensity = 2.2f;
             sun.shadows = LightShadows.Soft;
 
             var fillGo = new GameObject("Interior Fill");
@@ -102,11 +95,11 @@ namespace Sora.UI.EditorTools
             var fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Point;
             fill.color = new Color(0.62f, 0.72f, 0.88f);
-            fill.intensity = 3f;
+            fill.intensity = 2f;
             fill.range = 40f;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.22f, 0.24f, 0.28f);
+            RenderSettings.ambientLight = new Color(0.26f, 0.28f, 0.32f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.16f, 0.17f, 0.20f);
             RenderSettings.fogMode = FogMode.Linear;
@@ -122,41 +115,20 @@ namespace Sora.UI.EditorTools
             fillSun.intensity = 1.35f;
             fillSun.shadows = LightShadows.None;
 
-            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 10f, 32f);
-            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 10f, 32f);
-            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 8f, 30f);
-            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 6f, 22f);
-            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 12f, 18f);
-            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(0.72f, 0.82f, 1f), 34f, 30f);
+            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 6f, 32f);
+            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 6f, 32f);
+            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 5f, 30f);
+            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 3f, 22f);
+            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 6f, 18f);
+            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(0.72f, 0.82f, 1f), 12f, 30f);
 
-            // Layered 2D pilot standee. This is reference art, not final production art.
-            var standee = new GameObject("Akari Standee");
-            var spriteRenderer = standee.AddComponent<SpriteRenderer>();
-            spriteRenderer.sprite = EnsureSprite(StandeePath);
-            spriteRenderer.sortingOrder = 10;
-            spriteRenderer.color = Color.white;
-            standee.transform.position = new Vector3(1.0f, 1.5f, -14f);
-            standee.transform.localScale = Vector3.one * 0.32f;
-
-                        // Hangar trusses and floodlight bars; the shell alone reads too plain.
-            for (int i = 0; i < 4; i++)
-            {
-                var truss = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                truss.name = "Roof Truss " + i;
-                truss.transform.position = new Vector3(0f, 15.6f, -8f + i * 11f);
-                truss.transform.localScale = new Vector3(60f, 0.35f, 0.35f);
-                truss.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("Truss", new Color(0.18f, 0.20f, 0.22f), 0.2f, 0.4f);
-                Object.DestroyImmediate(truss.GetComponent<Collider>());
-            }
-
-            AddLamp("Floodlight West", new Vector3(-18f, 15.2f, 20f));
-            AddLamp("Floodlight East", new Vector3(18f, 15.2f, 20f));
+            AddDust();
 
             var probeGo = new GameObject("Reflection Probe");
             var probe = probeGo.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.EveryFrame;
-            probe.size = new Vector3(70f, 30f, 62f);
+            probe.size = new Vector3(70f, 25f, 55f);
             probe.resolution = 256;
             probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
             probe.backgroundColor = new Color(0.03f, 0.035f, 0.04f);
@@ -169,7 +141,7 @@ namespace Sora.UI.EditorTools
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 250f;
-            camGo.transform.position = new Vector3(0f, 3.2f, -24f);
+            camGo.transform.position = new Vector3(0f, 3.2f, -16f);
             camGo.transform.LookAt(new Vector3(2f, 2.2f, 4f));
             camGo.AddComponent<AudioListener>();
 
@@ -244,6 +216,94 @@ namespace Sora.UI.EditorTools
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
             Debug.Log("[CanyonHeat] Wrote " + Path.Combine(CaptureDir, fileName));
+        }
+
+        static Bounds GetBounds(GameObject go)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+            var bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
+
+        static void FitTo(GameObject go, float targetSize, bool useHeight, Vector3 center, float yaw, float pitch = 0f)
+        {
+            go.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            go.transform.localScale = Vector3.one;
+            var bounds = GetBounds(go);
+            float size = useHeight ? bounds.size.y : Mathf.Max(bounds.size.x, bounds.size.z);
+            if (size <= 0.001f) return;
+
+            go.transform.localScale = Vector3.one * (targetSize / size);
+            bounds = GetBounds(go);
+            go.transform.position = new Vector3(
+                center.x - bounds.center.x,
+                center.y - bounds.min.y,
+                center.z - bounds.center.z);
+        }
+
+        static void AddDust()
+        {
+            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false)
+            {
+                name = "DustDot",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[32 * 32];
+            for (int y = 0; y < 32; y++)
+            {
+                for (int x = 0; x < 32; x++)
+                {
+                    float dx = (x - 15.5f) / 15.5f;
+                    float dy = (y - 15.5f) / 15.5f;
+                    float d = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    pixels[y * 32 + x] = new Color32(255, 255, 255, (byte)(d * d * 255));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                         ?? Shader.Find("Sprites/Default")
+                         ?? Shader.Find("Particles/Standard Unlit");
+            var mat = new Material(shader) { name = "DustParticles" };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(0.75f, 0.78f, 0.82f, 0.20f));
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(0.75f, 0.78f, 0.82f, 0.20f));
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            mat.renderQueue = 3000;
+
+            var go = new GameObject("Dust");
+            go.transform.position = new Vector3(0f, 6f, 6f);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.duration = 10f;
+            main.startLifetime = 14f;
+            main.startSpeed = 0.05f;
+            main.startSize = 0.04f;
+            main.maxParticles = 220;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new Color(0.75f, 0.78f, 0.82f, 0.18f);
+
+            var emission = ps.emission;
+            emission.rateOverTime = 16f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(36f, 8f, 34f);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.material = mat;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            ps.Play();
         }
 
         static Sprite EnsureSprite(string path)

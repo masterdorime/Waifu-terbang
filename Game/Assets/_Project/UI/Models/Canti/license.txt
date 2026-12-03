@@ -1,0 +1,11 @@
+Model Information:
+* title:	Canti - FLCL - Low Poly Pixel Art
+* source:	https://sketchfab.com/3d-models/canti-flcl-low-poly-pixel-art-2ba3ac6c2fc04541b52f2319ff071a8e
+* author:	Obviously Dracula (https://sketchfab.com/obvdrc)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Canti - FLCL - Low Poly Pixel Art" (https://sketchfab.com/3d-models/canti-flcl-low-poly-pixel-art-2ba3ac6c2fc04541b52f2319ff071a8e) by Obviously Dracula (https://sketchfab.com/obvdrc) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
