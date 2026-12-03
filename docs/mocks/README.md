@@ -46,11 +46,12 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
 - Scene: `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
 
 This is a vertical slice, not a final look pass. Current cast: tevy hangar geometry,
-MiG-35, and Canti as the pilot. The sidebar UI is built in uGUI. Still placeholder: the
-bay is flat blue/sand planes, the tevy KTX2 textures were stripped so its materials are
-flat palette colours, the wet-floor reflection is a reflection probe rather than planar,
-the dust is subtle, and the season thumb is a block. The next art pass is planar
-reflection, bay depth, hangar material detail, and character integration.
+MiG-35, Canti as the pilot, the low-poly mountain, and the Poly Haven Goegap HDRI sky.
+The sidebar UI is built in uGUI. Still placeholder: the tevy KTX2 textures were stripped
+so its materials are flat palette colours, the wet-floor reflection is a reflection probe
+rather than planar, the dust is subtle, the season thumb is a block, and the floor still
+has a hot spot. The next art pass is planar reflection, hangar material detail, color
+grading, and character integration.
 
 ## Why this exists
 

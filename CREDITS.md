@@ -27,6 +27,8 @@ Iosevka is by be5invis and contributors, distributed under the SIL Open Font Lic
 | Canti — FLCL — Low Poly Pixel Art | https://sketchfab.com/3d-models/canti-flcl-low-poly-pixel-art-2ba3ac6c2fc04541b52f2319ff071a8e | **CC-BY-4.0** | Pilot placeholder. Credit: “Canti - FLCL - Low Poly Pixel Art” by Obviously Dracula, licensed CC-BY-4.0. |
 | tevy Aircraft Hangar | https://tevy.dev/models/aircraft-hangar | **CC0-1.0** | Geometry used. KTX2/meshopt textures were stripped for Unity/glTFast compatibility; flat palette materials are applied in-engine. |
 | MiG-35 fighter jet | User-supplied `mig-35_-_fighter_jet_-_free.glb` | **Confirm before shipping** | Placeholder jet. Licence not yet recorded; confirm the original download terms before release. |
+| Mountain low poly | User-supplied `mountain_low_poly.glb` | **Confirm before shipping** | Background mountain placeholder. Licence not yet recorded. |
+| Goegap HDRI | https://polyhaven.com/a/goegap | **CC0-1.0** | Sky/background lighting. Author: Greg Zaal, Poly Haven. |
 
 ## Unity packages and generated resources
 

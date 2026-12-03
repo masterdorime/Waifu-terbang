@@ -17,6 +17,8 @@ namespace Sora.UI.EditorTools
         const string HangarPath = "Assets/_Project/UI/Models/TevyHangarFlat.glb";
         const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
         const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
+        const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
+        const string SkyPath = "Assets/_Project/UI/Art/Sky/goegap_4k.hdr";
         const string ScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
         const string CaptureDir = "C:/Users/TRISTAN/AppData/Local/Temp/opencode";
         const string ProjectCaptureDir = "docs/mocks";
@@ -29,6 +31,7 @@ namespace Sora.UI.EditorTools
             var hangarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(HangarPath);
             var jetPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
             var pilotPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PilotPath);
+            var mountainPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MountainPath);
             if (hangarPrefab == null || jetPrefab == null || pilotPrefab == null)
             {
                 Debug.LogError("[CanyonHeat] Missing GLB prefabs.");
@@ -49,29 +52,29 @@ namespace Sora.UI.EditorTools
             pilot.name = "Canti";
             FitTo(pilot, 2.2f, true, new Vector3(-1.0f, 0f, -6f), 180f, -90f);
 
+            if (mountainPrefab != null)
+            {
+                var mountain = (GameObject)PrefabUtility.InstantiatePrefab(mountainPrefab);
+                mountain.name = "Canyon Mountain";
+                FitTo(mountain, 90f, true, new Vector3(-16f, 0f, 88f), 0f, 0f);
+            }
+
             // Wet apron. The hangar model has no floor mesh.
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "Wet Apron";
             floor.transform.position = new Vector3(0f, 0.01f, 0f);
             floor.transform.localScale = new Vector3(8f, 1f, 7f);
             var floorRenderer = floor.GetComponent<MeshRenderer>();
-            floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.08f, 0.09f, 0.10f), 0.55f, 0.05f);
+            floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.05f, 0.06f, 0.07f), 0.45f, 0.05f);
 
-            // Bright desert opening beyond the tevy door.
-            var baySky = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            baySky.name = "Bay Sky";
-            baySky.transform.position = new Vector3(0f, 11f, 24.2f);
-            baySky.transform.localScale = new Vector3(48f, 7f, 0.2f);
-            baySky.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit("BaySky", new Color(0.53f, 0.61f, 0.72f));
+            // Desert floor outside the tevy door, under the mountain.
+            var sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            sand.name = "Desert Floor";
+            sand.transform.position = new Vector3(0f, -0.15f, 105f);
+            sand.transform.localScale = new Vector3(300f, 1f, 160f);
+            sand.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("DesertSand", new Color(0.62f, 0.42f, 0.28f), 0.04f, 0f);
 
-            var baySand = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            baySand.name = "Bay Sand";
-            baySand.transform.position = new Vector3(0f, 4f, 24.15f);
-            baySand.transform.localScale = new Vector3(48f, 8f, 0.2f);
-            baySand.GetComponent<MeshRenderer>().sharedMaterial = MakeUnlit("BaySand", new Color(0.85f, 0.60f, 0.42f));
-
-            Mesa("Bay Mesa West", new Vector3(-20f, 2f, 24.1f), new Vector3(10f, 4f, 0.3f), new Color(0.43f, 0.23f, 0.19f));
-            Mesa("Bay Mesa East", new Vector3(20f, 2f, 24.1f), new Vector3(8f, 3f, 0.3f), new Color(0.53f, 0.28f, 0.22f));
+            EnsureSky();
 
             // Foreground gantry; the UI rail will sit over its left side.
             var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -87,7 +90,7 @@ namespace Sora.UI.EditorTools
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, 0.9f, 0.76f);
-            sun.intensity = 2.2f;
+            sun.intensity = 1.5f;
             sun.shadows = LightShadows.Soft;
 
             var fillGo = new GameObject("Interior Fill");
@@ -99,7 +102,7 @@ namespace Sora.UI.EditorTools
             fill.range = 40f;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.26f, 0.28f, 0.32f);
+            RenderSettings.ambientLight = new Color(0.16f, 0.18f, 0.22f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.16f, 0.17f, 0.20f);
             RenderSettings.fogMode = FogMode.Linear;
@@ -112,15 +115,15 @@ namespace Sora.UI.EditorTools
             var fillSun = fillSunGo.AddComponent<Light>();
             fillSun.type = LightType.Directional;
             fillSun.color = new Color(0.58f, 0.68f, 0.84f);
-            fillSun.intensity = 1.35f;
+            fillSun.intensity = 0.75f;
             fillSun.shadows = LightShadows.None;
 
-            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 6f, 32f);
-            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 6f, 32f);
-            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 5f, 30f);
-            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 3f, 22f);
-            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 6f, 18f);
-            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(0.72f, 0.82f, 1f), 12f, 30f);
+            AddPoint("High Bay A", new Vector3(-14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 4f, 32f);
+            AddPoint("High Bay B", new Vector3(14f, 14f, 18f), new Color(1f, 0.86f, 0.72f), 4f, 32f);
+            AddPoint("High Bay C", new Vector3(0f, 14f, 4f), new Color(0.62f, 0.75f, 1f), 3f, 30f);
+            AddPoint("Jet Fill", new Vector3(4f, 7f, -5f), new Color(1f, 0.94f, 0.88f), 2f, 22f);
+            AddPoint("Jet Key", new Vector3(1f, 4f, -4f), new Color(1f, 0.97f, 0.92f), 4f, 18f);
+            AddPoint("Jet Rim", new Vector3(4f, 6f, 22f), new Color(0.72f, 0.82f, 1f), 8f, 30f);
 
             AddDust();
 
@@ -136,7 +139,7 @@ namespace Sora.UI.EditorTools
             var camGo = new GameObject("Canyon Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.clearFlags = CameraClearFlags.Skybox;
             cam.backgroundColor = new Color(0.08f, 0.09f, 0.11f);
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.1f;
@@ -216,6 +219,49 @@ namespace Sora.UI.EditorTools
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
             Debug.Log("[CanyonHeat] Wrote " + Path.Combine(CaptureDir, fileName));
+        }
+
+        static void EnsureSky()
+        {
+            var importer = AssetImporter.GetAtPath(SkyPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.mipmapEnabled = true;
+                importer.maxTextureSize = 4096;
+                importer.SaveAndReimport();
+            }
+
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SkyPath);
+            var shader = Shader.Find("Skybox/Panoramic") ?? Shader.Find("Skybox/Procedural");
+            if (tex == null || shader == null)
+            {
+                Debug.LogWarning("[CanyonHeat] Sky asset or shader missing.");
+                return;
+            }
+
+            string dir = "Assets/_Project/UI/Materials";
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/_Project/UI", "Materials");
+            string path = dir + "/MenuSky.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = "MenuSky" };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                mat.shader = shader;
+            }
+
+            mat.SetTexture("_MainTex", tex);
+            mat.SetFloat("_Mapping", 1f);
+            mat.SetFloat("_ImageType", 0f);
+            mat.SetFloat("_Exposure", 0.75f);
+            mat.SetFloat("_Rotation", 0f);
+            EditorUtility.SetDirty(mat);
+            RenderSettings.skybox = mat;
         }
 
         static Bounds GetBounds(GameObject go)

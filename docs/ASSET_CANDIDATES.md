@@ -1,8 +1,9 @@
 # Asset candidates — high-fidelity menu
 
 **Status:** the current scene uses **tevy hangar geometry** (`TevyHangarFlat.glb`,
-textures stripped for glTFast compatibility), the **user-supplied MiG-35**, and
-**Canti** (CC-BY-4.0) as the pilot. Captures:
+textures stripped for glTFast compatibility), the **user-supplied MiG-35**, **Canti**
+(CC-BY-4.0) as the pilot, the **user-supplied mountain_low_poly.glb**, and the
+**Poly Haven Goegap HDRI** (CC0) for the sky. Captures:
 `docs/mocks/canyon-menu-1080.png` and `canyon-menu-720.png`. The Innerscene F-15/hangar
 remain in the project as fallbacks. The rest of this file is the shortlist/notes for the
 next art pass.
