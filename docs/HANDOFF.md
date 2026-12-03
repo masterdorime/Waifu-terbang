@@ -507,6 +507,12 @@ Run EditMode tests (flight sim suite):
 ## 11. Commits
 
 ```
+9dc44b7 feat(ui): game mode selection screen with owner card art
+375402e docs(ui): record Game Mode Selection scene and owner card art
+cdcb648 docs(ui): record owner logo, canyon season card and wider index
+796cb29 feat(ui): owner logo, canyon season preview and wider route index
+60bd74d docs(ui): record simplified main menu, mountain hero and bay VFX
+b761dae feat(ui): restore mountain hero, simplify main menu, brighten the bay
 bbc6fc0 feat(ui): dusk canyon mood, mesas, post and composite captures
 20d04a9 feat(ui): condensed-italic editorial type, hot red and reference layout
 7c39d20 docs(ui): record MainMenu promotion and P0 status
