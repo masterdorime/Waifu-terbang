@@ -41,13 +41,15 @@ The production scene would replace the plate with the Innerscene hangar + F-15, 
 ## 3D blockout
 
 - `canyon-blockout.png` — first Unity blockout of the Innerscene hangar + F-15.
+- `canyon-menu-1080.png` — current vertical slice with the Canyon Heat UI.
+- `canyon-menu-720.png` — 1280×720 check.
 - Scene: `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
 
-This is a technical blockout, not a look pass. The GLBs import and the F-15 is framed
-inside the hangar. The hangar materials are still flat, the bay reads as a dark opening,
-the floor is too warm, and the pilot is a capsule placeholder. The next pass replaces the
-placeholder with the layered character, fixes the hangar materials/bay, and adds the
-Canyon Heat UI.
+This is a vertical slice, not a final look pass. The GLBs import, the F-15 is framed inside
+the hangar, and the sidebar UI is built in uGUI. Still placeholder: the hangar lighting
+and bay (flat blue/sand planes), the wet-floor reflection, the truss detail, the season
+thumb, and the pilot standee (a 2D crop). The next art pass is lighting, materials,
+reflection, and character integration.
 
 ## Why this exists
 
