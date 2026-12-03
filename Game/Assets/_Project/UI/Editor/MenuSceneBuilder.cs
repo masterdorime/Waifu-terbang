@@ -69,7 +69,7 @@ namespace Sora.UI.EditorTools
             AssetDatabase.Refresh();
         }
 
-        static bool EnsureTmpEssentials()
+        public static bool EnsureTmpEssentials()
         {
             string settingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
             if (AssetDatabase.LoadAssetAtPath<TMP_Settings>(settingsPath) != null)
@@ -82,7 +82,7 @@ namespace Sora.UI.EditorTools
             return AssetDatabase.LoadAssetAtPath<TMP_Settings>(settingsPath) != null;
         }
 
-        static void EnsureFolders()
+        public static void EnsureFolders()
         {
             EnsureFolder("Assets/_Project");
             EnsureFolder(UiDir);
@@ -103,7 +103,7 @@ namespace Sora.UI.EditorTools
             AssetDatabase.CreateFolder(parent, leaf);
         }
 
-        static void EnsureFonts()
+        public static void EnsureFonts()
         {
             var display = MakeFont(FontsDir + "/HarmonyOS_Sans_Black.ttf", FontsDir + "/HarmonyOSBlack SDF.asset");
             var displaySemi = MakeFont(FontsDir + "/HarmonyOS_Sans_Bold.ttf", FontsDir + "/HarmonyOSBold SDF.asset");
@@ -167,7 +167,7 @@ namespace Sora.UI.EditorTools
             return fontAsset;
         }
 
-        static void EnsureRoster()
+        public static void EnsureRoster()
         {
             string path = DataDir + "/Roster.asset";
 
@@ -179,8 +179,10 @@ namespace Sora.UI.EditorTools
             AssetDatabase.CreateAsset(roster, path);
         }
 
+        // The main menu is the Canyon Heat showroom, not the older editorial rail.
+        // Routing it here keeps BuildAll from regressing the promoted scene.
         static void BuildMainMenu() =>
-            BuildScene<MainMenuScreen>(MainMenuPath, MenuBackdrop.BackdropMode.CanyonRim);
+            CanyonHeatSceneBuilder.BuildInto(CanyonHeatSceneBuilder.MainMenuScenePath);
 
         static void BuildCharacterSelect() =>
             BuildScene<CharacterSelectScreen>(CharacterSelectPath, MenuBackdrop.BackdropMode.Hangar);

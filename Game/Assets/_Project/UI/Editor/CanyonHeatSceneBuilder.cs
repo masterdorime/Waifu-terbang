@@ -19,12 +19,34 @@ namespace Sora.UI.EditorTools
         const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
         const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
         const string SkyPath = "Assets/_Project/UI/Art/Sky/goegap_4k.hdr";
-        const string ScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
+        const string BlockoutScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
+        public const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         const string CaptureDir = "C:/Users/TRISTAN/AppData/Local/Temp/opencode";
         const string ProjectCaptureDir = "docs/mocks";
 
         [MenuItem("Sora/UI/Build Canyon Heat Blockout")]
-        public static void Build()
+        public static void Build() => BuildInto(BlockoutScenePath);
+
+        /// <summary>
+        /// Promotes the Canyon Heat slice to the shipping main menu. Kept as a separate
+        /// entry point so the blockout scene stays available as a dev scene.
+        /// </summary>
+        [MenuItem("Sora/UI/Build Main Menu (Canyon Heat)")]
+        public static void BuildMainMenu()
+        {
+            if (!MenuSceneBuilder.EnsureTmpEssentials())
+            {
+                Debug.LogError("[CanyonHeat] TMP Essential Resources are missing. MainMenu was not built.");
+                return;
+            }
+
+            MenuSceneBuilder.EnsureFolders();
+            MenuSceneBuilder.EnsureFonts();
+            MenuSceneBuilder.EnsureRoster();
+            BuildInto(MainMenuScenePath);
+        }
+
+        public static void BuildInto(string scenePath)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -165,15 +187,69 @@ namespace Sora.UI.EditorTools
             canvasGo.AddComponent<CanyonHeatScreen>();
 
             Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorSceneManager.SaveScene(scene, scenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[CanyonHeat] Blockout built: " + ScenePath);
+            Debug.Log("[CanyonHeat] Scene built: " + scenePath);
+        }
+
+        /// <summary>
+        /// Headless check that the promoted main menu actually contains the Canyon Heat
+        /// shell. Run with -executeMethod ...VerifyMainMenu -quit; exits non-zero on failure.
+        /// </summary>
+        [MenuItem("Sora/UI/Verify Main Menu")]
+        public static void VerifyMainMenu()
+        {
+            string failure = CheckMainMenu();
+            if (failure != null)
+            {
+                Debug.LogError("[CanyonHeat] Main menu verification failed: " + failure);
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            Debug.Log("[CanyonHeat] Main menu verified: " + MainMenuScenePath);
+            EditorApplication.Exit(0);
+        }
+
+        public static string CheckMainMenu()
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainMenuScenePath) == null)
+                return "scene asset missing";
+
+            EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+
+            var screen = Object.FindFirstObjectByType<CanyonHeatScreen>(FindObjectsInactive.Include);
+            if (screen == null) return "CanyonHeatScreen missing";
+
+            if (Object.FindFirstObjectByType<MainMenuScreen>(FindObjectsInactive.Include) != null)
+                return "stale MainMenuScreen still in scene";
+
+            if (Camera.main == null) return "no main camera";
+
+            var canvas = Object.FindFirstObjectByType<Canvas>(FindObjectsInactive.Include);
+            if (canvas == null) return "no canvas";
+            if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) return "canvas is not screen-space overlay";
+
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler == null) return "no canvas scaler";
+            if (scaler.referenceResolution != new Vector2(1920f, 1080f)) return "canvas is not 1920x1080 reference";
+
+            var scenes = UnityEditor.EditorBuildSettings.scenes;
+            if (scenes.Length == 0 || scenes[0].path != MainMenuScenePath)
+                return "MainMenu is not the first enabled build scene";
+
+            return null;
         }
 
         [MenuItem("Sora/UI/Capture Canyon Heat Blockout")]
-        public static void Capture()
+        public static void Capture() => CaptureScene(BlockoutScenePath, "canyon-menu-");
+
+        [MenuItem("Sora/UI/Capture Main Menu")]
+        public static void CaptureMainMenu() => CaptureScene(MainMenuScenePath, "mainmenu-");
+
+        static void CaptureScene(string scenePath, string prefix)
         {
-            EditorSceneManager.OpenScene(ScenePath);
+            EditorSceneManager.OpenScene(scenePath);
             var cam = Camera.main;
             var canvas = Object.FindFirstObjectByType<Canvas>();
             var screen = Object.FindFirstObjectByType<CanyonHeatScreen>();
@@ -191,8 +267,15 @@ namespace Sora.UI.EditorTools
             var scaler = canvas.GetComponent<CanvasScaler>();
             if (scaler != null) scaler.enabled = false;
 
-            CaptureSize(cam, canvas, 1280, 720, 1280f / 1920f, "canyon-menu-720.png");
-            CaptureSize(cam, canvas, 1920, 1080, 1f, "canyon-menu-1080.png");
+            CaptureSize(cam, canvas, 1280, 720, 1280f / 1920f, prefix + "720.png");
+            CaptureSize(cam, canvas, 1920, 1080, 1f, prefix + "1080.png");
+        }
+
+        static string ProjectCapturePath(string fileName)
+        {
+            string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../" + ProjectCaptureDir));
+            Directory.CreateDirectory(dir);
+            return Path.Combine(dir, fileName);
         }
 
         static void CaptureSize(Camera cam, Canvas canvas, int width, int height, float scale, string fileName)
@@ -212,13 +295,16 @@ namespace Sora.UI.EditorTools
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
-            File.WriteAllBytes(Path.Combine(CaptureDir, fileName), tex.EncodeToPNG());
+            byte[] png = tex.EncodeToPNG();
+            File.WriteAllBytes(Path.Combine(CaptureDir, fileName), png);
+            File.WriteAllBytes(ProjectCapturePath(fileName), png);
 
             cam.targetTexture = null;
             RenderTexture.active = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
             Debug.Log("[CanyonHeat] Wrote " + Path.Combine(CaptureDir, fileName));
+            Debug.Log("[CanyonHeat] Copied to " + ProjectCapturePath(fileName));
         }
 
         static void EnsureSky()
