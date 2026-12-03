@@ -47,7 +47,7 @@ namespace Sora.UI.EditorTools
 
             var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
             pilot.name = "Canti";
-            FitTo(pilot, 2.2f, true, new Vector3(1.5f, 0f, -6f), 180f, -90f);
+            FitTo(pilot, 2.2f, true, new Vector3(-1.0f, 0f, -6f), 180f, -90f);
 
             // Wet apron. The hangar model has no floor mesh.
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -141,8 +141,8 @@ namespace Sora.UI.EditorTools
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 250f;
-            camGo.transform.position = new Vector3(0f, 3.2f, -16f);
-            camGo.transform.LookAt(new Vector3(2f, 2.2f, 4f));
+            camGo.transform.position = new Vector3(0f, 1.7f, -16f);
+            camGo.transform.LookAt(new Vector3(2f, 3.0f, 4f));
             camGo.AddComponent<AudioListener>();
 
             var cameraData = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
