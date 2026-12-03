@@ -74,6 +74,16 @@ public static class FlightSceneBuilder
         sun.color = new Color(1f, 0.93f, 0.82f);
         sunGo.transform.rotation = Quaternion.Euler(42f, 28f, 0f);
 
+        // Fill light from the opposite quarter. A single sun leaves the whole near wall in
+        // shade, which reads as a flat brown slab no matter how good the geometry is.
+        var fillGo = new GameObject("Fill");
+        var fill = fillGo.AddComponent<Light>();
+        fill.type = LightType.Directional;
+        fill.intensity = 0.45f;
+        fill.color = new Color(0.58f, 0.66f, 0.82f);
+        fill.shadows = LightShadows.None;
+        fillGo.transform.rotation = Quaternion.Euler(28f, 205f, 0f);
+
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.42f, 0.40f, 0.38f);
         RenderSettings.fog = true;

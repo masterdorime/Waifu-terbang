@@ -49,6 +49,33 @@ namespace Sora.Gameplay
         const int SubGateBeam = 5;
         const int SubCount = 6;
 
+        /// <summary>
+        /// Corridor cross-section, as (lateral ±1 of halfWidth, height ±1 of wallHeight).
+        /// Stepped ledges rather than a flat wall: this is what makes it read as stratified
+        /// rock instead of a corridor. Sneak a slight dip in the floor so it is not a plane.
+        /// </summary>
+        static readonly Vector2[] Profile =
+        {
+            new Vector2(-1.00f, 1.00f),
+            new Vector2(-1.00f, 0.66f),
+            new Vector2(-0.88f, 0.64f),
+            new Vector2(-0.88f, 0.34f),
+            new Vector2(-0.74f, 0.32f),
+            new Vector2(-0.74f, 0.02f),
+            new Vector2(0.00f, -0.04f),
+            new Vector2(0.74f, 0.02f),
+            new Vector2(0.74f, 0.32f),
+            new Vector2(0.88f, 0.34f),
+            new Vector2(0.88f, 0.64f),
+            new Vector2(1.00f, 0.66f),
+            new Vector2(1.00f, 1.00f)
+        };
+
+        static bool IsFloor(Vector2 p) => Mathf.Abs(p.x) <= 0.8f && p.y <= 0.1f;
+
+        /// <summary>Half-width of the drivable floor as a fraction of the profile's outer edge.</summary>
+        const float FloorHalf = 0.74f;
+
         static readonly Color FloorColor = new Color(0.62f, 0.44f, 0.32f);
         static readonly Color WallColor = new Color(0.50f, 0.25f, 0.20f);
         static readonly Color StripeColor = new Color(0.88f, 0.82f, 0.68f);
@@ -291,7 +318,9 @@ namespace Sora.Gameplay
             Sample sm = _samples[NearestIndex(s.position)];
             float lateral = Vector3.Dot(s.position - sm.position, sm.lateral);
 
-            FlightSim.ResolveCorridor(ref s, halfWidth, lateral, sm.lateral,
+            // Collide against the FLOOR edge, not the outer profile edge — the wall bases
+            // start at FloorHalf, so using halfWidth would let the plane inside the rock.
+            FlightSim.ResolveCorridor(ref s, halfWidth * FloorHalf, lateral, sm.lateral,
                                       floorY: 0f, ceilingY: wallHeight, p: p);
         }
 
@@ -306,28 +335,41 @@ namespace Sora.Gameplay
             var subs = new List<int>[SubCount];
             for (int i = 0; i < SubCount; i++) subs[i] = new List<int>(segs * 6);
 
-            // Corridor: floor + two walls.
+            // Corridor: the cross-section profile swept along the path.
+            int ringSize = Profile.Length;
             for (int i = 0; i <= segs; i++)
             {
                 Sample sm = _samples[i % segs];
-                Vector3 l = sm.lateral * halfWidth;
-                Vector3 up = Vector3.up * wallHeight;
+                for (int k = 0; k < ringSize; k++)
+                {
+                    Vector2 pr = Profile[k];
+                    verts.Add(sm.position
+                              + sm.lateral * (pr.x * halfWidth)
+                              + Vector3.up * (pr.y * wallHeight));
+                }
+            }
 
-                int b = verts.Count;
-                verts.Add(sm.position - l);
-                verts.Add(sm.position + l);
-                verts.Add(sm.position + l + up);
-                verts.Add(sm.position - l + up);
+            for (int i = 0; i < segs; i++)
+            {
+                Sample sm = _samples[i];
+                int ringA = i * ringSize;
+                int ringB = (i + 1) * ringSize;
 
-                if (i == segs) break;
+                for (int k = 0; k < ringSize - 1; k++)
+                {
+                    Vector2 mid = (Profile[k] + Profile[k + 1]) * 0.5f;
+                    bool floor = IsFloor(mid);
 
-                int n = b + 4;
-                subs[SubFloor].AddRange(new[] { b + 0, n + 0, n + 1, b + 0, n + 1, b + 1 });
+                    // Surface faces the corridor interior: up for the floor, inward for walls.
+                    Vector3 desired = floor
+                        ? Vector3.up
+                        : -sm.lateral * Mathf.Sign(mid.x == 0f ? 1f : mid.x);
 
-                // Walls face INWARD. Getting this backwards culls the wall beside you and you
-                // see the outside of the opposite wall through it.
-                subs[SubWall].AddRange(new[] { b + 1, n + 1, n + 2, b + 1, n + 2, b + 2 });
-                subs[SubWall].AddRange(new[] { b + 0, n + 3, n + 0, b + 0, b + 3, n + 3 });
+                    AddQuad(verts, subs[floor ? SubFloor : SubWall],
+                            ringA + k, ringA + k + 1,
+                            ringB + k + 1, ringB + k,
+                            desired);
+                }
             }
 
             // Centreline.
@@ -352,7 +394,9 @@ namespace Sora.Gameplay
                 Sample sm = _samples[i];
                 foreach (float sign in new[] { -1f, 1f })
                 {
-                    Vector3 foot = sm.position + sm.lateral * sign * (halfWidth - 4f) + Vector3.up * 17f;
+                    Vector3 foot = sm.position
+                                   + sm.lateral * sign * (halfWidth * FloorHalf - 3f)
+                                   + Vector3.up * 17f;
                     AddBox(verts, subs[SubPylon], foot,
                            sm.lateral * 5f, Vector3.up * 34f, sm.tangent * 5f);
                 }
@@ -369,7 +413,7 @@ namespace Sora.Gameplay
                 int idx = Mathf.RoundToInt((float)(g + 1) / gateCount * segs) % segs;
                 Sample sm = _samples[idx];
 
-                float postOffset = Mathf.Max(halfWidth - 7f, 6f);
+                float postOffset = Mathf.Max(halfWidth * FloorHalf - 4f, 6f);
                 float postHeight = wallHeight * 0.7f;
 
                 foreach (float sign in new[] { -1f, 1f })
@@ -419,6 +463,22 @@ namespace Sora.Gameplay
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
             return mat;
+        }
+
+        /// <summary>
+        /// Emits a quad, choosing the winding so the face points along <paramref name="desired"/>.
+        /// Winding-by-hand is how both of this file's geometry bugs happened; this makes it
+        /// impossible to author a back-facing surface.
+        /// </summary>
+        static void AddQuad(List<Vector3> v, List<int> t,
+                            int a, int b, int c, int d, Vector3 desired)
+        {
+            Vector3 normal = Vector3.Cross(v[b] - v[a], v[c] - v[a]);
+
+            if (Vector3.Dot(normal, desired) >= 0f)
+                t.AddRange(new[] { a, b, c, a, c, d });
+            else
+                t.AddRange(new[] { a, c, b, a, d, c });
         }
 
         static void AddBox(List<Vector3> v, List<int> t,
