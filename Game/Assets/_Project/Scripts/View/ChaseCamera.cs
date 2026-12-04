@@ -106,7 +106,10 @@ namespace Sora.Gameplay
 
             Quaternion look = Quaternion.LookRotation(
                 (s.position + forward * 12f - transform.position).normalized, Vector3.up);
-            look *= Quaternion.Euler(0f, 0f, -bankDeg * rollFollow);
+            // During a barrel roll the horizon tilts but the camera does not spin with the
+            // aircraft — otherwise a 360 turns into a full-screen rotation and you lose the track.
+            float follow = s.barrelTimer > 0f ? rollFollow * 0.5f : rollFollow;
+            look *= Quaternion.Euler(0f, 0f, -bankDeg * follow);
 
             transform.rotation = Quaternion.Slerp(transform.rotation, look,
                 1f - Mathf.Exp(-rotationDamping * Time.deltaTime));

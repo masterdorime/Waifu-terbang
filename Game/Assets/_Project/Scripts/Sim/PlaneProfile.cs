@@ -59,6 +59,15 @@ namespace Sora.Sim
         [Tooltip("Altitude hold strength when no pitch input is given.")]
         public float assistPitchGain = 0.55f;
 
+        // -- Barrel roll -------------------------------------------------------
+        [Header("Barrel roll")]
+        [Tooltip("Seconds for one full 360 degree roll. 0.45 reads as a flourish rather than a spin.")]
+        public float barrelDuration = 0.45f;
+        [Tooltip("Lateral dodge impulse, m/s. Small — it is a shimmy, not a strafe.")]
+        public float barrelImpulse = 12f;
+        [Tooltip("Minimum speed to start a roll.")]
+        public float barrelMinSpeed = 40f;
+
         [Header("Brake")]
         [Tooltip("Deceleration applied while the speed brake is held, m/s^2.")]
         public float brakeDecel = 24f;

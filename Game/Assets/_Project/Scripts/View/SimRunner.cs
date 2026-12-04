@@ -136,6 +136,7 @@ namespace Sora.Gameplay
             bool drift = false;
             bool brake = false;
             bool nitro = false;
+            bool barrel = false;
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -147,6 +148,7 @@ namespace Sora.Gameplay
                 drift |= kb.leftShiftKey.isPressed;
                 brake |= kb.spaceKey.isPressed;
                 nitro |= kb.eKey.isPressed || kb.rightShiftKey.isPressed;
+                barrel |= kb.qKey.wasPressedThisFrame;
 
                 if (kb.rKey.wasPressedThisFrame && course != null)
                     ResetToStart();
@@ -163,6 +165,7 @@ namespace Sora.Gameplay
                          || gp.leftShoulder.isPressed;
                 brake |= gp.leftTrigger.ReadValue() > 0.35f || gp.buttonEast.isPressed;
                 nitro |= gp.buttonWest.isPressed || gp.buttonNorth.isPressed;
+                barrel |= gp.buttonNorth.wasPressedThisFrame;
             }
 
             return new FlightInput
@@ -173,7 +176,8 @@ namespace Sora.Gameplay
                 throttle = throttle,
                 drift = drift,
                 brake = brake,
-                nitro = nitro
+                nitro = nitro,
+                barrel = barrel
             };
         }
     }

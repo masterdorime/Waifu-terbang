@@ -62,7 +62,21 @@ namespace Sora.Sim
             if (s.nitroTimer > 0f)
                 s.nitroTimer = Mathf.Max(0f, s.nitroTimer - dt);
 
-            // ---- 0b. Post-stall reversal (Herbst / J-turn) -----------------------
+            // ---- 0b. Barrel roll -------------------------------------------------
+            // Triggered on the edge, locked out while a roll or reversal is running.
+            if (input.barrel && s.barrelTimer <= 0f && !s.pivoting && speedIn >= p.barrelMinSpeed)
+            {
+                s.barrelDirection = Mathf.Abs(input.steer) > 0.1f
+                    ? Mathf.Sign(input.steer)
+                    : (input.roll >= 0f ? 1f : -1f);
+
+                s.barrelTimer = p.barrelDuration;
+
+                // A shimmy sideways: the roll is a dodge, not just a spin.
+                s.velocity += (s.orientation * Vector3.right) * (s.barrelDirection * p.barrelImpulse);
+            }
+
+            // ---- 0c. Post-stall reversal (Herbst / J-turn) -----------------------
             // Once engaged it stays engaged until the button is released, even as speed
             // collapses — otherwise the move would cancel itself halfway.
             bool pivoting = input.drift && (s.pivoting || speedIn >= p.pivotMinEntrySpeed);
@@ -139,6 +153,15 @@ namespace Sora.Sim
             // actually sweeps no matter how far the nose is pitched up.
             if (pivoting)
                 s.orientation = Quaternion.AngleAxis(yawApplied * dt, Vector3.up) * s.orientation;
+
+            // Barrel roll: applied as a scripted rotation rather than a rate command, so it
+            // lands exactly on 360 degrees in the stated time regardless of angular response.
+            if (s.barrelTimer > 0f)
+            {
+                float barrelRate = 360f / Mathf.Max(p.barrelDuration, 0.05f);
+                s.orientation = s.orientation * Quaternion.Euler(0f, 0f, -barrelRate * s.barrelDirection * dt);
+                s.barrelTimer = Mathf.Max(0f, s.barrelTimer - dt);
+            }
 
             s.orientation.Normalize();
 

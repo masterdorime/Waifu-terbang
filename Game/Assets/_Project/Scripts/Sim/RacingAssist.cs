@@ -46,7 +46,8 @@ namespace Sora.Sim
                 throttle = raw.throttle,
                 drift = raw.drift,
                 brake = raw.brake,
-                nitro = raw.nitro
+                nitro = raw.nitro,
+                barrel = raw.barrel
             };
         }
     }

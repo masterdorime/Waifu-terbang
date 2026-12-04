@@ -82,6 +82,7 @@ namespace Sora.Gameplay
             _lBoost = "<b>BOOST</b>   " + (s.IsBoosting ? s.boostTimer.ToString("0.00") + "s" : "—");
             _lUlt = $"<b>ULT</b>     {s.ultimateMeter:0}%";
             _lMode = s.pivoting ? "<color=#ffcc44><b>REVERSAL</b></color>"
+                                : s.barrelTimer > 0f ? "<color=#88ffcc><b>ROLL</b></color>"
                                 : (s.wasBraking ? "<color=#88ccff><b>BRAKE</b></color>" : "");
 
             _lPattern = Pattern(s.comboHistory);

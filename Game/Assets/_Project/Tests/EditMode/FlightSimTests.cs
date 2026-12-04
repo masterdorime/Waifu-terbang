@@ -478,6 +478,77 @@ namespace Sora.Sim.Tests
         }
 
         // ---------------------------------------------------------------------
+        // Barrel roll
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void BarrelRoll_CoversAFullTurn()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            Vector3 up0 = s.orientation * Vector3.up;
+
+            // Trigger, then step through the roll.
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, barrel = true }, p, Dt, 1f);
+
+            int half = Mathf.CeilToInt(p.barrelDuration * 0.5f / Dt);
+            for (int t = 0; t < half; t++)
+                FlightSim.Step(ref s, new FlightInput { throttle = 1f }, p, Dt, 1f);
+
+            Vector3 upMid = s.orientation * Vector3.up;
+
+            for (int t = 0; t < half; t++)
+                FlightSim.Step(ref s, new FlightInput { throttle = 1f }, p, Dt, 1f);
+
+            Vector3 upEnd = s.orientation * Vector3.up;
+
+            Assert.Less(Vector3.Dot(upMid, up0), -0.5f,
+                "halfway through, the aircraft should be inverted");
+            Assert.Greater(Vector3.Dot(upEnd, up0), 0.7f,
+                "the roll did not return the aircraft upright");
+        }
+
+        [Test]
+        public void BarrelRoll_CostsAlmostNoSpeed()
+        {
+            var p = P();
+
+            float SpeedAfter(bool roll)
+            {
+                var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+                FlightSim.Step(ref s, new FlightInput { throttle = 1f, barrel = roll }, p, Dt, 1f);
+                for (int t = 0; t < 90; t++)
+                    FlightSim.Step(ref s, new FlightInput { throttle = 1f }, p, Dt, 1f);
+                return s.Speed;
+            }
+
+            float rolled = SpeedAfter(true);
+            float level = SpeedAfter(false);
+
+            Assert.Greater(rolled, level - 6f,
+                $"a barrel roll cost {level - rolled:0.0} m/s — it should be nearly free");
+        }
+
+        [Test]
+        public void BarrelRoll_CannotBeSpammedMidRoll()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, barrel = true }, p, Dt, 1f);
+            for (int t = 0; t < 5; t++)
+                FlightSim.Step(ref s, new FlightInput { throttle = 1f }, p, Dt, 1f);
+
+            float midRoll = s.barrelTimer;
+
+            FlightSim.Step(ref s, new FlightInput { throttle = 1f, barrel = true }, p, Dt, 1f);
+
+            Assert.LessOrEqual(s.barrelTimer, midRoll + 1e-3f,
+                "a second trigger restarted the roll mid-spin");
+        }
+
+        // ---------------------------------------------------------------------
         // Nitro gauge: the banked resource
         // ---------------------------------------------------------------------
 

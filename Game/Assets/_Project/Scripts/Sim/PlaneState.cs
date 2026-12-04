@@ -12,6 +12,7 @@ namespace Sora.Sim
         public bool drift;
         public bool brake;    // speed brake: cuts thrust, adds deceleration, breaks Flow
         public bool nitro;    // spend the banked nitro gauge
+        public bool barrel;   // trigger a barrel roll (edge-triggered)
     }
 
     /// <summary>
@@ -45,6 +46,8 @@ namespace Sora.Sim
         public float boostAccel;
         public float boostBonus;   // temporary increase in top speed, e.g. 0.40 = +40%
         public float nitroTimer;   // banked nitro currently firing
+        public float barrelTimer;  // barrel roll in progress
+        public float barrelDirection; // +1 right, -1 left
 
         // Flow / combo
         public int flow;
