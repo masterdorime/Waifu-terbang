@@ -83,6 +83,7 @@ owner also touches `FlightTest.unity` and the build settings.
 |---|---|---|
 | `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
 | `GameModeSelect.unity` | `GameModeScreen` | **Built 2026-12-04** — four photographic mode cards, gold selected state, owner art. In build settings after MainMenu. |
+| `PauseMenu.unity` | `PauseScreen` | **Built 2026-12-04** — huge PAUSED, vertical action list, gameplay-time pause, multiplayer key art. Integration into FlightTest is still gameplay-owner work. |
 | `CharacterSelect.unity` | `CharacterSelectScreen` | Older layout. Needs the new reference pass. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
 | `Results.unity` | `ResultsScreen` | Older sample table. Needs the new reference pass. |
@@ -125,6 +126,10 @@ Current target screen:
 - `GameModeScreen.cs` — four photographic mode cards (Time Trial, Ghost Race, Friend
   Lobby, Multiplayer), gold focus frame, `Esc BACK` / `Enter CONFIRM`. Time Trial and Ghost
   route to Character Select; lobby/multiplayer toast until those screens exist.
+- `PauseScreen.cs` — huge PAUSED, RESUME/RESTART/CONTROLS/SETTINGS/RETURN TO LOBBY/MAIN
+  MENU. Stops gameplay time while open and restores it on resume/back. Loads the
+  multiplayer key art as its backdrop. Loading it additively over FlightTest is the
+  remaining gameplay-owner integration.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
 - `UI/Shaders/BlitAlpha.shader` — capture-time UI composite.
 - `UI/Shaders/UnlitGradient.shader` — unfogged sky/canyon plate.
@@ -324,7 +329,11 @@ hangar background. Time Trial/Ghost route to Character Select; Lobby/Multiplayer
 - This is gameplay HUD; use uGUI, not UI Toolkit. Read `SimRunner`/`PlaneState`, not edit them.
   Keep per-frame allocations out.
 
-### 8.6 Pause Menu
+### 8.6 Pause Menu — BUILT 2026-12-04
+
+Implemented as `PauseMenu.unity` / `PauseScreen.cs`. Uses the multiplayer key art as the
+backdrop, stops `Time.timeScale` while open, and restores it on resume/back. `RESUME` and
+`RESTART` load `FlightTest`; `CONTROLS`/`SETTINGS`/`RETURN TO LOBBY` are toasts.
 
 - Header `Pause Menu`.
 - Huge `PAUSED` left; hangar/jet background.
@@ -396,7 +405,7 @@ hangar background. Time Trial/Ghost route to Character Select; Lobby/Multiplayer
 **P2 - Add the missing screens (confirm ownership first)**
 - Game Mode Selection — **DONE 2026-12-04** (`GameModeSelect.unity`, `GameModeScreen`).
 - Friend Lobby.
-- Pause Menu.
+- Pause Menu — **DONE 2026-12-04** (`PauseMenu.unity`, `PauseScreen`); in-game hook pending.
 - Settings.
 - These are new scenes; the original brief only owns four. Ask the owner before adding
   scenes/build settings. A single `MenuShell` scene with screen states is an alternative if
@@ -484,6 +493,18 @@ Capture Game Mode Select 1080/720 (needs graphics, no `-nographics`):
 ... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCaptureGameMode -quit ...
 ```
 
+Build Pause Menu only:
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuSceneBuilder.BuildPauseMenuOnly -quit ...
+```
+
+Capture Pause Menu 1080/720 (needs graphics, no `-nographics`):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCapturePause -quit ...
+```
+
 Rebuild old menu scenes + roster (MainMenu now routes through the Canyon Heat builder):
 
 ```powershell
@@ -507,6 +528,7 @@ Run EditMode tests (flight sim suite):
 ## 11. Commits
 
 ```
+37cbc59 feat(ui): pause menu with paused-time state and key-art backdrop
 9dc44b7 feat(ui): game mode selection screen with owner card art
 375402e docs(ui): record Game Mode Selection scene and owner card art
 cdcb648 docs(ui): record owner logo, canyon season card and wider index
@@ -540,6 +562,8 @@ docs/mocks/mainmenu-1080.png      <- live main menu (promoted)
 docs/mocks/mainmenu-720.png
 docs/mocks/gamemode-1080.png      <- Game Mode Selection
 docs/mocks/gamemode-720.png
+docs/mocks/pause-1080.png         <- Pause Menu
+docs/mocks/pause-720.png
 docs/mocks/canyon-menu-1080.png   <- dev blockout before the card fix
 docs/mocks/canyon-menu-720.png
 docs/mocks/canyon-heat-study.png
@@ -549,6 +573,7 @@ docs/mocks/canyon-blockout.png
 
 The live menu scene is `Game/Assets/_Project/Scenes/MainMenu.unity`.
 The Game Mode scene is `Game/Assets/_Project/Scenes/GameModeSelect.unity`.
+The Pause scene is `Game/Assets/_Project/Scenes/PauseMenu.unity`.
 The dev blockout is `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
 The old three scenes remain in `Game/Assets/_Project/Scenes/`.
 

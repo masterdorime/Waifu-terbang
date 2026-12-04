@@ -75,6 +75,17 @@ Ghost/Lobby/Multiplayer use the owner-supplied Gemini images. Selected card uses
 frame + underline; `Esc` returns to MainMenu, `Enter` confirms. Time Trial/Ghost route to
 Character Select; Lobby/Multiplayer are toasts until those screens exist.
 
+## Pause Menu
+
+- `pause-1080.png` — built `PauseMenu.unity`, 1920×1080.
+- `pause-720.png` — 1280×720 check.
+- Scene: `Game/Assets/_Project/Scenes/PauseMenu.unity`.
+
+Huge `PAUSED` left, vertical RESUME/RESTART/CONTROLS/SETTINGS/RETURN TO LOBBY/MAIN MENU
+list, `Esc BACK` / `Enter SELECT` footer. Uses the multiplayer key art as the backdrop.
+The screen stops `Time.timeScale` while open; loading it additively over FlightTest is the
+remaining gameplay-owner hook.
+
 ## Why this exists
 
 The first Unity pass proved the interaction shell but used procedural greybox primitives. That was a blockout, not an art direction. This study fixes the composition, type, material language and hero scale so the Unity port has a concrete visual target.
