@@ -86,6 +86,17 @@ list, `Esc BACK` / `Enter SELECT` footer. Uses the multiplayer key art as the ba
 The screen stops `Time.timeScale` while open; loading it additively over FlightTest is the
 remaining gameplay-owner hook.
 
+## Race Results
+
+- `results-1080.png` — built `Results.unity`, 1920×1080.
+- `results-720.png` — 1280×720 check.
+- Scene: `Game/Assets/_Project/Scenes/Results.unity`.
+
+Huge yellow `1ST` with red shadow, winning time + `NEW RECORD`, BEST LAP / AVG SPEED /
+DRIFT TIME, cropped Akari portrait over the hangar plate, four-place classification panel,
+`REMATCH` / `MAIN MENU`. The times and positions are placeholder race data until the sim
+exposes a real result payload.
+
 ## Why this exists
 
 The first Unity pass proved the interaction shell but used procedural greybox primitives. That was a blockout, not an art direction. This study fixes the composition, type, material language and hero scale so the Unity port has a concrete visual target.

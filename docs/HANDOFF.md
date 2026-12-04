@@ -86,7 +86,7 @@ owner also touches `FlightTest.unity` and the build settings.
 | `PauseMenu.unity` | `PauseScreen` | **Built 2026-12-04** — huge PAUSED, vertical action list, gameplay-time pause, multiplayer key art. Integration into FlightTest is still gameplay-owner work. |
 | `CharacterSelect.unity` | `CharacterSelectScreen` | Older layout. Needs the new reference pass. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
-| `Results.unity` | `ResultsScreen` | Older sample table. Needs the new reference pass. |
+| `Results.unity` | `ResultsScreen` | **Built 2026-12-04** — 1ST/time/stats, Akari portrait, classification panel, REMATCH/MAIN MENU. Placeholder race data. |
 | `CanyonHeatBlockout.unity` | `CanyonHeatScreen` | Dev blockout of the same build. Not in build settings. |
 
 `FlightTest.unity` and `HairpinTest.unity` are gameplay scenes; do not edit them. They
@@ -130,6 +130,9 @@ Current target screen:
   MENU. Stops gameplay time while open and restores it on resume/back. Loads the
   multiplayer key art as its backdrop. Loading it additively over FlightTest is the
   remaining gameplay-owner integration.
+- `ResultsScreen.cs` — 1ST/time/NEW RECORD, BEST LAP/AVG SPEED/DRIFT TIME, Akari portrait,
+  four-place classification panel, REMATCH/MAIN MENU. Values are placeholder race data;
+  wire to a real result payload when the sim exposes one.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
 - `UI/Shaders/BlitAlpha.shader` — capture-time UI composite.
 - `UI/Shaders/UnlitGradient.shader` — unfogged sky/canyon plate.
@@ -206,7 +209,7 @@ Current target screen:
 | Low-poly mountain | `Game/Assets/_Project/UI/Models/MountainLowPoly.glb` | **CC-BY-4.0** (adventurer, Sketchfab) | Retained but **not used in the hero**: it is a detailed rock patch that reads as a wall at menu scale. Credit is in `CREDITS.md`. |
 | Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Retained as a fallback; the current menu uses `UI/Art/Sky/DuskGradient.asset` + `MenuDuskSky.mat`. |
 | Innerscene F-15 / hangar | `UI/Models/F15Eagle.glb`, `AircraftHangar.glb` | CC0 | Imported fallbacks; not in the current scene. |
-| Akari standee | `UI/Art/AkariStandee.png` | Owner-supplied reference | Not used now; kept for reference. |
+| Akari standee | `UI/Art/AkariStandee.png`; cropped `UI/Resources/AkariPortrait.png` | Owner-supplied reference | Used as the Results portrait. Confirm authorship/rights before release. |
 | SORA logo | `UI/Resources/SoraLogoLight.png` | Owner-supplied | Used as the top-left wordmark; dark wordmark recolored to paper white for the dark UI. |
 | Canyon key art | `UI/Resources/CanyonPreview.jpg` | Owner-supplied | Used as the bottom-right season-card preview. |
 
@@ -342,7 +345,10 @@ backdrop, stops `Time.timeScale` while open, and restores it on resume/back. `RE
 - Footer: `Esc BACK`, `Enter SELECT`.
 - Pause should use unscaled time and not touch gameplay state without coordination.
 
-### 8.7 Race Results
+### 8.7 Race Results — BUILT 2026-12-04
+
+Implemented as `Results.unity` / `ResultsScreen.cs`. Uses the hangar plate, the cropped
+Akari standee, placeholder race times and a four-place classification panel.
 
 - Header `Race Results`.
 - Huge yellow `1ST`; time `01:23.417` + `NEW RECORD`.
@@ -397,7 +403,8 @@ backdrop, stops `Time.timeScale` while open, and restores it on resume/back. `RE
 - Character Select: large portrait, roster strip, bio, stats, nameplate.
 - Garage / Aircraft Select: aircraft hero, left thumbnail strip, pilot portrait, stats,
   livery swatches.
-- Results: winner block, best lap/avg speed/drift time, classification with gaps.
+- Results — **DONE 2026-12-04** (`ResultsScreen`): winner block, best lap/avg speed/drift
+  time, portrait, classification with gaps; placeholder data.
 - Main Menu: keep the Canyon Heat sidebar as the entry, or adapt to the new header/card
   system. The owner’s latest references use a header + content card system; unify with the
   current sidebar rather than maintaining two languages.
@@ -505,6 +512,18 @@ Capture Pause Menu 1080/720 (needs graphics, no `-nographics`):
 ... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCapturePause -quit ...
 ```
 
+Build Results only:
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuSceneBuilder.BuildResultsOnly -quit ...
+```
+
+Capture Results 1080/720 (needs graphics, no `-nographics`):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCaptureResults -quit ...
+```
+
 Rebuild old menu scenes + roster (MainMenu now routes through the Canyon Heat builder):
 
 ```powershell
@@ -528,6 +547,7 @@ Run EditMode tests (flight sim suite):
 ## 11. Commits
 
 ```
+01cdaa2 feat(ui): race results screen with winner, portrait and classification
 37cbc59 feat(ui): pause menu with paused-time state and key-art backdrop
 9dc44b7 feat(ui): game mode selection screen with owner card art
 375402e docs(ui): record Game Mode Selection scene and owner card art
@@ -564,6 +584,8 @@ docs/mocks/gamemode-1080.png      <- Game Mode Selection
 docs/mocks/gamemode-720.png
 docs/mocks/pause-1080.png         <- Pause Menu
 docs/mocks/pause-720.png
+docs/mocks/results-1080.png       <- Race Results
+docs/mocks/results-720.png
 docs/mocks/canyon-menu-1080.png   <- dev blockout before the card fix
 docs/mocks/canyon-menu-720.png
 docs/mocks/canyon-heat-study.png
@@ -574,6 +596,7 @@ docs/mocks/canyon-blockout.png
 The live menu scene is `Game/Assets/_Project/Scenes/MainMenu.unity`.
 The Game Mode scene is `Game/Assets/_Project/Scenes/GameModeSelect.unity`.
 The Pause scene is `Game/Assets/_Project/Scenes/PauseMenu.unity`.
+The Results scene is `Game/Assets/_Project/Scenes/Results.unity`.
 The dev blockout is `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
 The old three scenes remain in `Game/Assets/_Project/Scenes/`.
 

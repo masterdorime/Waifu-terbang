@@ -38,6 +38,7 @@ Iosevka is by be5invis and contributors, distributed under the SIL Open Font Lic
 |---|---|---|
 | Sora Circuit GP logo | `Game/Assets/_Project/UI/Resources/SoraLogoLight.png` | Owner-supplied PNG. The dark wordmark was recolored to paper white for the dark UI; red, grey and geometry are unchanged. Confirm authorship/rights before release. |
 | Canyon circuit key art | `Game/Assets/_Project/UI/Resources/CanyonPreview.jpg` | Owner-supplied JPEG. Used as the season-card preview and the Time Trial card. Confirm authorship/rights before release. |
+| Akari standee | `Game/Assets/_Project/UI/Art/AkariStandee.png`; cropped `UI/Resources/AkariPortrait.png` | Owner-supplied character art. Used as the Results winner portrait. Confirm authorship/rights before release. |
 | Game Mode cards — ghost / lobby / multiplayer | `Game/Assets/_Project/UI/Resources/GameModeGhost.jpg`, `GameModeLobby.jpg`, `GameModeMultiplayer.jpg` | Owner-supplied Gemini-generated images. Confirm authorship/rights before release. |
 | Game Mode hangar background | `Game/Assets/_Project/UI/Resources/GameModeBackground.jpg` | Owner-supplied hangar image. Confirm authorship/rights before release. |
 
