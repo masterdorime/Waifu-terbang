@@ -133,8 +133,8 @@ namespace Sora.UI
             var wedge = Img(root, "Wedge", MenuTheme.Alpha(MenuTheme.S2, 1f), 0f, 0f, 0f, 0f);
             var wrt = wedge.rectTransform;
             wrt.pivot = new Vector2(0.5f, 0.5f);
-            wrt.anchoredPosition = new Vector2(1740f, 540f);
-            wrt.sizeDelta = new Vector2(780f, 1900f);
+            wrt.anchoredPosition = new Vector2(1880f, 540f);
+            wrt.sizeDelta = new Vector2(120f, 1200f);
             wrt.localRotation = Quaternion.Euler(0f, 0f, -12f);
         }
 
@@ -250,12 +250,12 @@ namespace Sora.UI
                 if (_skill[i] != null)
                     Raw(root, "Skill" + i, _skill[i], Color.white, x, 352f, 64f, 64f,
                         new Rect(0f, 0f, 1f, 1f));
-                Txt(root, "SkillLabel" + i, SkillLabels[i], MenuFonts.DisplayCondensedSemi, 12f,
+                Txt(root, "SkillLabel" + i, SkillLabels[i], MenuFonts.DisplayCondensedSemi, 13f,
                     MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                    x, 326f, 80f, 16f, 1f);
-                Txt(root, "SkillKey" + i, SkillKeys[i], MenuFonts.Mono, 8f,
+                    x, 326f, 84f, 17f, 1f);
+                Txt(root, "SkillKey" + i, SkillKeys[i], MenuFonts.Mono, 9f,
                     MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                    x, 310f, 80f, 14f, 2f);
+                    x, 309f, 84f, 15f, 2f);
             }
 
             _ghostNumber = Txt(root, "GhostNumber", "01", MenuFonts.DisplayCondensed, 180f,
@@ -290,21 +290,13 @@ namespace Sora.UI
 
         void BuildRightPanel(Transform root)
         {
-            var jet = Resources.Load<Texture2D>("JetSilhouette");
-            if (jet != null)
-            {
-                var jetArt = Raw(root, "JetWedge", jet, MenuTheme.Alpha(MenuTheme.A1, 0.12f),
-                    1450f, 560f, 380f, 380f, new Rect(0f, 0f, 1f, 1f));
-                jetArt.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -10f);
-            }
-
             _flow = Txt(root, "Flow", "05", MenuFonts.DisplayCondensed, 190f,
                 MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
                 1250f, 760f, 320f, 220f, -6f);
-            Txt(root, "FlowTag", "FLOW TIER", MenuFonts.LabelCondensed, 11f,
+            Txt(root, "FlowTag", "FLOW TIER", MenuFonts.LabelCondensed, 12f,
                 MenuTheme.Alpha(MenuTheme.A1, 0.85f), TextAlignmentOptions.Left,
                 1258f, 738f, 200f, 16f, 7f);
-            _flowTag = Txt(root, "FlowIdentity", "SUNLINE", MenuFonts.DisplayCondensedSemi, 13f,
+            _flowTag = Txt(root, "FlowIdentity", "SUNLINE", MenuFonts.DisplayCondensedSemi, 14f,
                 MenuTheme.Alpha(MenuTheme.R2, 1f), TextAlignmentOptions.Left,
                 1450f, 738f, 200f, 18f, 4f);
 
@@ -322,21 +314,23 @@ namespace Sora.UI
 
             for (int i = 0; i < 4; i++)
             {
-                float x = 1300f + (i % 2) * 170f;
+                float x = 1300f + (i % 2) * 250f;
                 float y = 500f - (i / 2) * 150f;
-                Img(root, "LoadoutCard" + i, MenuTheme.Alpha(MenuTheme.A2, 0.94f),
-                    x, y, 150f, 120f);
+                Img(root, "LoadoutCard" + i, MenuTheme.Alpha(MenuTheme.A5, 0.20f),
+                    x, y, 240f, 130f);
+                UiFactory.Frame(root, "LoadoutFrame" + i, MenuTheme.Alpha(MenuTheme.A3, 0.50f),
+                    x, y, 240f, 130f);
                 Img(root, "LoadoutTop" + i, MenuTheme.Alpha(MenuTheme.S2, 1f),
-                    x, y + 116f, 150f, 4f);
+                    x, y + 126f, 240f, 4f);
                 if (_loadout[i] != null)
                     Raw(root, "LoadoutIcon" + i, _loadout[i], Color.white,
-                        x + 10f, y + 66f, 38f, 38f, new Rect(0f, 0f, 1f, 1f));
-                Txt(root, "LoadoutLabel" + i, LoadoutLabels[i], MenuFonts.LabelCondensed, 8f,
-                    MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                    x + 10f, y + 50f, 130f, 12f, 4f);
-                var value = Txt(root, "LoadoutValue" + i, "--", MenuFonts.DisplayCondensedSemi, 12f,
-                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                    x + 10f, y + 30f, 130f, 18f, 1f);
+                        x + 12f, y + 80f, 36f, 36f, new Rect(0f, 0f, 1f, 1f));
+                Txt(root, "LoadoutLabel" + i, LoadoutLabels[i], MenuFonts.LabelCondensed, 9f,
+                    MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
+                    x + 12f, y + 56f, 216f, 12f, 4f);
+                var value = Txt(root, "LoadoutValue" + i, "--", MenuFonts.DisplayCondensedSemi, 14f,
+                    MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
+                    x + 12f, y + 27f, 216f, 20f, 1f);
                 switch (i)
                 {
                     case 0: _airframe = value; break;
@@ -346,14 +340,9 @@ namespace Sora.UI
                 }
             }
 
-            Txt(root, "Mastery", "MASTERY  //  0 / 5", MenuFonts.LabelCondensed, 9f,
+            Txt(root, "Mastery", "MASTERY  //  0 / 5", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A1, 0.75f), TextAlignmentOptions.Left,
-                1300f, 310f, 250f, 16f, 5f);
-
-            var vertical = Txt(root, "VerticalBrand", "SORA", MenuFonts.DisplayCondensed, 100f,
-                MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Center,
-                1660f, 180f, 120f, 620f, -2f);
-            vertical.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                1300f, 298f, 250f, 16f, 5f);
         }
 
         void BuildBottomBar(Transform root)
