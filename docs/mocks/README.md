@@ -103,10 +103,12 @@ exposes a real result payload.
 - `character-select-720.png` — 1280×720 check.
 - Scene: `Game/Assets/_Project/Scenes/CharacterSelect.unity`.
 
-Large Akari portrait/dossier on the left and a 2×2 roster on the right. Focus previews the
-pilot; the gold frame marks the focused card; Enter commits and goes to Garage. Roster is
-AKARI / REN / MIRA / GHOST. Ren and Mira use face crops from the lobby key art; Ghost uses
-the ghost-jet card.
+Reference-style Pilot Overview on a light paper dossier: four-pilot strip across the top,
+dark Akari portrait panel in the centre, flight dossier on the left (SPEED/HANDLING/DRIFT/
+BOOST, best lap/wins/peak flow, four keybound mechanics), and FLOW `05` + yellow wedge +
+aircraft loadout on the right. Focus previews the pilot; the yellow ring marks the focused
+portrait; Enter commits and goes to Garage. Roster is AKARI / REN / MIRA / GHOST. Ren and
+Mira use face crops from the lobby key art; Ghost uses the ghost-jet card.
 
 ## Why this exists
 

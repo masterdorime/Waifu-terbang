@@ -84,7 +84,7 @@ owner also touches `FlightTest.unity` and the build settings.
 | `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
 | `GameModeSelect.unity` | `GameModeScreen` | **Built 2026-12-04** — four photographic mode cards, gold selected state, owner art. In build settings after MainMenu. |
 | `PauseMenu.unity` | `PauseScreen` | **Built 2026-12-04** — huge PAUSED, vertical action list, gameplay-time pause, multiplayer key art. Integration into FlightTest is still gameplay-owner work. |
-| `CharacterSelect.unity` | `CharacterSelectScreen` | **Built 2026-12-04** — large Akari portrait, dossier, 2×2 roster cards, gold focus, Enter selects and goes to Garage. |
+| `CharacterSelect.unity` | `CharacterSelectScreen` | **Pilot Overview 2026-12-04** — light paper dossier, four-pilot strip, dark Akari portrait panel, flight stats/mechanics, flow/loadout. Enter selects and goes to Garage. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
 | `Results.unity` | `ResultsScreen` | **Built 2026-12-04** — 1ST/time/stats, Akari portrait, classification panel, REMATCH/MAIN MENU. Placeholder race data. |
 | `CanyonHeatBlockout.unity` | `CanyonHeatScreen` | Dev blockout of the same build. Not in build settings. |
@@ -133,9 +133,11 @@ Current target screen:
 - `ResultsScreen.cs` — 1ST/time/NEW RECORD, BEST LAP/AVG SPEED/DRIFT TIME, Akari portrait,
   four-place classification panel, REMATCH/MAIN MENU. Values are placeholder race data;
   wire to a real result payload when the sim exposes one.
-- `CharacterSelectScreen.cs` — large portrait/dossier on the left, 2×2 roster cards on the
-  right. Focus previews the pilot; Enter commits `MenuSession.SelectedIndex` and goes to
-  Garage. Roster is now AKARI / REN / MIRA / GHOST.
+- `CharacterSelectScreen.cs` — reference-style Pilot Overview: light paper page, top
+  four-pilot strip, dark Akari portrait panel, left flight dossier (SPEED/HANDLING/DRIFT/
+  BOOST, best lap/wins/peak flow, keybound mechanics), right FLOW `05` + yellow wedge +
+  aircraft loadout. Focus previews; Enter commits `MenuSession.SelectedIndex` and goes to
+  Garage. Roster is AKARI / REN / MIRA / GHOST.
 - `RosterFactory` now has four pilots: AKARI / SUNLINE / KESTREL-07, REN, MIRA and GHOST.
   This changes the main-menu pairing from CANTI/MIG-35 to AKARI/KESTREL-07.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
@@ -311,9 +313,11 @@ hangar background. Time Trial/Ghost route to Character Select; Lobby/Multiplayer
 
 ### 8.3 Character Select — BUILT 2026-12-04
 
-Implemented as `CharacterSelect.unity` / `CharacterSelectScreen.cs`. Focus previews the
-pilot; Enter commits and goes to Garage. Akari uses the standee; Ren/Mira use the lobby
-key-art face crops; Ghost uses the ghost-jet card.
+Implemented as a reference-style **Pilot Overview** on a light paper dossier:
+four-pilot strip, dark Akari portrait panel, left flight dossier (SPEED/HANDLING/DRIFT/
+BOOST, best lap/wins/peak flow, four keybound mechanics), right FLOW `05` + yellow wedge +
+aircraft loadout. Focus previews the pilot; Enter commits and goes to Garage. Akari uses
+the standee; Ren/Mira use the lobby key-art face crops; Ghost uses the ghost-jet card.
 
 - Header `Character Select`.
 - Large Akari portrait left/center, cropped; nameplate `AKARI` and red `// SUNLINE`.
@@ -409,8 +413,9 @@ Akari standee, placeholder race times and a four-place classification panel.
   menu; move the ladder to a future Season/Event screen if it is kept.
 
 **P1 — Build the four core screens in the new reference grammar**
-- Character Select — **DONE 2026-12-04** (`CharacterSelectScreen`): large Akari portrait,
-  dossier, 2×2 roster cards, gold focus, Enter selects and goes to Garage.
+- Character Select — **DONE 2026-12-04** (`CharacterSelectScreen`): light Pilot Overview,
+  four-pilot strip, dark Akari portrait panel, flight dossier/mechanics, FLOW/loadout.
+  Focus previews; Enter selects and goes to Garage.
 - Garage / Aircraft Select: aircraft hero, left thumbnail strip, pilot portrait, stats,
   livery swatches.
 - Results — **DONE 2026-12-04** (`ResultsScreen`): winner block, best lap/avg speed/drift
@@ -569,6 +574,7 @@ Run EditMode tests (flight sim suite):
 ## 11. Commits
 
 ```
+1cc3e43 feat(ui): reference-style pilot overview for character select
 23a25e8 feat(ui): character select with portrait dossier and four-pilot roster
 a3d32f9 fix(ui): make results classification times readable and unclipped
 01cdaa2 feat(ui): race results screen with winner, portrait and classification
