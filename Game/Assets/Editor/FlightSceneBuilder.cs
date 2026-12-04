@@ -34,21 +34,56 @@ public static class FlightSceneBuilder
         Build(CircuitPath, CourseShape.Circuit, radius: 600f, straight: 0f,
               halfWidth: 55f, wallHeight: 140f, circuit: Waypoints);
 
+    /// <summary>
+    /// Autodromo di Tarnow layout, taken from a Lapwerks track definition (42 nodes),
+    /// scaled x1.152 to land at ~7000 m (63 s a lap at 400 km/h) and rotated so the loop
+    /// begins on the original start node. Elevation is recorded in comments but the
+    /// corridor is still planar; supporting height is the next step.
+    /// </summary>
     static readonly Vector2[] Waypoints =
     {
-        new Vector2(0f, 0f),
-        new Vector2(1200f, 0f),
-        new Vector2(1800f, 400f),
-        new Vector2(2000f, 1100f),
-        new Vector2(1600f, 1600f),
-        new Vector2(1900f, 2200f),
-        new Vector2(1400f, 2600f),
-        new Vector2(700f, 2550f),
-        new Vector2(250f, 2100f),
-        new Vector2(450f, 1600f),
-        new Vector2(-100f, 1250f),
-        new Vector2(-350f, 600f),
-        new Vector2(-250f, 200f)
+        new Vector2(826.7f, 1400.7f),   // elev 3.1
+        new Vector2(657.4f, 1202.8f),   // elev 22.5
+        new Vector2(480.6f, 1206.7f),   // elev 45.9
+        new Vector2(306.2f, 1207.1f),   // elev 68.7
+        new Vector2(56.8f, 1281.8f),    // elev 51.5
+        new Vector2(198.0f, 1159.5f),   // elev 63.8
+        new Vector2(325.8f, 947.6f),    // elev 61.9
+        new Vector2(425.1f, 814.1f),    // elev 40.3
+        new Vector2(617.8f, 761.4f),    // elev 14.1
+        new Vector2(548.9f, 486.5f),    // elev -10.5
+        new Vector2(573.5f, 292.4f),    // elev 14.7
+        new Vector2(597.9f, 98.3f),     // elev 41.1
+        new Vector2(745.1f, 160.1f),    // elev 61.9
+        new Vector2(892.3f, 222.1f),    // elev 51.0
+        new Vector2(1039.4f, 284.0f),   // elev 44.7
+        new Vector2(1037.8f, 420.4f),   // elev 26.7
+        new Vector2(1036.2f, 556.8f),   // elev 14.1
+        new Vector2(1034.5f, 693.3f),   // elev 7.7
+        new Vector2(1155.7f, 626.8f),   // elev 26.3
+        new Vector2(1317.3f, 538.1f),   // elev 48.8
+        new Vector2(1478.9f, 449.5f),   // elev 42.6
+        new Vector2(1522.9f, 437.6f),   // elev 42.4
+        new Vector2(1535.0f, 368.4f),   // elev 40.1
+        new Vector2(1577.7f, 397.9f),   // elev 36.0
+        new Vector2(1602.8f, 381.5f),   // elev 32.9
+        new Vector2(1797.4f, 274.8f),   // elev 36.1
+        new Vector2(1725.1f, 391.4f),   // elev 37.6
+        new Vector2(1824.9f, 340.0f),   // elev 38.0
+        new Vector2(1883.8f, 575.9f),   // elev 55.2
+        new Vector2(1977.8f, 616.7f),   // elev 41.4
+        new Vector2(1919.8f, 761.4f),   // elev 20.4
+        new Vector2(1861.9f, 906.0f),   // elev 0.0
+        new Vector2(1728.7f, 920.8f),   // elev -4.9
+        new Vector2(1595.5f, 935.5f),   // elev 13.1
+        new Vector2(1462.5f, 950.3f),   // elev 30.4
+        new Vector2(1461.7f, 1116.4f),  // elev 13.6
+        new Vector2(1460.7f, 1282.6f),  // elev 12.1
+        new Vector2(1459.9f, 1448.8f),  // elev 14.1
+        new Vector2(1412.4f, 1317.9f),  // elev 17.7
+        new Vector2(1411.0f, 1183.2f),  // elev 18.1
+        new Vector2(1187.8f, 1190.9f),  // elev 41.3
+        new Vector2(882.4f, 1179.8f)    // elev 27.1
     };
 
     [MenuItem("Sora/Build/Flight Test Scene (ring)")]

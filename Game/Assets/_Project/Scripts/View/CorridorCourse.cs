@@ -146,6 +146,21 @@ namespace Sora.Gameplay
             ((rgb >> 8) & 0xFF) / 255f,
             (rgb & 0xFF) / 255f);
 
+        // Baked light direction, matching the sun's rotation so the vertex-shaded canyon and
+        // the lit props agree.
+        static readonly Vector3 BakedLight = new Vector3(-0.36f, 0.74f, -0.57f).normalized;
+
+        /// <summary>
+        /// Directional shading baked into the vertex colour. Flat faces keep hard edges because
+        /// every quad owns its vertices, and the canyon needs no realtime lights or shadows.
+        /// </summary>
+        static Color Shade(Color baseColor, Vector3 normal)
+        {
+            float lambert = Mathf.Clamp01(Vector3.Dot(normal.normalized, BakedLight));
+            float v = 0.42f + 0.58f * lambert;
+            return new Color(baseColor.r * v, baseColor.g * v, baseColor.b * v, 1f);
+        }
+
         struct Sample
         {
             public Vector3 position;
@@ -395,6 +410,7 @@ namespace Sora.Gameplay
             BuildSamples(segs);
 
             var verts = new List<Vector3>(segs * 16);
+            var colors = new List<Color>(segs * 16);
             var subs = new List<int>[SubCount];
             for (int i = 0; i < SubCount; i++) subs[i] = new List<int>(segs * 6);
 
