@@ -123,13 +123,17 @@ namespace Sora.UI
 
         void BuildClassification(Transform root)
         {
-            UiFactory.Panel(root, "ClassPanel", MenuTheme.Alpha(MenuTheme.A1, 0.58f),
+            UiFactory.Panel(root, "ClassPanel", MenuTheme.Alpha(MenuTheme.A1, 0.84f),
                 1390f, 540f, 1920f - 1856f, 1080f - 810f);
 
-            Txt(root, "ClassTag", "CLASSIFICATION", MenuFonts.LabelCondensed, 13f,
-                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                1420f, 786f, 436f, 18f, 8f);
-            Rule(root, "ClassRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 1420f, 778f, 436f, 1f);
+            Txt(root, "ClassTag", "CLASSIFICATION", MenuFonts.LabelCondensed, 14f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                1420f, 786f, 240f, 18f, 8f);
+            Txt(root, "ClassTimeTag", "TIME / GAP", MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
+                1660f, 786f, 170f, 18f, 6f);
+            Rule(root, "ClassRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 1420f, 778f, 436f, 1f);
+            Rule(root, "ClassColumn", MenuTheme.Alpha(MenuTheme.A3, 0.3f), 1648f, 540f, 1f, 238f);
 
             string[] positions = { "01", "02", "03", "04" };
             string[] names = { "AKARI", "REN", "MIRA", "GHOST" };
@@ -142,20 +146,20 @@ namespace Sora.UI
                 if (winner)
                 {
                     Img(root, "WinnerMark", MenuTheme.Alpha(MenuTheme.S2, 1f), 1408f, y, 3f, 40f);
-                    UiFactory.Panel(root, "WinnerRow", MenuTheme.Alpha(MenuTheme.S2, 0.06f),
+                    UiFactory.Panel(root, "WinnerRow", MenuTheme.Alpha(MenuTheme.S2, 0.10f),
                         1420f, y - 2f, 64f, 1080f - (y + 42f));
                 }
 
-                Txt(root, "Pos" + i, positions[i], MenuFonts.Mono, 13f,
-                    MenuTheme.Alpha(winner ? MenuTheme.S2 : MenuTheme.A4, 1f),
-                    TextAlignmentOptions.Left, 1420f, y + 11f, 40f, 20f, 0f);
-                Txt(root, "Name" + i, names[i], MenuFonts.DisplayCondensedSemi, 19f,
+                Txt(root, "Pos" + i, positions[i], MenuFonts.Mono, 14f,
+                    MenuTheme.Alpha(winner ? MenuTheme.S2 : MenuTheme.A5, 1f),
+                    TextAlignmentOptions.Left, 1420f, y + 10f, 40f, 20f, 0f);
+                Txt(root, "Name" + i, names[i], MenuFonts.DisplayCondensedSemi, 20f,
                     MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                    1474f, y + 8f, 220f, 26f, 1f);
-                Txt(root, "Time" + i, times[i], MenuFonts.Mono, 13f,
-                    MenuTheme.Alpha(winner ? MenuTheme.A6 : MenuTheme.A5, 1f),
-                    TextAlignmentOptions.Right, 1720f, y + 11f, 136f, 20f, 0f);
-                Rule(root, "ClassRowRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.35f),
+                    1474f, y + 8f, 170f, 26f, 1f);
+                Txt(root, "Time" + i, times[i], MenuFonts.Mono, 16f,
+                    MenuTheme.Alpha(MenuTheme.A6, winner ? 1f : 0.92f),
+                    TextAlignmentOptions.Right, 1660f, y + 9f, 170f, 22f, 0f);
+                Rule(root, "ClassRowRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.5f),
                     1420f, y - 3f, 436f, 1f);
             }
         }
