@@ -60,6 +60,13 @@ namespace Sora.UI.EditorTools
             Capture("Assets/_Project/Scenes/Results.unity", "sora-results-720.png", 1280, 720);
         }
 
+        [MenuItem("Sora/UI/Capture Character Select (EditMode)")]
+        public static void EditModeCaptureCharacterSelect()
+        {
+            Capture("Assets/_Project/Scenes/CharacterSelect.unity", "sora-character-select-1080.png", 1920, 1080);
+            Capture("Assets/_Project/Scenes/CharacterSelect.unity", "sora-character-select-720.png", 1280, 720);
+        }
+
         static void Capture(string scenePath, string fileName, int width = 1920, int height = 1080)
         {
             EditorSceneManager.OpenScene(scenePath);

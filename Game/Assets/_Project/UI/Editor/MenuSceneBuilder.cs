@@ -71,6 +71,24 @@ namespace Sora.UI.EditorTools
             Debug.Log("[Sora] GameModeSelect built.");
         }
 
+        [MenuItem("Sora/Build/UI Character Select Only")]
+        public static void BuildCharacterSelectOnly()
+        {
+            if (!EnsureTmpEssentials())
+            {
+                Debug.LogError("[Sora] TMP Essential Resources are missing. CharacterSelect was not built.");
+                return;
+            }
+            EnsureFolders();
+            EnsureFonts();
+            EnsureRoster();
+            BuildCharacterSelect();
+            RebuildBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Sora] CharacterSelect built.");
+        }
+
         [MenuItem("Sora/Build/UI Results Only")]
         public static void BuildResultsOnly()
         {
@@ -291,7 +309,7 @@ namespace Sora.UI.EditorTools
         }
 
         static void BuildCharacterSelect() =>
-            BuildScene<CharacterSelectScreen>(CharacterSelectPath, MenuBackdrop.BackdropMode.Hangar);
+            BuildOverlayScene<CharacterSelectScreen>(CharacterSelectPath);
 
         static void BuildGarage() =>
             BuildScene<GarageScreen>(GaragePath, MenuBackdrop.BackdropMode.Hangar);

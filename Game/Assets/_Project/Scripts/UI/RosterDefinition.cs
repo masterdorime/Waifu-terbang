@@ -47,11 +47,11 @@ namespace Sora.UI
             {
                 new PilotDefinition
                 {
-                    id = "canti",
-                    pilotName = "CANTI",
-                    callsign = "ATOMIC",
-                    aircraftName = "MIG-35",
-                    aircraftClass = "MULTIROLE",
+                    id = "akari",
+                    pilotName = "AKARI",
+                    callsign = "SUNLINE",
+                    aircraftName = "KESTREL-07",
+                    aircraftClass = "INTERCEPTOR",
                     number = "01",
                     liveryMain = MenuTheme.Solid(MenuTheme.B4),
                     liverySecondary = MenuTheme.Solid(MenuTheme.E2),
@@ -59,10 +59,10 @@ namespace Sora.UI
                     signature = MenuTheme.Solid(MenuTheme.B4),
                     statSpeed = 4,
                     statTurn = 4,
-                    statBoost = 3,
-                    driftProfile = "Runs on atomic batteries. Never flinches.",
-                    ultimateName = "ATOMIC KNUCKLE",
-                    bio = "A robot with a guitar case and no patience for formation flying."
+                    statBoost = 5,
+                    driftProfile = "Holds the line. Never over-corrects.",
+                    ultimateName = "SUNLINE BREAK",
+                    bio = "A calm pilot, always one step ahead."
                 },
                 new PilotDefinition
                 {
@@ -101,6 +101,25 @@ namespace Sora.UI
                     driftProfile = "Holds the sweet spot. Wide arcs.",
                     ultimateName = "SOLAR COMET",
                     bio = "Reads the canyon like weather. Never lifts early."
+                },
+                new PilotDefinition
+                {
+                    id = "ghost",
+                    pilotName = "GHOST",
+                    callsign = "NULL",
+                    aircraftName = "SPECTRE-00",
+                    aircraftClass = "UNREGISTERED",
+                    number = "00",
+                    liveryMain = MenuTheme.Solid(MenuTheme.A2),
+                    liverySecondary = MenuTheme.Solid(MenuTheme.A3),
+                    liveryAccent = MenuTheme.Solid(MenuTheme.A5),
+                    signature = MenuTheme.Solid(MenuTheme.A5),
+                    statSpeed = 4,
+                    statTurn = 5,
+                    statBoost = 5,
+                    driftProfile = "Appears where your line used to be.",
+                    ultimateName = "GHOST PATTERN",
+                    bio = "A telemetry echo. No callsign, no face."
                 }
             };
             return roster;

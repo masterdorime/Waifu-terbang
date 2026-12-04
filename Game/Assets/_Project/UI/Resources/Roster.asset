@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Roster
   m_EditorClassIdentifier: Assembly-CSharp::Sora.UI.RosterDefinition
   pilots:
-  - id: canti
-    pilotName: CANTI
-    callsign: ATOMIC
-    aircraftName: MIG-35
-    aircraftClass: MULTIROLE
+  - id: akari
+    pilotName: AKARI
+    callsign: SUNLINE
+    aircraftName: KESTREL-07
+    aircraftClass: INTERCEPTOR
     number: 01
     liveryMain: {r: 0.78431374, g: 0.3764706, b: 0.4392157, a: 1}
     liverySecondary: {r: 0.78431374, g: 0.72156864, b: 0.72156864, a: 1}
@@ -25,10 +25,10 @@ MonoBehaviour:
     signature: {r: 0.78431374, g: 0.3764706, b: 0.4392157, a: 1}
     statSpeed: 4
     statTurn: 4
-    statBoost: 3
-    driftProfile: Runs on atomic batteries. Never flinches.
-    ultimateName: ATOMIC KNUCKLE
-    bio: A robot with a guitar case and no patience for formation flying.
+    statBoost: 5
+    driftProfile: Holds the line. Never over-corrects.
+    ultimateName: SUNLINE BREAK
+    bio: A calm pilot, always one step ahead.
   - id: ren
     pilotName: REN
     callsign: NIGHTJAR
@@ -61,3 +61,19 @@ MonoBehaviour:
     driftProfile: Holds the sweet spot. Wide arcs.
     ultimateName: SOLAR COMET
     bio: Reads the canyon like weather. Never lifts early.
+  - id: ghost
+    pilotName: GHOST
+    callsign: NULL
+    aircraftName: SPECTRE-00
+    aircraftClass: UNREGISTERED
+    number: 00
+    liveryMain: {r: 0.13725491, g: 0.14901961, b: 0.16862746, a: 1}
+    liverySecondary: {r: 0.24313726, g: 0.2627451, b: 0.28235295, a: 1}
+    liveryAccent: {r: 0.6627451, g: 0.6784314, b: 0.65882355, a: 1}
+    signature: {r: 0.6627451, g: 0.6784314, b: 0.65882355, a: 1}
+    statSpeed: 4
+    statTurn: 5
+    statBoost: 5
+    driftProfile: Appears where your line used to be.
+    ultimateName: GHOST PATTERN
+    bio: A telemetry echo. No callsign, no face.
