@@ -53,6 +53,13 @@ namespace Sora.UI.EditorTools
             Capture("Assets/_Project/Scenes/PauseMenu.unity", "sora-pause-720.png", 1280, 720);
         }
 
+        [MenuItem("Sora/UI/Capture Results (EditMode)")]
+        public static void EditModeCaptureResults()
+        {
+            Capture("Assets/_Project/Scenes/Results.unity", "sora-results-1080.png", 1920, 1080);
+            Capture("Assets/_Project/Scenes/Results.unity", "sora-results-720.png", 1280, 720);
+        }
+
         static void Capture(string scenePath, string fileName, int width = 1920, int height = 1080)
         {
             EditorSceneManager.OpenScene(scenePath);

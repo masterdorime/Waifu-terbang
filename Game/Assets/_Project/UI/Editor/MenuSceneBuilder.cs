@@ -71,6 +71,24 @@ namespace Sora.UI.EditorTools
             Debug.Log("[Sora] GameModeSelect built.");
         }
 
+        [MenuItem("Sora/Build/UI Results Only")]
+        public static void BuildResultsOnly()
+        {
+            if (!EnsureTmpEssentials())
+            {
+                Debug.LogError("[Sora] TMP Essential Resources are missing. Results was not built.");
+                return;
+            }
+            EnsureFolders();
+            EnsureFonts();
+            EnsureRoster();
+            BuildResults();
+            RebuildBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Sora] Results built.");
+        }
+
         [MenuItem("Sora/Build/UI Pause Menu Only")]
         public static void BuildPauseMenuOnly()
         {
@@ -279,7 +297,7 @@ namespace Sora.UI.EditorTools
             BuildScene<GarageScreen>(GaragePath, MenuBackdrop.BackdropMode.Hangar);
 
         static void BuildResults() =>
-            BuildScene<ResultsScreen>(ResultsPath, MenuBackdrop.BackdropMode.Podium);
+            BuildOverlayScene<ResultsScreen>(ResultsPath);
 
         static void BuildScene<T>(string scenePath, MenuBackdrop.BackdropMode mode) where T : MenuScreen
         {
