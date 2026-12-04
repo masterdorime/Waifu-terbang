@@ -6,6 +6,7 @@ namespace Sora.UI
     {
         public const string MainMenu = "MainMenu";
         public const string GameMode = "GameModeSelect";
+        public const string Pause = "PauseMenu";
         public const string CharacterSelect = "CharacterSelect";
         public const string Garage = "Garage";
         public const string Results = "Results";

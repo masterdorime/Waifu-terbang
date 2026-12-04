@@ -20,6 +20,7 @@ namespace Sora.UI.EditorTools
         {
             { "Assets/_Project/Scenes/MainMenu.unity", "sora-mainmenu.png" },
             { "Assets/_Project/Scenes/GameModeSelect.unity", "sora-gamemode-1080.png" },
+            { "Assets/_Project/Scenes/PauseMenu.unity", "sora-pause-1080.png" },
             { "Assets/_Project/Scenes/CharacterSelect.unity", "sora-character-select.png" },
             { "Assets/_Project/Scenes/Garage.unity", "sora-garage.png" },
             { "Assets/_Project/Scenes/Results.unity", "sora-results.png" }
@@ -43,6 +44,13 @@ namespace Sora.UI.EditorTools
         {
             Capture("Assets/_Project/Scenes/GameModeSelect.unity", "sora-gamemode-1080.png", 1920, 1080);
             Capture("Assets/_Project/Scenes/GameModeSelect.unity", "sora-gamemode-720.png", 1280, 720);
+        }
+
+        [MenuItem("Sora/UI/Capture Pause Menu (EditMode)")]
+        public static void EditModeCapturePause()
+        {
+            Capture("Assets/_Project/Scenes/PauseMenu.unity", "sora-pause-1080.png", 1920, 1080);
+            Capture("Assets/_Project/Scenes/PauseMenu.unity", "sora-pause-720.png", 1280, 720);
         }
 
         static void Capture(string scenePath, string fileName, int width = 1920, int height = 1080)

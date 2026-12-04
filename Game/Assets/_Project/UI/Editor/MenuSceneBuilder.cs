@@ -23,6 +23,7 @@ namespace Sora.UI.EditorTools
         const string DataDir = UiDir + "/Resources";
         const string MainMenuPath = CanyonHeatSceneBuilder.MainMenuScenePath;
         const string GameModeSelectPath = ScenesDir + "/GameModeSelect.unity";
+        const string PauseMenuPath = ScenesDir + "/PauseMenu.unity";
         const string CharacterSelectPath = ScenesDir + "/CharacterSelect.unity";
         const string GaragePath = ScenesDir + "/Garage.unity";
         const string ResultsPath = ScenesDir + "/Results.unity";
@@ -41,6 +42,7 @@ namespace Sora.UI.EditorTools
             EnsureRoster();
             BuildMainMenu();
             BuildGameModeSelect();
+            BuildPauseMenu();
             BuildCharacterSelect();
             BuildGarage();
             BuildResults();
@@ -69,6 +71,24 @@ namespace Sora.UI.EditorTools
             Debug.Log("[Sora] GameModeSelect built.");
         }
 
+        [MenuItem("Sora/Build/UI Pause Menu Only")]
+        public static void BuildPauseMenuOnly()
+        {
+            if (!EnsureTmpEssentials())
+            {
+                Debug.LogError("[Sora] TMP Essential Resources are missing. PauseMenu was not built.");
+                return;
+            }
+            EnsureFolders();
+            EnsureFonts();
+            EnsureRoster();
+            BuildPauseMenu();
+            RebuildBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Sora] PauseMenu built.");
+        }
+
         [MenuItem("Sora/Build/UI Main Menu Only")]
         public static void BuildMainMenuOnly()
         {
@@ -82,6 +102,7 @@ namespace Sora.UI.EditorTools
             EnsureRoster();
             BuildMainMenu();
             BuildGameModeSelect();
+            BuildPauseMenu();
             BuildCharacterSelect();
             BuildGarage();
             BuildResults();
@@ -213,7 +234,13 @@ namespace Sora.UI.EditorTools
         // Routing it here keeps BuildAll from regressing the promoted scene.
         static void BuildMainMenu() { CanyonHeatSceneBuilder.BuildInto(MainMenuPath); }
 
-        static void BuildGameModeSelect()
+        static void BuildGameModeSelect() =>
+            BuildOverlayScene<GameModeScreen>(GameModeSelectPath);
+
+        static void BuildPauseMenu() =>
+            BuildOverlayScene<PauseScreen>(PauseMenuPath);
+
+        static void BuildOverlayScene<T>(string scenePath) where T : MenuScreen
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -239,10 +266,10 @@ namespace Sora.UI.EditorTools
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            canvasGo.AddComponent<GameModeScreen>();
+            canvasGo.AddComponent<T>();
 
             Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");
-            EditorSceneManager.SaveScene(scene, GameModeSelectPath);
+            EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         static void BuildCharacterSelect() =>
@@ -300,7 +327,8 @@ namespace Sora.UI.EditorTools
                 GameModeSelectPath,
                 CharacterSelectPath,
                 GaragePath,
-                ResultsPath
+                ResultsPath,
+                PauseMenuPath
             };
 
             var scenes = new List<EditorBuildSettingsScene>();
