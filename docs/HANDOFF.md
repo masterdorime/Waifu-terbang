@@ -135,9 +135,9 @@ Current target screen:
   wire to a real result payload when the sim exposes one.
 - `CharacterSelectScreen.cs` — reference-style Pilot Overview: light paper page, top
   four-pilot strip, dark Akari portrait panel, left flight dossier (SPEED/HANDLING/DRIFT/
-  BOOST, best lap/wins/peak flow, keybound mechanics), right FLOW `05` + yellow wedge +
-  aircraft loadout. Focus previews; Enter commits `MenuSession.SelectedIndex` and goes to
-  Garage. Roster is AKARI / REN / MIRA / GHOST.
+  BOOST, best lap/wins/peak flow, keybound mechanics), right FLOW `05`, a narrow yellow
+  edge stripe and light aircraft-loadout cards. Focus previews; Enter commits
+  `MenuSession.SelectedIndex` and goes to Garage. Roster is AKARI / REN / MIRA / GHOST.
 - `RosterFactory` now has four pilots: AKARI / SUNLINE / KESTREL-07, REN, MIRA and GHOST.
   This changes the main-menu pairing from CANTI/MIG-35 to AKARI/KESTREL-07.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
@@ -315,8 +315,9 @@ hangar background. Time Trial/Ghost route to Character Select; Lobby/Multiplayer
 
 Implemented as a reference-style **Pilot Overview** on a light paper dossier:
 four-pilot strip, dark Akari portrait panel, left flight dossier (SPEED/HANDLING/DRIFT/
-BOOST, best lap/wins/peak flow, four keybound mechanics), right FLOW `05` + yellow wedge +
-aircraft loadout. Focus previews the pilot; Enter commits and goes to Garage. Akari uses
+BOOST, best lap/wins/peak flow, four keybound mechanics), right FLOW `05`, a narrow yellow
+edge stripe and light aircraft-loadout cards. Focus previews the pilot; Enter commits and
+goes to Garage. Akari uses
 the standee; Ren/Mira use the lobby key-art face crops; Ghost uses the ghost-jet card.
 
 - Header `Character Select`.

@@ -105,8 +105,8 @@ exposes a real result payload.
 
 Reference-style Pilot Overview on a light paper dossier: four-pilot strip across the top,
 dark Akari portrait panel in the centre, flight dossier on the left (SPEED/HANDLING/DRIFT/
-BOOST, best lap/wins/peak flow, four keybound mechanics), and FLOW `05` + yellow wedge +
-aircraft loadout on the right. Focus previews the pilot; the yellow ring marks the focused
+BOOST, best lap/wins/peak flow, four keybound mechanics), and FLOW `05`, a narrow yellow
+edge stripe and light aircraft-loadout cards on the right. Focus previews the pilot; the yellow ring marks the focused
 portrait; Enter commits and goes to Garage. Roster is AKARI / REN / MIRA / GHOST. Ren and
 Mira use face crops from the lobby key art; Ghost uses the ghost-jet card.
 
