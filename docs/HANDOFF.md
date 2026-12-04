@@ -84,7 +84,7 @@ owner also touches `FlightTest.unity` and the build settings.
 | `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
 | `GameModeSelect.unity` | `GameModeScreen` | **Built 2026-12-04** — four photographic mode cards, gold selected state, owner art. In build settings after MainMenu. |
 | `PauseMenu.unity` | `PauseScreen` | **Built 2026-12-04** — huge PAUSED, vertical action list, gameplay-time pause, multiplayer key art. Integration into FlightTest is still gameplay-owner work. |
-| `CharacterSelect.unity` | `CharacterSelectScreen` | Older layout. Needs the new reference pass. |
+| `CharacterSelect.unity` | `CharacterSelectScreen` | **Built 2026-12-04** — large Akari portrait, dossier, 2×2 roster cards, gold focus, Enter selects and goes to Garage. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
 | `Results.unity` | `ResultsScreen` | **Built 2026-12-04** — 1ST/time/stats, Akari portrait, classification panel, REMATCH/MAIN MENU. Placeholder race data. |
 | `CanyonHeatBlockout.unity` | `CanyonHeatScreen` | Dev blockout of the same build. Not in build settings. |
@@ -133,6 +133,11 @@ Current target screen:
 - `ResultsScreen.cs` — 1ST/time/NEW RECORD, BEST LAP/AVG SPEED/DRIFT TIME, Akari portrait,
   four-place classification panel, REMATCH/MAIN MENU. Values are placeholder race data;
   wire to a real result payload when the sim exposes one.
+- `CharacterSelectScreen.cs` — large portrait/dossier on the left, 2×2 roster cards on the
+  right. Focus previews the pilot; Enter commits `MenuSession.SelectedIndex` and goes to
+  Garage. Roster is now AKARI / REN / MIRA / GHOST.
+- `RosterFactory` now has four pilots: AKARI / SUNLINE / KESTREL-07, REN, MIRA and GHOST.
+  This changes the main-menu pairing from CANTI/MIG-35 to AKARI/KESTREL-07.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
 - `UI/Shaders/BlitAlpha.shader` — capture-time UI composite.
 - `UI/Shaders/UnlitGradient.shader` — unfogged sky/canyon plate.
@@ -304,7 +309,11 @@ hangar background. Time Trial/Ghost route to Character Select; Lobby/Multiplayer
 - Livery swatches along the bottom.
 - Footer: `Esc BACK`, `SELECT`.
 
-### 8.3 Character Select
+### 8.3 Character Select — BUILT 2026-12-04
+
+Implemented as `CharacterSelect.unity` / `CharacterSelectScreen.cs`. Focus previews the
+pilot; Enter commits and goes to Garage. Akari uses the standee; Ren/Mira use the lobby
+key-art face crops; Ghost uses the ghost-jet card.
 
 - Header `Character Select`.
 - Large Akari portrait left/center, cropped; nameplate `AKARI` and red `// SUNLINE`.
@@ -400,7 +409,8 @@ Akari standee, placeholder race times and a four-place classification panel.
   menu; move the ladder to a future Season/Event screen if it is kept.
 
 **P1 — Build the four core screens in the new reference grammar**
-- Character Select: large portrait, roster strip, bio, stats, nameplate.
+- Character Select — **DONE 2026-12-04** (`CharacterSelectScreen`): large Akari portrait,
+  dossier, 2×2 roster cards, gold focus, Enter selects and goes to Garage.
 - Garage / Aircraft Select: aircraft hero, left thumbnail strip, pilot portrait, stats,
   livery swatches.
 - Results — **DONE 2026-12-04** (`ResultsScreen`): winner block, best lap/avg speed/drift
@@ -524,6 +534,18 @@ Capture Results 1080/720 (needs graphics, no `-nographics`):
 ... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCaptureResults -quit ...
 ```
 
+Build Character Select only (also regenerates the four-pilot roster):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuSceneBuilder.BuildCharacterSelectOnly -quit ...
+```
+
+Capture Character Select 1080/720 (needs graphics, no `-nographics`):
+
+```powershell
+... -executeMethod Sora.UI.EditorTools.MenuCapture.EditModeCaptureCharacterSelect -quit ...
+```
+
 Rebuild old menu scenes + roster (MainMenu now routes through the Canyon Heat builder):
 
 ```powershell
@@ -547,6 +569,8 @@ Run EditMode tests (flight sim suite):
 ## 11. Commits
 
 ```
+23a25e8 feat(ui): character select with portrait dossier and four-pilot roster
+a3d32f9 fix(ui): make results classification times readable and unclipped
 01cdaa2 feat(ui): race results screen with winner, portrait and classification
 37cbc59 feat(ui): pause menu with paused-time state and key-art backdrop
 9dc44b7 feat(ui): game mode selection screen with owner card art
@@ -586,6 +610,8 @@ docs/mocks/pause-1080.png         <- Pause Menu
 docs/mocks/pause-720.png
 docs/mocks/results-1080.png       <- Race Results
 docs/mocks/results-720.png
+docs/mocks/character-select-1080.png  <- Character Select
+docs/mocks/character-select-720.png
 docs/mocks/canyon-menu-1080.png   <- dev blockout before the card fix
 docs/mocks/canyon-menu-720.png
 docs/mocks/canyon-heat-study.png
@@ -597,6 +623,7 @@ The live menu scene is `Game/Assets/_Project/Scenes/MainMenu.unity`.
 The Game Mode scene is `Game/Assets/_Project/Scenes/GameModeSelect.unity`.
 The Pause scene is `Game/Assets/_Project/Scenes/PauseMenu.unity`.
 The Results scene is `Game/Assets/_Project/Scenes/Results.unity`.
+The Character Select scene is `Game/Assets/_Project/Scenes/CharacterSelect.unity`.
 The dev blockout is `Game/Assets/_Project/Scenes/CanyonHeatBlockout.unity`.
 The old three scenes remain in `Game/Assets/_Project/Scenes/`.
 

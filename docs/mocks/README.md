@@ -97,6 +97,17 @@ DRIFT TIME, cropped Akari portrait over the hangar plate, four-place classificat
 `REMATCH` / `MAIN MENU`. The times and positions are placeholder race data until the sim
 exposes a real result payload.
 
+## Character Select
+
+- `character-select-1080.png` — built `CharacterSelect.unity`, 1920×1080.
+- `character-select-720.png` — 1280×720 check.
+- Scene: `Game/Assets/_Project/Scenes/CharacterSelect.unity`.
+
+Large Akari portrait/dossier on the left and a 2×2 roster on the right. Focus previews the
+pilot; the gold frame marks the focused card; Enter commits and goes to Garage. Roster is
+AKARI / REN / MIRA / GHOST. Ren and Mira use face crops from the lobby key art; Ghost uses
+the ghost-jet card.
+
 ## Why this exists
 
 The first Unity pass proved the interaction shell but used procedural greybox primitives. That was a blockout, not an art direction. This study fixes the composition, type, material language and hero scale so the Unity port has a concrete visual target.
