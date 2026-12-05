@@ -62,11 +62,17 @@ namespace Sora.UI
         TMP_Text _ultimate;
         TMP_Text _ghostNumber;
 
+        Texture2D _portraitSheet;
+        int _portraitFrame = -1;
+        float _nextBlink;
+        float _blinkStart = -1f;
+
         int _preview = -1;
 
         protected override void Build()
         {
             var root = transform;
+            _portraitSheet = Resources.Load<Texture2D>("PilotPortrait");
 
             var paper = Resources.Load<Texture2D>("DossierPaper");
             if (paper != null)
@@ -111,6 +117,9 @@ namespace Sora.UI
                 _preview = Focus.Index;
                 Preview(_preview);
             }
+
+            if (_preview == 0 && _portraitSheet != null)
+                AnimatePortrait();
         }
 
         protected override void OnHorizontal(int direction)
@@ -394,11 +403,20 @@ namespace Sora.UI
             _livery.text = pilot.callsign;
             _ultimate.text = pilot.ultimateName;
 
+            bool usePortrait = index == 0 && _portraitSheet != null;
+            if (usePortrait)
+            {
+                _portraitFrame = 0;
+                _blinkStart = -1f;
+                _nextBlink = Time.unscaledTime + 3f;
+            }
+
             if (_heroArt != null)
             {
-                _heroArt.texture = _hero[index];
-                _heroArt.uvRect = HeroUv(index);
-                _heroArt.enabled = _hero[index] != null;
+                _heroArt.material = null;
+                _heroArt.texture = usePortrait ? _portraitSheet : _hero[index];
+                _heroArt.uvRect = usePortrait ? PortraitUv(0) : HeroUv(index);
+                _heroArt.enabled = usePortrait || _hero[index] != null;
             }
             if (_watermark != null)
             {
@@ -406,6 +424,50 @@ namespace Sora.UI
                 _watermark.uvRect = HeroUv(index);
                 _watermark.enabled = _hero[index] != null;
             }
+        }
+
+        void AnimatePortrait()
+        {
+            if (_heroArt == null) return;
+
+            float now = Time.unscaledTime;
+            int frame;
+
+            if (_blinkStart >= 0f)
+            {
+                float p = (now - _blinkStart) / 0.2f;
+                if (p >= 1f)
+                {
+                    _blinkStart = -1f;
+                    _nextBlink = now + Random.Range(3.2f, 6.4f);
+                    frame = Mathf.FloorToInt(now / 0.35f) % 6;
+                }
+                else
+                {
+                    frame = p < 0.5f ? 6 : 7;
+                }
+            }
+            else if (now >= _nextBlink)
+            {
+                _blinkStart = now;
+                frame = 6;
+            }
+            else
+            {
+                frame = Mathf.FloorToInt(now / 0.35f) % 6;
+            }
+
+            if (frame == _portraitFrame) return;
+            _portraitFrame = frame;
+            _heroArt.uvRect = PortraitUv(frame);
+        }
+
+        static Rect PortraitUv(int frame)
+        {
+            const int columns = 4;
+            int column = frame % columns;
+            int row = frame / columns;
+            return new Rect(column * 0.25f, row * 0.5f, 0.25f, 0.5f);
         }
 
         void SetStat(int index, int value)

@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
@@ -27,6 +30,14 @@ namespace Sora.UI.EditorTools
         const string CharacterSelectPath = ScenesDir + "/CharacterSelect.unity";
         const string GaragePath = ScenesDir + "/Garage.unity";
         const string ResultsPath = ScenesDir + "/Results.unity";
+        const string PilotModelPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
+        const string PilotTextureDir = "Assets/_Project/UI/Models/AnimeGirl/Textures";
+        const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
+        const string PilotTexturePath = UiDir + "/RenderTextures/PilotStageRT.renderTexture";
+        const string PilotPortraitPath = UiDir + "/Resources/PilotPortrait.png";
+        const int PilotTextureWidth = 696;
+        const int PilotTextureHeight = 1320;
+        const float PilotHeight = 1.72f;
 
         [MenuItem("Sora/Build/UI Menu Scenes")]
         public static void BuildAll()
@@ -69,6 +80,23 @@ namespace Sora.UI.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[Sora] GameModeSelect built.");
+        }
+
+        [MenuItem("Sora/Build/Rebuild Pilot Portrait")]
+        public static void RebuildPilotPortrait()
+        {
+            EditorSceneManager.OpenScene(CharacterSelectPath);
+            var controller = UnityEngine.Object.FindFirstObjectByType<PilotStageController>();
+            if (controller == null)
+            {
+                Debug.LogError("[Sora] PilotStageController missing from CharacterSelect.");
+                return;
+            }
+
+            BuildPilotPortrait(controller);
+            controller.SetVisible(false);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
         }
 
         [MenuItem("Sora/Build/UI Character Select Only")]
@@ -276,7 +304,7 @@ namespace Sora.UI.EditorTools
         static void BuildPauseMenu() =>
             BuildOverlayScene<PauseScreen>(PauseMenuPath);
 
-        static void BuildOverlayScene<T>(string scenePath) where T : MenuScreen
+        static void BuildOverlayScene<T>(string scenePath, Action beforeSave = null) where T : MenuScreen
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -304,12 +332,362 @@ namespace Sora.UI.EditorTools
 
             canvasGo.AddComponent<T>();
 
+            beforeSave?.Invoke();
+
             Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         static void BuildCharacterSelect() =>
-            BuildOverlayScene<CharacterSelectScreen>(CharacterSelectPath);
+            BuildOverlayScene<CharacterSelectScreen>(CharacterSelectPath, BuildPilotStage);
+
+        /// <summary>
+        /// The 3D portrait lives on its own layer and render texture so the overlay
+        /// canvas can keep its flat printed look. The main camera excludes the layer;
+        /// only the stage camera sees the model.
+        /// </summary>
+        static void BuildPilotStage()
+        {
+            EnsureFolder(UiDir + "/RenderTextures");
+            EnsureFolder(PilotMaterialDir);
+
+            AssetDatabase.ImportAsset(PilotModelPath, ImportAssetOptions.ForceSynchronousImport);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PilotModelPath);
+            if (prefab == null)
+            {
+                Debug.LogError("[Sora] Pilot model missing at " + PilotModelPath +
+                               "; CharacterSelect keeps the 2D fallback.");
+                return;
+            }
+
+            var mainCamera = Camera.main;
+            if (mainCamera != null)
+                mainCamera.cullingMask &= ~(1 << PilotStageController.PilotLayer);
+
+            var target = EnsurePilotRenderTexture();
+            var stage = new GameObject("PilotStage");
+            var controller = stage.AddComponent<PilotStageController>();
+
+            var content = new GameObject("PilotFigure");
+            content.transform.SetParent(stage.transform, false);
+
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = "AnimeGirl";
+            model.transform.SetParent(content.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            NormalizePilotModel(model, PilotHeight);
+            SetLayerRecursive(model, PilotStageController.PilotLayer);
+
+            var bodyTexture = LoadPilotTexture(PilotTextureDir + "/Body.png");
+            var hairTexture = LoadPilotTexture(PilotTextureDir + "/HairAkari.png") ??
+                              LoadPilotTexture(PilotTextureDir + "/Hair.png");
+            var clothesTexture = LoadPilotTexture(PilotTextureDir + "/ClothesAkari.png") ??
+                                 LoadPilotTexture(PilotTextureDir + "/Clothes.png");
+
+            var body = EnsurePilotMaterial("PilotBody", bodyTexture, false, Color.white);
+            var hair = EnsurePilotMaterial("PilotHair", hairTexture, true, Color.white);
+            var clothes = EnsurePilotMaterial("PilotClothes", clothesTexture, false, Color.white);
+            var shirt = EnsurePilotMaterial("PilotShirt", clothesTexture, false,
+                new Color(0.88f, 0.89f, 0.92f));
+            var shorts = EnsurePilotMaterial("PilotShorts", clothesTexture, false,
+                new Color(0.025f, 0.030f, 0.040f));
+            var shoes = EnsurePilotMaterial("PilotShoes", clothesTexture, false,
+                new Color(0.035f, 0.040f, 0.050f));
+            var bag = EnsurePilotMaterial("PilotBag", clothesTexture, false,
+                new Color(0.35f, 0.07f, 0.10f));
+            ApplyPilotMaterials(model, body, hair, clothes, shirt, shorts, shoes, bag);
+
+            var cameraGo = new GameObject("PilotStageCamera");
+            cameraGo.transform.SetParent(stage.transform, false);
+            cameraGo.transform.localPosition = new Vector3(0.36f, 0.98f, 3.55f);
+            cameraGo.transform.LookAt(new Vector3(0f, 0.90f, 0f));
+
+            var camera = cameraGo.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = MenuTheme.Solid(MenuTheme.A1);
+            camera.cullingMask = 1 << PilotStageController.PilotLayer;
+            camera.targetTexture = target;
+            camera.fieldOfView = 30f;
+            camera.nearClipPlane = 0.3f;
+            camera.farClipPlane = 20f;
+            camera.allowHDR = false;
+            camera.allowMSAA = true;
+            camera.useOcclusionCulling = false;
+            camera.depth = -10f;
+            camera.aspect = PilotTextureWidth / (float)PilotTextureHeight;
+
+            var data = cameraGo.GetComponent<UniversalAdditionalCameraData>();
+            if (data == null) data = cameraGo.AddComponent<UniversalAdditionalCameraData>();
+            data.renderType = CameraRenderType.Base;
+            data.renderPostProcessing = false;
+            data.renderShadows = false;
+            data.antialiasing = AntialiasingMode.None;
+            data.requiresDepthTexture = false;
+            data.requiresColorTexture = false;
+
+            var lights = new GameObject("PilotLights");
+            lights.transform.SetParent(stage.transform, false);
+            var key = MakePilotLight(lights.transform, "Key", new Vector3(12f, 160f, 0f), 0.50f,
+                new Color(1f, 0.96f, 0.92f));
+            key.shadows = LightShadows.None;
+            MakePilotLight(lights.transform, "Fill", new Vector3(8f, 205f, 0f), 0.40f,
+                new Color(0.70f, 0.82f, 1f));
+            MakePilotPointLight(lights.transform, "Rim", new Vector3(-1.3f, 1.6f, -1.5f), 0.80f,
+                5f, new Color(0.65f, 0.78f, 1f));
+
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.008f, 0.009f, 0.012f);
+            RenderSettings.fog = false;
+
+            controller.Configure(camera, content, model, target);
+            EditorUtility.SetDirty(controller);
+
+            BuildPilotPortrait(controller);
+            controller.SetVisible(false);
+
+            Debug.Log("[Sora] Pilot stage built: model=" + PilotModelPath +
+                      " texture=" + PilotTextureWidth + "x" + PilotTextureHeight);
+        }
+
+        static void BuildPilotPortrait(PilotStageController controller)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                Debug.LogWarning("[Sora] Skipping pilot portrait bake without a graphics device.");
+                return;
+            }
+
+            EnsureFolder(UiDir + "/Resources");
+
+            const int columns = 4;
+            const int rows = 2;
+            const int frameWidth = 696;
+            const int frameHeight = 1320;
+            const int idleFrames = 6;
+
+            var sheet = new Texture2D(columns * frameWidth, rows * frameHeight,
+                TextureFormat.RGB24, false)
+            {
+                name = "PilotPortrait",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            // The first render after instantiating the model can still be running
+            // with cold material/texture state. Warm the pipeline into cell zero,
+            // then overwrite it with the real first frame below.
+            controller.BakeFrame(sheet, 0, 0, frameWidth, frameHeight, 0f, 0f);
+
+            for (int i = 0; i < idleFrames; i++)
+                controller.BakeFrame(sheet, i % columns, i / columns, frameWidth, frameHeight,
+                    i * 0.35f, 0f);
+
+            // Two blink cells live after the six idle cells.
+            controller.BakeFrame(sheet, 6 % columns, 6 / columns, frameWidth, frameHeight,
+                1.0f, 1f);
+            controller.BakeFrame(sheet, 7 % columns, 7 / columns, frameWidth, frameHeight,
+                1.0f, 0.5f);
+
+            sheet.Apply(false, false);
+
+            File.WriteAllBytes(PilotPortraitPath, sheet.EncodeToPNG());
+            AssetDatabase.ImportAsset(PilotPortraitPath, ImportAssetOptions.ForceSynchronousImport);
+
+            var importer = AssetImporter.GetAtPath(PilotPortraitPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.maxTextureSize = 4096;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+
+            Debug.Log("[Sora] Pilot portrait sheet built: " + sheet.width + "x" + sheet.height);
+        }
+
+        static RenderTexture EnsurePilotRenderTexture()
+        {
+            var target = AssetDatabase.LoadAssetAtPath<RenderTexture>(PilotTexturePath);
+
+            // The UI samples this texture with an sRGB shader. A linear target would
+            // be lifted a second time by the canvas and read as a washed-out model.
+            if (target != null && !target.sRGB)
+            {
+                AssetDatabase.DeleteAsset(PilotTexturePath);
+                target = null;
+            }
+
+            if (target == null)
+            {
+                target = new RenderTexture(PilotTextureWidth, PilotTextureHeight, 24,
+                    RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                AssetDatabase.CreateAsset(target, PilotTexturePath);
+            }
+            else if (target.IsCreated())
+            {
+                target.Release();
+            }
+
+            target.name = "PilotStageRT";
+            target.width = PilotTextureWidth;
+            target.height = PilotTextureHeight;
+            target.depth = 24;
+            target.format = RenderTextureFormat.ARGB32;
+            target.antiAliasing = 4;
+            target.filterMode = FilterMode.Bilinear;
+            target.wrapMode = TextureWrapMode.Clamp;
+            target.useMipMap = false;
+            target.autoGenerateMips = false;
+            target.enableRandomWrite = false;
+            target.Create();
+            EditorUtility.SetDirty(target);
+            return target;
+        }
+
+        static Texture2D LoadPilotTexture(string path)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture == null && File.Exists(path))
+            {
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+            if (texture == null) Debug.LogWarning("[Sora] Missing pilot texture: " + path);
+            return texture;
+        }
+
+        static Material EnsurePilotMaterial(string name, Texture2D texture, bool doubleSided,
+            Color tint)
+        {
+            string path = PilotMaterialDir + "/" + name + ".mat";
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                Debug.LogError("[Sora] URP Lit shader not found.");
+                return null;
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else
+            {
+                material.shader = shader;
+            }
+
+            material.name = name;
+            if (texture != null) material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", tint);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.04f);
+            material.SetFloat("_Cull", doubleSided ? 0f : 2f);
+            material.SetFloat("_AlphaClip", 0f);
+            material.SetFloat("_Surface", 0f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_ZWrite", 1f);
+            material.renderQueue = (int)RenderQueue.Geometry;
+            material.enableInstancing = true;
+            material.doubleSidedGI = doubleSided;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void ApplyPilotMaterials(GameObject model, Material body, Material hair,
+            Material clothes, Material shirt, Material shorts, Material shoes, Material bag)
+        {
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var source = renderer.sharedMaterials;
+                var assigned = new Material[source.Length];
+                for (int i = 0; i < source.Length; i++)
+                {
+                    string sourceName = source[i] != null ? source[i].name : string.Empty;
+                    Material material = body;
+
+                    if (sourceName.IndexOf("hair", StringComparison.OrdinalIgnoreCase) >= 0)
+                        material = hair;
+                    else if (renderer.name == "T-Shirt")
+                        material = shirt;
+                    else if (renderer.name == "Jean shorts")
+                        material = shorts;
+                    else if (renderer.name == "Low-heeled mules")
+                        material = shoes;
+                    else if (renderer.name == "Shoulder Bag")
+                        material = bag;
+                    else if (sourceName.IndexOf("cloth", StringComparison.OrdinalIgnoreCase) >= 0)
+                        material = clothes;
+
+                    assigned[i] = material != null ? material : body;
+                }
+                renderer.sharedMaterials = assigned;
+            }
+        }
+
+        static void NormalizePilotModel(GameObject model, float height)
+        {
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return;
+
+            var bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+
+            if (bounds.size.y <= 0.001f) return;
+
+            float scale = height / bounds.size.y;
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localPosition = new Vector3(
+                -bounds.center.x * scale,
+                -bounds.min.y * scale,
+                -bounds.center.z * scale);
+        }
+
+        static void SetLayerRecursive(GameObject go, int layer)
+        {
+            foreach (var transform in go.GetComponentsInChildren<Transform>(true))
+                transform.gameObject.layer = layer;
+        }
+
+        static Light MakePilotLight(Transform parent, string name, Vector3 euler, float intensity,
+            Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localRotation = Quaternion.Euler(euler);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = color;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
+            light.cullingMask = 1 << PilotStageController.PilotLayer;
+            return light;
+        }
+
+        static void MakePilotPointLight(Transform parent, string name, Vector3 position,
+            float intensity, float range, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = range;
+            light.shadows = LightShadows.None;
+            light.cullingMask = 1 << PilotStageController.PilotLayer;
+        }
 
         static void BuildGarage() =>
             BuildScene<GarageScreen>(GaragePath, MenuBackdrop.BackdropMode.Hangar);

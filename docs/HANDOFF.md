@@ -17,6 +17,41 @@ Read this before touching anything. Then read:
 
 ---
 
+## 0. Latest — 3D Akari portrait (2026-12-05)
+
+The Pilot Overview hero is now a rigged 3D anime girl, not the 2D standee.
+
+- **Model:** "Rigged Kawaii Anime Girl Casual Style 3D Model" by **KaosVS** on CGTrader,
+  CGTrader Royalty Free License (no AI). Supplied as an FBX with 148-bone Rigify-style
+  rig, 12 blend shapes (`Blink L`, `Blinl R`, etc.) and no animation clips.
+  Files: `Game/Assets/_Project/UI/Models/AnimeGirl/`.
+- **Look:** the hair is recoloured to Akari lavender/silver (`HairAkari.png`); the outfit
+  is tinted to the Sora palette (`ClothesAkari.png`, black shorts, red bag/strap).
+  Materials: `PilotBody`, `PilotHair`, `PilotClothes`, `PilotShirt`, `PilotShorts`,
+  `PilotShoes`, `PilotBag`.
+- **Presentation:** `PilotStageController` sets up a dedicated layer-8 stage camera,
+  render texture, three-point lights and an arms-down / breathing / hair-sway pose.
+  `MenuSceneBuilder.BuildPilotPortrait` bakes 6 idle cells + 2 blink cells at 696×1320
+  into `Game/Assets/_Project/UI/Resources/PilotPortrait.png` (4×2 sheet). The screen
+  cycles the sheet and applies the blink at intervals.
+- **Why baked rather than live:** the uGUI render-texture path lifted the portrait's
+  colours (sRGB/UI pipeline mismatch) and a runtime readback/Texture2D path did not
+  survive a graphics build reliably. The baked sheet keeps the exact studio render and
+  costs nothing per frame. The live stage, camera and rig remain in
+  `CharacterSelect.unity`, hidden; re-enable the stage when the UI/camera colour path is
+  solved.
+- **Bake command:** run `MenuSceneBuilder.BuildCharacterSelectOnly` **without**
+  `-nographics` so the portrait can render. With `-nographics` the builder skips the
+  bake and keeps the committed `PilotPortrait.png`. `Sora/Build/Rebuild Pilot Portrait`
+  re-bakes only the sheet from the saved scene.
+- **Verification:** compile check passed; the 1080/720 captures are in
+  `docs/mocks/character-select-*.png`. The EditMode smoke/test runs were attempted after
+  the bake but the host ran out of memory (orphan Unity processes were cleared
+  afterwards); the pre-model EditMode suite was 28/28. Re-run on a machine with headroom.
+- **Remaining screens:** Settings, Friend Lobby, Garage/Aircraft Select.
+
+---
+
 ## 1. The one-paragraph state
 
 The menu shell exists as code-driven uGUI. The current visual target is
@@ -84,7 +119,7 @@ owner also touches `FlightTest.unity` and the build settings.
 | `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
 | `GameModeSelect.unity` | `GameModeScreen` | **Built 2026-12-04** — four photographic mode cards, gold selected state, owner art. In build settings after MainMenu. |
 | `PauseMenu.unity` | `PauseScreen` | **Built 2026-12-04** — huge PAUSED, vertical action list, gameplay-time pause, multiplayer key art. Integration into FlightTest is still gameplay-owner work. |
-| `CharacterSelect.unity` | `CharacterSelectScreen` | **Pilot Overview 2026-12-04** — light paper dossier, four-pilot strip, dark Akari portrait panel, flight stats/mechanics, flow/loadout. Enter selects and goes to Garage. |
+| `CharacterSelect.unity` | `CharacterSelectScreen` | **Pilot Overview 2026-12-05** - light paper dossier, four-pilot strip, dark Akari 3D portrait sheet, flight stats/mechanics, flow/loadout. Enter selects and goes to Garage. |
 | `Garage.unity` | `GarageScreen` | Older layout. Needs the new reference pass. |
 | `Results.unity` | `ResultsScreen` | **Built 2026-12-04** — 1ST/time/stats, Akari portrait, classification panel, REMATCH/MAIN MENU. Placeholder race data. |
 | `CanyonHeatBlockout.unity` | `CanyonHeatScreen` | Dev blockout of the same build. Not in build settings. |
@@ -134,10 +169,17 @@ Current target screen:
   four-place classification panel, REMATCH/MAIN MENU. Values are placeholder race data;
   wire to a real result payload when the sim exposes one.
 - `CharacterSelectScreen.cs` — reference-style Pilot Overview: light paper page, top
-  four-pilot strip, dark Akari portrait panel, left flight dossier (SPEED/HANDLING/DRIFT/
-  BOOST, best lap/wins/peak flow, keybound mechanics), right FLOW `05`, a narrow yellow
-  edge stripe and light aircraft-loadout cards. Focus previews; Enter commits
+  four-pilot strip, dark Akari 3D portrait panel, left flight dossier (SPEED/HANDLING/
+  DRIFT/BOOST, best lap/wins/peak flow, keybound mechanics), right FLOW `05`, a narrow
+  yellow edge stripe and light aircraft-loadout cards. Focus previews; Enter commits
   `MenuSession.SelectedIndex` and goes to Garage. Roster is AKARI / REN / MIRA / GHOST.
+  Akari's hero is the baked 4×2 `PilotPortrait.png` sheet (6 idle cells + 2 blink cells)
+  animated by `_portraitFrame`; the other pilots keep the 2D crops.
+- `PilotStageController.cs` — rig-animation harness for the 3D Akari model. Caches the
+  arms-down pose, breathing/head/hair sway, blink shapes/eye squash, camera drift and the
+  render-texture stage. `BakeFrame` writes a 696×1320 cell into the portrait sheet at
+  build time. The live stage is built in `CharacterSelect.unity` but hidden; the screen
+  uses the baked sheet.
 - `RosterFactory` now has four pilots: AKARI / SUNLINE / KESTREL-07, REN, MIRA and GHOST.
   This changes the main-menu pairing from CANTI/MIG-35 to AKARI/KESTREL-07.
 - `MenuProbeRefresh.cs` — renders the realtime reflection probe once on enable.
@@ -150,6 +192,9 @@ Current target screen:
 - `MenuSceneBuilder.cs` — builds Game Mode Select / Character Select / Garage / Results
   and the roster asset. `BuildMainMenu` delegates to `CanyonHeatSceneBuilder` so `BuildAll`
   cannot regress the promoted menu. `BuildGameModeSelectOnly` rebuilds just the new scene.
+  `BuildPilotStage` / `BuildPilotPortrait` create the hidden 3D stage and bake the portrait
+  sheet; the bake is skipped under `-nographics`. `Sora/Build/Rebuild Pilot Portrait`
+  re-bakes from the saved scene.
 - `MenuCapture.cs` / `MenuSmokeTest.cs` — old-scene capture and smoke tests.
 
 ---
@@ -216,7 +261,9 @@ Current target screen:
 | Low-poly mountain | `Game/Assets/_Project/UI/Models/MountainLowPoly.glb` | **CC-BY-4.0** (adventurer, Sketchfab) | Retained but **not used in the hero**: it is a detailed rock patch that reads as a wall at menu scale. Credit is in `CREDITS.md`. |
 | Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Retained as a fallback; the current menu uses `UI/Art/Sky/DuskGradient.asset` + `MenuDuskSky.mat`. |
 | Innerscene F-15 / hangar | `UI/Models/F15Eagle.glb`, `AircraftHangar.glb` | CC0 | Imported fallbacks; not in the current scene. |
-| Akari standee | `UI/Art/AkariStandee.png`; cropped `UI/Resources/AkariPortrait.png` | Owner-supplied reference | Used as the Results portrait. Confirm authorship/rights before release. |
+| Akari standee | `UI/Art/AkariStandee.png`; cropped `UI/Resources/AkariPortrait.png` | Owner-supplied reference | Used as the Results portrait and the Pilot Overview 2D fallback. Confirm authorship/rights before release. |
+| Akari 3D model | `UI/Models/AnimeGirl/AnimeGirlKawaii.fbx` + `Textures/` | CGTrader Royalty Free (no AI), KaosVS | Rigged FBX, 148 bones, blend shapes; used for the baked Pilot Overview portrait. Recoloured textures `HairAkari.png`, `ClothesAkari.png`; materials in `Models/AnimeGirl/Materials`. Credit in `CREDITS.md`. |
+| Akari portrait sheet | `UI/Resources/PilotPortrait.png` | Original render derivative | 4×2 sheet, 696×1320 cells: 6 idle + 2 blink. Baked from the rigged model. |
 | SORA logo | `UI/Resources/SoraLogoLight.png` | Owner-supplied | Used as the top-left wordmark; dark wordmark recolored to paper white for the dark UI. |
 | Canyon key art | `UI/Resources/CanyonPreview.jpg` | Owner-supplied | Used as the bottom-right season-card preview. |
 
