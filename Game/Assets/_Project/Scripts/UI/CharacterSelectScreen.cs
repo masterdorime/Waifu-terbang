@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace Sora.UI
 {
     /// <summary>
-    /// Pilot overview: a light printed dossier with a four-pilot strip, a large pilot
-    /// portrait, flight attributes, keybound mechanics and an aircraft loadout.
+    /// Pilot overview: a light printed dossier with a four-pilot strip, a large 3D
+    /// pilot showcase, flight attributes, keybound mechanics and an aircraft loadout.
     /// Focus previews a pilot; Enter commits and continues to the garage.
     /// </summary>
     public class CharacterSelectScreen : MenuScreen
@@ -30,12 +30,26 @@ namespace Sora.UI
 
         static readonly string[] SkillLabels = { "HERBST", "BRAKE", "NITRO", "SUNLINE" };
         static readonly string[] SkillKeys = { "SHIFT", "SPACE", "E", "ULT" };
+        static readonly string[] SkillDescriptions =
+        {
+            "Sharp directional drift.",
+            "Reduce speed for tighter turns.",
+            "Activate stored boost.",
+            "Trigger the pilot's signature ability."
+        };
+
         static readonly string[] StatLabels = { "SPEED", "HANDLING", "DRIFT", "BOOST" };
         static readonly string[] LoadoutLabels = { "AIRFRAME", "ENGINE", "LIVERY", "ULTIMATE" };
+        static readonly string[] LoadoutCodes = { "AF-07", "EN-02", "LV-01", "UL-05" };
 
         static readonly string[] BestLaps = { "01:12.480", "01:14.203", "01:13.870", "01:11.990" };
         static readonly int[] Wins = { 12, 8, 9, 21 };
         static readonly int[] PeakFlow = { 5, 4, 4, 5 };
+
+        static readonly Vector2 Hero3DPos = new Vector2(620f, 64f);
+        static readonly Vector2 Hero3DSize = new Vector2(560f, 936f);
+        static readonly Vector2 Hero2DPos = new Vector2(668f, 80f);
+        static readonly Vector2 Hero2DSize = new Vector2(464f, 880f);
 
         readonly Texture2D[] _portrait = new Texture2D[Slots];
         readonly Texture2D[] _hero = new Texture2D[Slots];
@@ -43,11 +57,14 @@ namespace Sora.UI
         readonly Texture2D[] _loadout = new Texture2D[Slots];
         readonly Image[] _statFill = new Image[4];
         readonly TMP_Text[] _statValue = new TMP_Text[4];
-        readonly Image[] _flowPip = new Image[5];
 
         RawImage _heroArt;
         RawImage _watermark;
+        RawImage _heroFloor;
+        RawImage _heroShadow;
+        RawImage _heroVignette;
         TMP_Text _name;
+        TMP_Text _pilotNumber;
         TMP_Text _call;
         TMP_Text _craft;
         TMP_Text _bio;
@@ -55,17 +72,16 @@ namespace Sora.UI
         TMP_Text _wins;
         TMP_Text _peak;
         TMP_Text _flow;
-        TMP_Text _flowTag;
         TMP_Text _airframe;
         TMP_Text _engine;
         TMP_Text _livery;
         TMP_Text _ultimate;
-        TMP_Text _ghostNumber;
 
         Texture2D _portraitSheet;
         int _portraitFrame = -1;
         float _nextBlink;
         float _blinkStart = -1f;
+        float _heroTransition;
 
         int _preview = -1;
 
@@ -120,6 +136,7 @@ namespace Sora.UI
 
             if (_preview == 0 && _portraitSheet != null)
                 AnimatePortrait();
+            UpdateHeroTransition();
         }
 
         protected override void OnHorizontal(int direction)
@@ -135,16 +152,20 @@ namespace Sora.UI
         void BuildPaperDecoration(Transform root)
         {
             // Giant faint pilot silhouette behind the printed layout.
-            _watermark = Raw(root, "Watermark", _hero[0], MenuTheme.Alpha(MenuTheme.A1, 0.055f),
+            _watermark = Raw(root, "Watermark", _hero[0], MenuTheme.Alpha(MenuTheme.A1, 0.045f),
                 300f, -400f, 800f, 1518f, new Rect(0f, 0f, 1f, 1f));
 
-            // Diagonal yellow wedge. Built before the top bar so the close/roster sit on it.
-            var wedge = Img(root, "Wedge", MenuTheme.Alpha(MenuTheme.S2, 1f), 0f, 0f, 0f, 0f);
+            // A soft paper haze softens the large printed circle behind the right column.
+            Raw(root, "PaperHaze", HazeTexture, MenuTheme.Alpha(MenuTheme.A6, 0.68f),
+                1030f, 30f, 840f, 1020f, new Rect(0f, 0f, 1f, 1f));
+
+            // Slim yellow edge strip. The equipment cards carry the stronger yellow now.
+            var wedge = Img(root, "Wedge", MenuTheme.Alpha(MenuTheme.S2, 0.92f), 0f, 0f, 0f, 0f);
             var wrt = wedge.rectTransform;
             wrt.pivot = new Vector2(0.5f, 0.5f);
-            wrt.anchoredPosition = new Vector2(1880f, 540f);
-            wrt.sizeDelta = new Vector2(120f, 1200f);
-            wrt.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            wrt.anchoredPosition = new Vector2(1904f, 540f);
+            wrt.sizeDelta = new Vector2(22f, 1200f);
+            wrt.localRotation = Quaternion.Euler(0f, 0f, -8f);
         }
 
         void BuildTopBar(Transform root)
@@ -169,10 +190,12 @@ namespace Sora.UI
                     -4f, -4f, 72f);
                 var focusRing = Ring(buttonRect, "FocusRing", MenuTheme.Alpha(MenuTheme.S2, 0f),
                     -4f, -4f, 72f);
+                var underline = Img(buttonRect, "FocusUnderline",
+                    MenuTheme.Alpha(MenuTheme.S2, 0f), 0f, 64f, 64f, 3f);
 
                 int captured = i;
                 var button = buttonRect.gameObject.AddComponent<MenuButton>();
-                button.Configure(buttonRect, null, null, null, null, null, null,
+                button.Configure(buttonRect, null, null, null, null, underline, null,
                     Color.white, Color.white, MenuTheme.Alpha(MenuTheme.S2, 1f), () =>
                     {
                         MenuSession.SelectedIndex = captured;
@@ -188,158 +211,194 @@ namespace Sora.UI
 
         void BuildDossier(Transform root)
         {
-            _name = Txt(root, "PilotName", "AKARI", MenuFonts.DisplayCondensed, 72f,
+            _pilotNumber = Txt(root, "PilotNumber", "PILOT 01", MenuFonts.Mono, 9f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
+                64f, 936f, 220f, 14f, 5f);
+
+            _name = Txt(root, "PilotName", "AKARI", MenuFonts.DisplayCondensed, 74f,
                 MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                64f, 840f, 420f, 86f, -2f);
+                64f, 846f, 420f, 84f, -2f);
             _call = Txt(root, "Callsign", "// SUNLINE", MenuFonts.DisplayCondensedSemi, 15f,
                 MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
-                300f, 856f, 220f, 20f, 3f);
+                300f, 862f, 220f, 20f, 3f);
             _craft = Txt(root, "Aircraft", "KESTREL-07 / INTERCEPTOR", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
                 64f, 814f, 420f, 18f, 4f);
 
-            for (int i = 0; i < 5; i++)
-            {
-                var pip = Img(root, "NamePip" + i, MenuTheme.Alpha(MenuTheme.A1, 0.85f),
-                    64f + i * 18f, 780f, 9f, 9f);
-                pip.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            }
+            Img(root, "IdentityRule", MenuTheme.Alpha(MenuTheme.R1, 0.8f), 64f, 828f, 120f, 2f);
 
-            _bio = UiFactory.AddText(root, "Bio", string.Empty, MenuFonts.Body, 12f,
+            _bio = UiFactory.AddText(root, "Bio", string.Empty, MenuFonts.Body, 12.5f,
                 MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.TopLeft,
                 Vector2.zero, Vector2.zero, Vector2.zero,
-                new Vector2(64f, 732f), new Vector2(500f, 36f), 1f, true);
+                new Vector2(64f, 732f), new Vector2(500f, 46f), 1f, true);
 
             // Attribute panel: dark header, paper body.
-            Img(root, "AttrHeader", MenuTheme.Alpha(MenuTheme.A2, 1f), 64f, 700f, 520f, 28f);
+            Img(root, "AttrHeader", MenuTheme.Alpha(MenuTheme.A2, 1f), 64f, 700f, 520f, 30f);
             Txt(root, "AttrTitle", "ATTRIBUTES", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                78f, 706f, 300f, 16f, 8f);
-            Txt(root, "AttrDots", "...", MenuFonts.LabelCondensed, 12f,
+                78f, 706f, 300f, 18f, 8f);
+            Txt(root, "AttrCount", "04", MenuFonts.Mono, 9f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right,
-                520f, 706f, 40f, 16f, 0f);
+                540f, 706f, 30f, 18f, 2f);
             Img(root, "AttrBody", MenuTheme.Alpha(MenuTheme.A5, 0.18f), 64f, 590f, 520f, 110f);
-            UiFactory.Frame(root, "AttrBorder", MenuTheme.Alpha(MenuTheme.A3, 0.35f),
-                64f, 590f, 520f, 138f);
+            UiFactory.Frame(root, "AttrBorder", MenuTheme.Alpha(MenuTheme.A3, 0.36f),
+                64f, 590f, 520f, 140f);
 
             for (int i = 0; i < 4; i++)
             {
                 float x = 78f + i * 124f;
-                Img(root, "StatPlate" + i, MenuTheme.Alpha(MenuTheme.A2, 0.95f),
-                    x, 660f, 30f, 30f);
-                Txt(root, "StatGlyph" + i, StatLabels[i].Substring(0, 1),
-                    MenuFonts.Mono, 12f, MenuTheme.Alpha(MenuTheme.A6, 1f),
-                    TextAlignmentOptions.Center, x, 666f, 30f, 18f, 0f);
-                Txt(root, "StatLabel" + i, StatLabels[i], MenuFonts.LabelCondensed, 8f,
-                    MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                    x, 636f, 100f, 14f, 5f);
-                _statValue[i] = Txt(root, "StatValue" + i, "00", MenuFonts.DisplayCondensedSemi, 25f,
+                if (i > 0)
+                    Img(root, "StatSeparator" + i, MenuTheme.Alpha(MenuTheme.A3, 0.18f),
+                        x - 10f, 598f, 1f, 84f);
+
+                Txt(root, "StatLabel" + i, StatLabels[i], MenuFonts.LabelCondensed, 10f,
+                    MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
+                    x, 660f, 112f, 14f, 5f);
+                _statValue[i] = Txt(root, "StatValue" + i, "00", MenuFonts.DisplayCondensedSemi, 26f,
                     MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                    x, 604f, 90f, 28f, 0f);
-                Img(root, "StatTrack" + i, MenuTheme.Alpha(MenuTheme.A5, 0.55f),
-                    x, 596f, 92f, 3f);
+                    x, 620f, 100f, 28f, 0f);
+                Img(root, "StatTrack" + i, MenuTheme.Alpha(MenuTheme.A5, 0.40f),
+                    x, 602f, 100f, 5f);
                 _statFill[i] = Img(root, "StatFill" + i, MenuTheme.Alpha(MenuTheme.R1, 1f),
-                    x, 596f, 92f, 3f);
+                    x, 602f, 100f, 5f);
+                Img(root, "StatBaseline" + i, MenuTheme.Alpha(MenuTheme.A2, 0.24f),
+                    x + 49.5f, 600f, 1f, 9f);
             }
 
-            // Race record row.
-            _best = Record(root, "Best", 64f, "BEST LAP", BestLaps[0]);
-            _wins = Record(root, "Wins", 232f, "WINS", Wins[0].ToString("00"));
-            _peak = Record(root, "Peak", 388f, "PEAK FLOW", PeakFlow[0].ToString("00"));
-
             // Keybound mechanics.
-            Txt(root, "SkillTitle", "FLIGHT MECHANICS", MenuFonts.LabelCondensed, 10f,
+            Txt(root, "SkillTitle", "FLIGHT MECHANICS", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
-                64f, 454f, 300f, 16f, 8f);
-            Img(root, "SkillRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 446f, 520f, 1f);
+                64f, 522f, 300f, 18f, 8f);
+            Txt(root, "SkillCount", "04 SYSTEMS", MenuFonts.Mono, 8.5f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
+                520f, 522f, 50f, 18f, 2f);
+            Img(root, "SkillRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 514f, 520f, 1f);
 
             for (int i = 0; i < 4; i++)
             {
-                float x = 64f + i * 84f;
+                float x = 64f + i * 128f;
                 if (_skill[i] != null)
-                    Raw(root, "Skill" + i, _skill[i], Color.white, x, 352f, 64f, 64f,
+                    Raw(root, "Skill" + i, _skill[i], Color.white, x, 420f, 60f, 60f,
                         new Rect(0f, 0f, 1f, 1f));
-                Txt(root, "SkillLabel" + i, SkillLabels[i], MenuFonts.DisplayCondensedSemi, 13f,
+
+                Txt(root, "SkillLabel" + i, SkillLabels[i], MenuFonts.DisplayCondensedSemi, 14f,
                     MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                    x, 326f, 84f, 17f, 1f);
-                Txt(root, "SkillKey" + i, SkillKeys[i], MenuFonts.Mono, 9f,
-                    MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                    x, 309f, 84f, 15f, 2f);
+                    x, 394f, 118f, 18f, 1f);
+
+                Img(root, "SkillKeyBg" + i, MenuTheme.Alpha(MenuTheme.A1, 0.92f),
+                    x, 372f, 44f, 16f);
+                UiFactory.Frame(root, "SkillKeyFrame" + i, MenuTheme.Alpha(MenuTheme.A3, 0.45f),
+                    x, 372f, 44f, 16f);
+                Txt(root, "SkillKey" + i, SkillKeys[i], MenuFonts.Mono, 8.5f,
+                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Center,
+                    x, 374f, 44f, 12f, 1f);
+
+                Txt(root, "SkillDescription" + i, SkillDescriptions[i], MenuFonts.Body, 10.5f,
+                    MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.TopLeft,
+                    x, 318f, 120f, 46f, 0f, true);
             }
 
-            _ghostNumber = Txt(root, "GhostNumber", "01", MenuFonts.DisplayCondensed, 180f,
-                MenuTheme.Alpha(MenuTheme.A1, 0.045f), TextAlignmentOptions.Left,
-                64f, 96f, 300f, 210f, -4f);
+            // Records sit at the bottom of the pilot column; progression is on the right.
+            Txt(root, "RecordsTitle", "PILOT RECORDS", MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
+                64f, 246f, 300f, 16f, 8f);
+            Img(root, "RecordsRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 238f, 520f, 1f);
+
+            _best = Record(root, "Best", 64f, "BEST LAP", BestLaps[0]);
+            _wins = Record(root, "Wins", 232f, "WINS", Wins[0].ToString("00"));
+            _peak = Record(root, "Peak", 388f, "PEAK FLOW", PeakFlow[0].ToString("00"));
         }
 
         TMP_Text Record(Transform root, string name, float x, string label, string value)
         {
             Img(root, "RecordPlate" + name, MenuTheme.Alpha(MenuTheme.A2, 0.9f),
-                x, 532f, 16f, 16f);
-            Txt(root, "RecordLabel" + name, label, MenuFonts.LabelCondensed, 8f,
-                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                x + 24f, 534f, 120f, 12f, 4f);
-            return Txt(root, "RecordValue" + name, value, MenuFonts.DisplayCondensedSemi, 17f,
+                x, 204f, 16f, 16f);
+            Txt(root, "RecordLabel" + name, label, MenuFonts.LabelCondensed, 9f,
+                MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.Left,
+                x + 24f, 206f, 150f, 12f, 4f);
+            return Txt(root, "RecordValue" + name, value, MenuFonts.DisplayCondensedSemi, 19f,
                 MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                x, 506f, 150f, 22f, 0f);
+                x, 174f, 160f, 24f, 0f);
         }
 
         void BuildHero(Transform root)
         {
-            // Dark portrait panel: the supplied standee is a soft-alpha render, so the
-            // dark hangar plate is what makes it read as a solid hero on the paper page.
-            Img(root, "HeroPanel", MenuTheme.Alpha(MenuTheme.A1, 1f), 600f, 80f, 560f, 880f);
-            UiFactory.Frame(root, "HeroPanelFrame", MenuTheme.Alpha(MenuTheme.A3, 0.55f),
-                600f, 80f, 560f, 880f);
-            Img(root, "HeroRule", MenuTheme.Alpha(MenuTheme.R1, 0.95f), 600f, 80f, 3f, 880f);
+            Img(root, "HeroPanel", MenuTheme.Alpha(MenuTheme.A1, 1f),
+                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
 
-            _heroArt = Raw(root, "HeroArt", _hero[0], Color.white, 648f, 80f, 464f, 880f,
+            _heroArt = Raw(root, "HeroArt", _hero[0], Color.white,
+                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y,
                 new Rect(0f, 0f, 1f, 1f));
+
+            _heroFloor = Raw(root, "HeroFloor", FloorFadeTexture,
+                MenuTheme.Alpha(MenuTheme.A3, 0.62f), Hero3DPos.x, Hero3DPos.y,
+                Hero3DSize.x, 210f, new Rect(0f, 0f, 1f, 1f));
+            _heroFloor.enabled = false;
+
+            _heroShadow = Raw(root, "HeroContactShadow", ContactShadowTexture,
+                new Color(0f, 0f, 0f, 0.62f), 780f, Hero3DPos.y, 240f, 40f,
+                new Rect(0f, 0f, 1f, 1f));
+            _heroShadow.enabled = false;
+
+            _heroVignette = Raw(root, "HeroVignette", VignetteTexture, Color.black,
+                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y,
+                new Rect(0f, 0f, 1f, 1f));
+            _heroVignette.enabled = false;
+
+            UiFactory.Frame(root, "HeroPanelFrame", MenuTheme.Alpha(MenuTheme.A3, 0.55f),
+                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
+            Img(root, "HeroRule", MenuTheme.Alpha(MenuTheme.R1, 0.95f),
+                Hero3DPos.x, Hero3DPos.y, 3f, Hero3DSize.y);
         }
 
         void BuildRightPanel(Transform root)
         {
-            _flow = Txt(root, "Flow", "05", MenuFonts.DisplayCondensed, 190f,
+            _flow = Txt(root, "Flow", "05 / 05", MenuFonts.DisplayCondensed, 104f,
                 MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                1250f, 760f, 320f, 220f, -6f);
-            Txt(root, "FlowTag", "FLOW TIER", MenuFonts.LabelCondensed, 12f,
+                1250f, 800f, 380f, 190f, -4f);
+            Txt(root, "FlowTag", "FLOW LEVEL", MenuFonts.LabelCondensed, 12f,
                 MenuTheme.Alpha(MenuTheme.A1, 0.85f), TextAlignmentOptions.Left,
-                1258f, 738f, 200f, 16f, 7f);
-            _flowTag = Txt(root, "FlowIdentity", "SUNLINE", MenuFonts.DisplayCondensedSemi, 14f,
-                MenuTheme.Alpha(MenuTheme.R2, 1f), TextAlignmentOptions.Left,
-                1450f, 738f, 200f, 18f, 4f);
-
-            for (int i = 0; i < 5; i++)
-            {
-                _flowPip[i] = Img(root, "FlowPip" + i, MenuTheme.Alpha(MenuTheme.A1, 0.25f),
-                    1258f + i * 20f, 708f, 10f, 10f);
-                _flowPip[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            }
+                1258f, 770f, 200f, 18f, 7f);
 
             Txt(root, "LoadoutTitle", "AIRCRAFT LOADOUT", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A1, 0.9f), TextAlignmentOptions.Left,
-                1300f, 660f, 300f, 16f, 8f);
+                1300f, 660f, 300f, 18f, 8f);
             Img(root, "LoadoutRule", MenuTheme.Alpha(MenuTheme.A1, 0.55f), 1300f, 652f, 320f, 1f);
 
             for (int i = 0; i < 4; i++)
             {
                 float x = 1300f + (i % 2) * 250f;
-                float y = 500f - (i / 2) * 150f;
+                float y = 494f - (i / 2) * 150f;
+                bool activeLivery = i == 2;
+
                 Img(root, "LoadoutCard" + i, MenuTheme.Alpha(MenuTheme.A5, 0.20f),
-                    x, y, 240f, 130f);
-                UiFactory.Frame(root, "LoadoutFrame" + i, MenuTheme.Alpha(MenuTheme.A3, 0.50f),
-                    x, y, 240f, 130f);
+                    x, y, 240f, 140f);
+                UiFactory.Frame(root, "LoadoutFrame" + i,
+                    activeLivery ? MenuTheme.Alpha(MenuTheme.S2, 0.9f)
+                                 : MenuTheme.Alpha(MenuTheme.A3, 0.50f),
+                    x, y, 240f, 140f);
                 Img(root, "LoadoutTop" + i, MenuTheme.Alpha(MenuTheme.S2, 1f),
-                    x, y + 126f, 240f, 4f);
+                    x, y + 136f, 240f, 4f);
+
+                Txt(root, "LoadoutCode" + i, LoadoutCodes[i], MenuFonts.Mono, 9f,
+                    MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.Left,
+                    x + 14f, y + 112f, 80f, 12f, 2f);
+                if (activeLivery)
+                    Txt(root, "LoadoutActive" + i, "ACTIVE", MenuFonts.LabelCondensed, 9f,
+                        MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Right,
+                        x + 156f, y + 112f, 70f, 12f, 3f);
+
                 if (_loadout[i] != null)
                     Raw(root, "LoadoutIcon" + i, _loadout[i], Color.white,
-                        x + 12f, y + 80f, 36f, 36f, new Rect(0f, 0f, 1f, 1f));
-                Txt(root, "LoadoutLabel" + i, LoadoutLabels[i], MenuFonts.LabelCondensed, 9f,
+                        x + 14f, y + 78f, 44f, 44f, new Rect(0f, 0f, 1f, 1f));
+                Img(root, "LoadoutDivider" + i, MenuTheme.Alpha(MenuTheme.A3, 0.28f),
+                    x + 12f, y + 72f, 216f, 1f);
+                Txt(root, "LoadoutLabel" + i, LoadoutLabels[i], MenuFonts.LabelCondensed, 10f,
                     MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                    x + 12f, y + 56f, 216f, 12f, 4f);
-                var value = Txt(root, "LoadoutValue" + i, "--", MenuFonts.DisplayCondensedSemi, 14f,
+                    x + 14f, y + 50f, 212f, 14f, 4f);
+                var value = Txt(root, "LoadoutValue" + i, "--", MenuFonts.DisplayCondensedSemi, 15f,
                     MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                    x + 12f, y + 27f, 216f, 20f, 1f);
+                    x + 14f, y + 24f, 212f, 22f, 1f);
                 switch (i)
                 {
                     case 0: _airframe = value; break;
@@ -351,21 +410,28 @@ namespace Sora.UI
 
             Txt(root, "Mastery", "MASTERY  //  0 / 5", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A1, 0.75f), TextAlignmentOptions.Left,
-                1300f, 298f, 250f, 16f, 5f);
+                1300f, 286f, 250f, 16f, 5f);
+            for (int i = 0; i < 5; i++)
+            {
+                var pip = Img(root, "MasteryPip" + i, MenuTheme.Alpha(MenuTheme.A5, 0.4f),
+                    1300f + i * 14f, 270f, 6f, 6f);
+                pip.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            }
         }
 
         void BuildBottomBar(Transform root)
         {
-            UiFactory.Panel(root, "BottomBar", MenuTheme.Alpha(MenuTheme.A1, 1f), 0f, 0f, 0f, 1020f);
-            Txt(root, "BottomEnter", "ENTER  SELECT", MenuFonts.LabelCondensed, 10f,
+            UiFactory.Panel(root, "BottomBar", MenuTheme.Alpha(MenuTheme.A1, 1f),
+                0f, 0f, 0f, 1020f);
+            Txt(root, "BottomEnter", "ENTER  SELECT", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                64f, 20f, 200f, 16f, 5f);
-            Txt(root, "BottomBack", "ESC  BACK", MenuFonts.LabelCondensed, 10f,
+                64f, 19f, 200f, 18f, 5f);
+            Txt(root, "BottomBack", "ESC  BACK", MenuFonts.LabelCondensed, 10.5f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                280f, 20f, 160f, 16f, 5f);
-            Txt(root, "BottomBuild", "BUILD 0.1  //  CANYON HEAT", MenuFonts.LabelCondensed, 9f,
+                280f, 19f, 160f, 18f, 5f);
+            Txt(root, "BottomBuild", "BUILD 0.1  //  CANYON HEAT", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
-                1500f, 20f, 356f, 16f, 5f);
+                1500f, 19f, 356f, 18f, 5f);
         }
 
         void Preview(int index)
@@ -373,6 +439,7 @@ namespace Sora.UI
             var pilot = MenuSession.At(index);
             if (pilot == null) return;
 
+            _pilotNumber.text = "PILOT " + pilot.number;
             _name.text = pilot.pilotName;
             _call.text = "// " + pilot.callsign;
             _craft.text = pilot.aircraftName + " / " + pilot.aircraftClass;
@@ -380,7 +447,6 @@ namespace Sora.UI
             _best.text = BestLaps[index];
             _wins.text = Wins[index].ToString("00");
             _peak.text = PeakFlow[index].ToString("00");
-            _ghostNumber.text = pilot.number;
 
             int speed = Mathf.Clamp(pilot.statSpeed * 20, 0, 100);
             int handling = Mathf.Clamp(pilot.statTurn * 20, 0, 100);
@@ -391,12 +457,7 @@ namespace Sora.UI
             SetStat(2, drift);
             SetStat(3, boost);
 
-            _flow.text = pilot.statBoost.ToString("00");
-            _flowTag.text = pilot.callsign;
-            for (int i = 0; i < _flowPip.Length; i++)
-                _flowPip[i].color = i < pilot.statBoost
-                    ? MenuTheme.Alpha(MenuTheme.A1, 0.9f)
-                    : MenuTheme.Alpha(MenuTheme.A1, 0.2f);
+            _flow.text = pilot.statBoost.ToString("00") + " / 05";
 
             _airframe.text = pilot.aircraftName;
             _engine.text = "AFTERBURN";
@@ -413,17 +474,58 @@ namespace Sora.UI
 
             if (_heroArt != null)
             {
+                Vector2 pos = usePortrait ? Hero3DPos : Hero2DPos;
+                Vector2 size = usePortrait ? Hero3DSize : Hero2DSize;
+                var rect = _heroArt.rectTransform;
+                rect.anchoredPosition = pos;
+                rect.sizeDelta = size;
+                rect.localScale = Application.isPlaying ? Vector3.one * 0.982f : Vector3.one;
+                _heroTransition = 1f;
+
                 _heroArt.material = null;
                 _heroArt.texture = usePortrait ? _portraitSheet : _hero[index];
                 _heroArt.uvRect = usePortrait ? PortraitUv(0) : HeroUv(index);
                 _heroArt.enabled = usePortrait || _hero[index] != null;
             }
+
+            if (_heroFloor != null)
+            {
+                var floorRect = _heroFloor.rectTransform;
+                floorRect.anchoredPosition = new Vector2(Hero3DPos.x, Hero3DPos.y);
+                floorRect.sizeDelta = new Vector2(Hero3DSize.x, 210f);
+                _heroFloor.enabled = usePortrait;
+            }
+            if (_heroShadow != null)
+            {
+                var shadowRect = _heroShadow.rectTransform;
+                shadowRect.anchoredPosition = new Vector2(780f, Hero3DPos.y);
+                _heroShadow.enabled = usePortrait;
+            }
+            if (_heroVignette != null)
+            {
+                var vignetteRect = _heroVignette.rectTransform;
+                vignetteRect.anchoredPosition = Hero3DPos;
+                vignetteRect.sizeDelta = Hero3DSize;
+                _heroVignette.enabled = usePortrait;
+            }
+
             if (_watermark != null)
             {
                 _watermark.texture = _hero[index];
                 _watermark.uvRect = HeroUv(index);
                 _watermark.enabled = _hero[index] != null;
             }
+        }
+
+        void UpdateHeroTransition()
+        {
+            if (_heroArt == null || _heroTransition <= 0f) return;
+
+            _heroTransition = Mathf.Max(0f, _heroTransition - Time.unscaledDeltaTime / 0.32f);
+            float e = 1f - _heroTransition;
+            e = e * e * (3f - 2f * e);
+            float scale = Mathf.Lerp(0.982f, 1f, e);
+            _heroArt.rectTransform.localScale = new Vector3(scale, scale, 1f);
         }
 
         void AnimatePortrait()
@@ -467,7 +569,13 @@ namespace Sora.UI
             const int columns = 4;
             int column = frame % columns;
             int row = frame / columns;
-            return new Rect(column * 0.25f, row * 0.5f, 0.25f, 0.5f);
+
+            // Crop the top/bottom padding inside each baked cell. Full head-to-feet
+            // stays visible; the figure fills the taller showcase.
+            const float cropTop = 0.075f;
+            const float cropHeight = 0.875f;
+            return new Rect(column * 0.25f, row * 0.5f + cropTop * 0.5f,
+                0.25f, 0.5f * cropHeight);
         }
 
         void SetStat(int index, int value)
@@ -475,7 +583,7 @@ namespace Sora.UI
             if (_statValue[index] != null)
                 _statValue[index].text = value.ToString("00");
             if (_statFill[index] != null)
-                _statFill[index].rectTransform.sizeDelta = new Vector2(92f * value / 100f, 3f);
+                _statFill[index].rectTransform.sizeDelta = new Vector2(100f * value / 100f, 5f);
         }
 
         static Rect HeroUv(int index)
@@ -527,6 +635,140 @@ namespace Sora.UI
             }
         }
 
+        static Texture2D _hazeTexture;
+
+        static Texture2D HazeTexture
+        {
+            get
+            {
+                if (_hazeTexture != null) return _hazeTexture;
+
+                const int S = 128;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+                {
+                    name = "OverviewPaperHaze",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                var px = new Color32[S * S];
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float nx = (x - (S - 1) * 0.5f) / (S * 0.5f);
+                        float ny = (y - (S - 1) * 0.5f) / (S * 0.5f);
+                        float d = Mathf.Clamp01(1f - Mathf.Sqrt(nx * nx + ny * ny));
+                        float a = d * d * 0.38f;
+                        px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _hazeTexture = tex;
+                return tex;
+            }
+        }
+
+        static Texture2D _vignetteTexture;
+
+        static Texture2D VignetteTexture
+        {
+            get
+            {
+                if (_vignetteTexture != null) return _vignetteTexture;
+
+                const int S = 128;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+                {
+                    name = "OverviewHeroVignette",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                var px = new Color32[S * S];
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float nx = (x - (S - 1) * 0.5f) / (S * 0.5f);
+                        float ny = (y - (S - 1) * 0.5f) / (S * 0.5f);
+                        float d = Mathf.Sqrt(nx * nx + ny * ny);
+                        float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.34f, 1.05f, d)) * 0.34f;
+                        px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _vignetteTexture = tex;
+                return tex;
+            }
+        }
+
+        static Texture2D _floorFadeTexture;
+
+        static Texture2D FloorFadeTexture
+        {
+            get
+            {
+                if (_floorFadeTexture != null) return _floorFadeTexture;
+
+                const int W = 8;
+                const int H = 64;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+                {
+                    name = "OverviewFloorFade",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                var px = new Color32[W * H];
+                for (int y = 0; y < H; y++)
+                {
+                    float a = Mathf.Pow(1f - y / (float)(H - 1), 2.4f) * 0.62f;
+                    for (int x = 0; x < W; x++)
+                        px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _floorFadeTexture = tex;
+                return tex;
+            }
+        }
+
+        static Texture2D _contactShadowTexture;
+
+        static Texture2D ContactShadowTexture
+        {
+            get
+            {
+                if (_contactShadowTexture != null) return _contactShadowTexture;
+
+                const int W = 128;
+                const int H = 64;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+                {
+                    name = "OverviewContactShadow",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                var px = new Color32[W * H];
+                for (int y = 0; y < H; y++)
+                {
+                    for (int x = 0; x < W; x++)
+                    {
+                        float nx = (x - (W - 1) * 0.5f) / (W * 0.5f);
+                        float ny = (y - (H - 1) * 0.5f) / (H * 0.5f);
+                        float d = Mathf.Sqrt(nx * nx + ny * ny);
+                        float a = Mathf.Clamp01(1f - d);
+                        a = a * a * 0.58f;
+                        px[y * W + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _contactShadowTexture = tex;
+                return tex;
+            }
+        }
+
         static Image Ring(Transform parent, string name, Color color, float x, float y, float size)
         {
             var rt = UiFactory.AddRect(parent, name, Vector2.zero, Vector2.zero, Vector2.zero,
@@ -561,11 +803,11 @@ namespace Sora.UI
 
         static TMP_Text Txt(Transform parent, string name, string text, TMP_FontAsset font,
             float size, Color color, TextAlignmentOptions align, float x, float y, float w, float h,
-            float spacing)
+            float spacing, bool wrap = false)
         {
             return UiFactory.AddText(parent, name, text, font, size, color, align,
                 Vector2.zero, Vector2.zero, Vector2.zero,
-                new Vector2(x, y), new Vector2(w, h), spacing);
+                new Vector2(x, y), new Vector2(w, h), spacing, wrap);
         }
     }
 }
