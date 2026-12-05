@@ -470,7 +470,7 @@ namespace Sora.UI.EditorTools
             const int idleFrames = 6;
 
             var sheet = new Texture2D(columns * frameWidth, rows * frameHeight,
-                TextureFormat.RGB24, false)
+                TextureFormat.RGBA32, false)
             {
                 name = "PilotPortrait",
                 filterMode = FilterMode.Bilinear,

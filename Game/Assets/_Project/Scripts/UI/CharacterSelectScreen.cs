@@ -320,34 +320,13 @@ namespace Sora.UI
 
         void BuildHero(Transform root)
         {
-            Img(root, "HeroPanel", MenuTheme.Alpha(MenuTheme.A5, 1f),
-                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
-
             _heroArt = Raw(root, "HeroArt", _hero[0], Color.white,
                 Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y,
                 new Rect(0f, 0f, 1f, 1f));
 
-            _heroFloor = Raw(root, "HeroFloor", FloorFadeTexture,
-                MenuTheme.Alpha(MenuTheme.A4, 0.78f), Hero3DPos.x, Hero3DPos.y,
-                Hero3DSize.x, 271f, new Rect(0f, 0f, 1f, 1f));
-            _heroFloor.enabled = false;
-
-            _heroShadow = Raw(root, "HeroContactShadow", ContactShadowTexture,
-                new Color(0f, 0f, 0f, 0.62f), 780f, Hero3DPos.y, 240f, 40f,
-                new Rect(0f, 0f, 1f, 1f));
-            _heroShadow.enabled = false;
-
-            _heroVignette = Raw(root, "HeroVignette", VignetteTexture,
-                MenuTheme.Alpha(MenuTheme.A3, 0.65f),
-                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y,
-                new Rect(0f, 0f, 1f, 1f));
-            _heroVignette.enabled = false;
-
-            UiFactory.Frame(root, "HeroPanelFrame", MenuTheme.Alpha(MenuTheme.A3, 0.55f),
-                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
-            _heroFloorEdge = Img(root, "HeroFloorEdge", MenuTheme.Alpha(MenuTheme.A2, 0.95f),
-                Hero3DPos.x, Hero3DPos.y + 271f, Hero3DSize.x, 2f);
-            _heroFloorEdge.enabled = false;
+            // Full-width floor line sits below the cropped figure, above the control bar.
+            _heroFloorEdge = Img(root, "HeroFloorEdge", MenuTheme.Alpha(MenuTheme.A3, 0.9f),
+                0f, Hero3DPos.y - 2f, 1920f, 2f);
         }
 
         void BuildRightPanel(Transform root)
@@ -487,27 +466,11 @@ namespace Sora.UI
                 _heroArt.enabled = usePortrait || _hero[index] != null;
             }
 
-            if (_heroFloor != null)
-            {
-                var floorRect = _heroFloor.rectTransform;
-                floorRect.anchoredPosition = new Vector2(Hero3DPos.x, Hero3DPos.y);
-                floorRect.sizeDelta = new Vector2(Hero3DSize.x, 271f);
-                _heroFloor.enabled = usePortrait;
-            }
             if (_heroFloorEdge != null)
             {
                 var edgeRect = _heroFloorEdge.rectTransform;
-                edgeRect.anchoredPosition = new Vector2(Hero3DPos.x, Hero3DPos.y + 271f);
-                _heroFloorEdge.enabled = usePortrait;
-            }
-            if (_heroShadow != null)
-                _heroShadow.enabled = false;
-            if (_heroVignette != null)
-            {
-                var vignetteRect = _heroVignette.rectTransform;
-                vignetteRect.anchoredPosition = Hero3DPos;
-                vignetteRect.sizeDelta = Hero3DSize;
-                _heroVignette.enabled = usePortrait;
+                edgeRect.anchoredPosition = new Vector2(0f, Hero3DPos.y - 2f);
+                edgeRect.sizeDelta = new Vector2(1920f, 2f);
             }
 
             if (_watermark != null)

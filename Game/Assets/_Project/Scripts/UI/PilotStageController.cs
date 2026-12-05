@@ -165,7 +165,7 @@ namespace Sora.UI
             _stageCamera.targetTexture = _targetTexture;
             _stageCamera.aspect = _targetTexture.width / (float)_targetTexture.height;
             _stageCamera.clearFlags = CameraClearFlags.SolidColor;
-            _stageCamera.backgroundColor = MenuTheme.Solid(MenuTheme.A5);
+            _stageCamera.backgroundColor = new Color(0f, 0f, 0f, 0f);
 
             _pulse = 0f;
             SetBlinkWeight(blink);
