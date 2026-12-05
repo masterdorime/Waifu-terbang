@@ -62,7 +62,7 @@ namespace Sora.Gameplay
         {
             if (runner == null) return;
 
-            PlaneState s = runner.Current;
+            PlaneState s = runner.Interpolated;
             bool drifting = s.wasDrifting || runner.SlipDeg > 12f;
 
             Color c = s.tier switch

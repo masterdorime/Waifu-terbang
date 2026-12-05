@@ -29,6 +29,26 @@ namespace Sora.Gameplay
         public PlaneState Current => _current;
         public PlaneState Previous => _previous;
 
+        /// <summary>
+        /// The state the aircraft is actually drawn at this frame. The mesh uses exactly this
+        /// interpolation, so anything that follows the aircraft must use it too — tracking
+        /// <see cref="Current"/> instead means following a 60 Hz step function while the
+        /// aircraft moves smoothly, which is what made the plane judder on screen.
+        /// </summary>
+        public PlaneState Interpolated
+        {
+            get
+            {
+                float t = Mathf.Clamp01(_accumulator / FlightSim.FixedDelta);
+
+                var s = _current;
+                s.position = Vector3.Lerp(_previous.position, _current.position, t);
+                s.orientation = Quaternion.Slerp(_previous.orientation, _current.orientation, t);
+                s.velocity = Vector3.Lerp(_previous.velocity, _current.velocity, t);
+                return s;
+            }
+        }
+
         /// <summary>Slip angle of the current state, for the HUD.</summary>
         public float SlipDeg
         {

@@ -38,6 +38,8 @@ namespace Sora.Gameplay
 
         Camera _cam;
         float _boostPunch;
+        float _diagTimer;
+        bool _diagLogged;
 
         void Awake()
         {
@@ -58,7 +60,7 @@ namespace Sora.Gameplay
         {
             if (target == null) return;
 
-            var s = target.Current;
+            var s = target.Interpolated;
             Vector3 forward = s.Speed > 1f ? s.velocity.normalized : s.orientation * Vector3.forward;
             transform.position = s.position - forward * distance + Vector3.up * height;
             transform.rotation = Quaternion.LookRotation(s.position - transform.position, Vector3.up);
@@ -68,7 +70,24 @@ namespace Sora.Gameplay
         {
             if (target == null) return;
 
-            var s = target.Current;
+            var s = target.Interpolated;
+
+            // One-shot evidence for the interpolation fix: how far the old camera target (the
+            // raw 60 Hz state) sat from the aircraft that is actually drawn, against the
+            // target the camera uses now.
+            if (!_diagLogged)
+            {
+                _diagTimer += Time.deltaTime;
+                if (_diagTimer > 3f)
+                {
+                    _diagLogged = true;
+                    float rawGap = (target.Current.position - target.transform.position).magnitude;
+                    float interpolatedGap = (s.position - target.transform.position).magnitude;
+                    Debug.Log($"[Sora] camera target offset — raw state {rawGap:0.000} m, " +
+                              $"interpolated {interpolatedGap:0.000} m");
+                }
+            }
+
             Vector3 forward = s.Speed > 1f ? s.velocity.normalized : s.orientation * Vector3.forward;
 
             // Lateral offset opposite the slip keeps the drift silhouette readable.
