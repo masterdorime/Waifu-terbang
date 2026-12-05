@@ -63,8 +63,15 @@ namespace Sora.Gameplay
             if (course != null && course.GateArcLengths.Length == 0)
                 course.Build();
 
-            Vector3 start = course != null ? course.SpawnPoint : new Vector3(0f, 34f, -40f);
-            Quaternion rot = course != null ? course.RotationAt(0f) : Quaternion.identity;
+            // -start 0.7 drops the aircraft 70% of the way round. Purely a development aid:
+            // it is the only way to look at a section without flying the whole lap to it.
+            float fraction = StartFraction();
+            float arc = fraction * (course != null ? course.Perimeter : 0f);
+
+            Vector3 start = course != null
+                ? course.PointAt(arc) + Vector3.up * 34f
+                : new Vector3(0f, 34f, -40f);
+            Quaternion rot = course != null ? course.RotationAt(arc) : Quaternion.identity;
 
             _current = FlightSim.CreateAt(start, rot, 80f, profile);
             _previous = _current;
@@ -134,6 +141,24 @@ namespace Sora.Gameplay
                 _accumulator = Mathf.Min(_accumulator, FlightSim.FixedDelta);
 
             ApplyVisual(Mathf.Clamp01(_accumulator / FlightSim.FixedDelta));
+        }
+
+        static float StartFraction()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] != "-start") continue;
+
+                if (float.TryParse(args[i + 1],
+                                   System.Globalization.NumberStyles.Float,
+                                   System.Globalization.CultureInfo.InvariantCulture,
+                                   out float value))
+                    return Mathf.Clamp01(value);
+            }
+
+            return 0f;
         }
 
         void ApplyVisual(float t)

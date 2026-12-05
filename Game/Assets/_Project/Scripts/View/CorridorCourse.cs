@@ -22,6 +22,9 @@ namespace Sora.Gameplay
 
         [Tooltip("Wall height above the local floor.")]
         public float wallHeight;
+
+        [Tooltip("Roof the corridor along this stretch — a tunnel.")]
+        public bool roof;
     }
 
     /// <summary>
@@ -155,9 +158,9 @@ namespace Sora.Gameplay
 
         // Sampled from the project's reference art (2026-12-03): saturated terracotta and
         // maroon rock, cool mint atmosphere. Flat colour, no textures.
-        static readonly Color FloorColor = Hex(0xC08850);   // sand
+        static readonly Color FloorColor = Hex(0x3F4148);   // asphalt — the reference road is grey
         static readonly Color WallColor = Hex(0xA85E30);    // terracotta
-        static readonly Color StripeColor = Hex(0xE8D8B0);  // pale centreline
+        static readonly Color StripeColor = Hex(0xF0EEE6);  // white road marking
         static readonly Color PylonColor = Hex(0x581830);   // deep maroon
         static readonly Color GatePostColor = Hex(0x281810); // near black
         static readonly Color GateBeamColor = Hex(0xE8A030); // amber
@@ -200,6 +203,7 @@ namespace Sora.Gameplay
         float[] _gateArc = System.Array.Empty<float>();
         float[] _halfWidth = System.Array.Empty<float>();
         float[] _wallHeight = System.Array.Empty<float>();
+        float[] _roof = System.Array.Empty<float>();
 
         public float Perimeter => _perimeter;
         public float[] GateArcLengths => _gateArc;
@@ -417,23 +421,31 @@ namespace Sora.Gameplay
         {
             _halfWidth = new float[segs];
             _wallHeight = new float[segs];
+            _roof = new float[segs];
 
             for (int i = 0; i < segs; i++)
             {
                 float t = i / (float)segs;
                 float w = halfWidth;
                 float h = wallHeight;
+                float r = 0f;
 
                 for (int z = 0; z < sections.Length; z++)
                 {
                     CourseSection sec = sections[z];
                     float a = Mathf.Min(sec.start, sec.end);
                     float b = Mathf.Max(sec.start, sec.end);
-                    if (t >= a && t < b) { w = sec.halfWidth; h = sec.wallHeight; }
+                    if (t >= a && t < b)
+                    {
+                        w = sec.halfWidth;
+                        h = sec.wallHeight;
+                        r = sec.roof ? 1f : 0f;
+                    }
                 }
 
                 _halfWidth[i] = w;
                 _wallHeight[i] = h;
+                _roof[i] = r;
             }
 
             SmoothCircular(_halfWidth, 30);
@@ -734,11 +746,21 @@ namespace Sora.Gameplay
                                 Point((i + 1) % segs, k + 1), Point((i + 1) % segs, k),
                                 desired);
                 }
+
+                // Tunnel roof: one slab from rim to rim, facing down into the corridor.
+                if (_roof[i] > 0.5f && _roof[(i + 1) % segs] > 0.5f)
+                {
+                    int rim = ringSize - 1;
+                    AddQuadFlat(verts, subs[SubWallBand],
+                                Point(i, 0), Point(i, rim),
+                                Point((i + 1) % segs, rim), Point((i + 1) % segs, 0),
+                                Vector3.down);
+                }
             }
 
             // Red/white kerbs along both floor edges — the reference's readability trick,
             // and the thing that makes the racing line legible at speed.
-            const float kerbWidth = 3f;
+            const float kerbWidth = 5f;
             const int kerbRun = 6;
             for (int i = 0; i < segs; i++)
             {
@@ -762,9 +784,11 @@ namespace Sora.Gameplay
                 }
             }
 
-            // Centreline.
+            // Centreline, dashed so it reads as a road at speed rather than a painted stripe.
             for (int i = 0; i < segs; i++)
             {
+                if ((i / 4) % 2 != 0) continue;
+
                 Sample a = _samples[i];
                 Sample b = _samples[(i + 1) % segs];
 
@@ -794,7 +818,7 @@ namespace Sora.Gameplay
 
             // Chevron signage on the outside of every real turn. This is the reference's
             // "dynamic corners": the track tells you which way it goes before you reach it.
-            int chevronStride = Mathf.Max(8, segs / 40);
+            int chevronStride = Mathf.Max(6, segs / 60);
             for (int i = 0; i < segs; i += chevronStride)
             {
                 Sample a = _samples[i];
@@ -815,9 +839,9 @@ namespace Sora.Gameplay
 
                 for (int c = 0; c < 3; c++)
                 {
-                    Vector3 p = basePos + a.tangent * (c * 4.5f);
+                    Vector3 p = basePos + a.tangent * (c * 7f);
                     AddBox(verts, subs[SubChevron], p,
-                           outward * 0.6f, Vector3.up * 3.2f, a.tangent * 2.6f);
+                           outward * 1.0f, Vector3.up * 7f, a.tangent * 5f);
                 }
             }
 
@@ -850,6 +874,8 @@ namespace Sora.Gameplay
 
             // The world beyond the rim.
             BuildWilderness(verts, subs);
+            BuildStructures(verts, subs);
+            BuildTunnel(verts, subs);
 
             var mesh = new Mesh { name = "GrayboxCorridor" };
             // Unshared vertices made this exceed 65k on the long circuit.
@@ -886,6 +912,159 @@ namespace Sora.Gameplay
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
             return mat;
+        }
+
+        /// <summary>
+        /// The built world: a start gantry, a rock arch, a landmark mast and low-poly clouds.
+        /// Everything is built from the same flat-shaded kit as the canyon, so it cannot look
+        /// pasted in, and none of it collides. No crowds — the circuit stays wilderness.
+        /// </summary>
+        void BuildStructures(List<Vector3> verts, List<int>[] subs)
+        {
+            int n = _samples.Length;
+            if (n == 0) return;
+
+            // ---- Start gantry with "01" ----------------------------------------
+            // Just ahead of the grid, not on it: the aircraft spawns on the start line, so a
+            // gantry there sits behind the camera and is never seen.
+            int gantryIdx = Mathf.Clamp((int)(n * 0.03f), 0, n - 1);
+            Sample start = _samples[gantryIdx];
+            float edge = _halfWidth[gantryIdx] * FloorHalf;
+            const float gantryHeight = 70f;
+
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                Vector3 post = start.position + start.lateral * sign * (edge + 8f)
+                               + Vector3.up * (gantryHeight * 0.5f);
+                AddBox(verts, subs[SubGatePost], post,
+                       start.lateral * 9f, Vector3.up * gantryHeight, start.tangent * 9f);
+            }
+
+            Vector3 beam = start.position + Vector3.up * (gantryHeight + 7f);
+            AddBox(verts, subs[SubGateBeam], beam,
+                   start.lateral * (edge * 2f + 26f), Vector3.up * 14f, start.tangent * 10f);
+
+            // "01" on the face the aircraft approaches from. lateral is the viewer's right,
+            // so laying the digits out along +lateral reads left to right.
+            Vector3 face = start.position + Vector3.up * (gantryHeight + 7f) - start.tangent * 6f;
+            AddDigit(verts, subs[SubStripe], face - start.lateral * 7f,
+                     start.lateral, Vector3.up, start.tangent, 0, 9f);
+            AddDigit(verts, subs[SubStripe], face + start.lateral * 7f,
+                     start.lateral, Vector3.up, start.tangent, 1, 9f);
+
+            // ---- Rock arch over the track -------------------------------------
+            int archIdx = Mathf.Clamp((int)(n * 0.30f), 0, n - 1);
+            Sample a = _samples[archIdx];
+            float legOut = _halfWidth[archIdx] + 40f;
+            float archTop = _wallHeight[archIdx] + 90f;
+
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                Vector3 foot = a.position + a.lateral * sign * legOut
+                               + Vector3.up * (_wallHeight[archIdx] - 10f);
+                Vector3 tip = a.position + a.lateral * sign * (legOut * 0.42f)
+                              + Vector3.up * archTop;
+
+                AddBox(verts, subs[SubMesa], (foot + tip) * 0.5f,
+                       a.tangent * 26f, tip - foot, a.lateral * 22f);
+            }
+
+            AddBox(verts, subs[SubMesa], a.position + Vector3.up * (archTop + 10f),
+                   a.lateral * (legOut * 1.05f), Vector3.up * 24f, a.tangent * 28f);
+
+            // ---- Landmark mast with a dish ------------------------------------
+            int towerIdx = Mathf.Clamp((int)(n * 0.62f), 0, n - 1);
+            Sample tw = _samples[towerIdx];
+            Vector3 mastBase = tw.position + tw.lateral * (_halfWidth[towerIdx] + 180f);
+
+            AddBox(verts, subs[SubGatePost], mastBase + Vector3.up * 140f,
+                   new Vector3(12f, 0f, 0f), Vector3.up * 280f, new Vector3(0f, 0f, 12f));
+
+            AddBox(verts, subs[SubMesa], mastBase + Vector3.up * 292f + tw.tangent * 12f,
+                   tw.lateral * 84f,
+                   (Vector3.up * 0.5f + tw.tangent * 0.86f) * 10f,
+                   tw.tangent * 84f);
+        }
+
+        /// <summary>A seven-segment style digit from boxes, laid out in the (right, up) plane.</summary>
+        static void AddDigit(List<Vector3> v, List<int> t, Vector3 centre,
+                             Vector3 right, Vector3 up, Vector3 depth, int digit, float h)
+        {
+            float w = h * 0.6f;
+            float bar = h * 0.14f;
+            Vector3 d = depth * 1.2f;
+
+            void Bar(float ox, float oy, float rw, float uh)
+            {
+                AddBox(v, t, centre + right * ox + up * oy, right * rw, up * uh, d);
+            }
+
+            if (digit == 1)
+            {
+                Bar(0f, 0f, bar, h);
+                return;
+            }
+
+            Bar(-w * 0.5f, 0f, bar, h);
+            Bar(w * 0.5f, 0f, bar, h);
+            Bar(0f, h * 0.5f - bar * 0.5f, w, bar);
+            Bar(0f, -h * 0.5f + bar * 0.5f, w, bar);
+        }
+
+        /// <summary>
+        /// Tunnel dressing: a portal frame at each mouth and amber light strips along the
+        /// walls. The roof itself is emitted by the corridor sweep.
+        /// </summary>
+        void BuildTunnel(List<Vector3> verts, List<int>[] subs)
+        {
+            int n = _samples.Length;
+            if (n == 0 || _roof.Length != n) return;
+
+            for (int i = 0; i < n; i++)
+            {
+                bool on = _roof[i] > 0.5f;
+                bool before = _roof[(i - 1 + n) % n] > 0.5f;
+                bool after = _roof[(i + 1) % n] > 0.5f;
+
+                if (on && !before) AddPortal(verts, subs, i, 1f);
+                if (on && !after) AddPortal(verts, subs, i, -1f);
+
+                // Light strips every few samples: the tunnel has to read as lit from inside.
+                if (on && i % 6 == 0)
+                {
+                    Sample s = _samples[i];
+                    foreach (float sign in new[] { -1f, 1f })
+                    {
+                        Vector3 p = s.position
+                                    + s.lateral * sign * (_halfWidth[i] * 0.88f)
+                                    + Vector3.up * (_wallHeight[i] * 0.55f);
+
+                        AddBox(verts, subs[SubGateBeam], p,
+                               s.lateral * 2f, Vector3.up * 2.5f, s.tangent * 14f);
+                    }
+                }
+            }
+        }
+
+        void AddPortal(List<Vector3> verts, List<int>[] subs, int i, float facing)
+        {
+            Sample s = _samples[i];
+            float half = _halfWidth[i];
+            float h = _wallHeight[i];
+            Vector3 offset = s.tangent * (facing * 6f);
+
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                Vector3 post = s.position + s.lateral * sign * (half + 5f)
+                               + Vector3.up * (h * 0.5f) + offset;
+
+                AddBox(verts, subs[SubGatePost], post,
+                       s.lateral * 12f, Vector3.up * (h + 8f), s.tangent * 14f);
+            }
+
+            Vector3 lintel = s.position + Vector3.up * (h + 4f) + offset;
+            AddBox(verts, subs[SubGateBeam], lintel,
+                   s.lateral * (half * 2f + 24f), Vector3.up * 14f, s.tangent * 14f);
         }
 
         /// <summary>

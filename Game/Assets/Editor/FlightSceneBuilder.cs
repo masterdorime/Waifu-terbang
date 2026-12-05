@@ -72,6 +72,8 @@ public static class FlightSceneBuilder
         new CourseSection { start = 0.45f, end = 0.58f, halfWidth = 110f, wallHeight = 72f },
         // 58–68%: the chicane, closed down to a slot.
         new CourseSection { start = 0.58f, end = 0.68f, halfWidth = 32f, wallHeight = 200f },
+        // 68–76%: a tunnel. Low walls plus a roof, so the canyon closes over the aircraft.
+        new CourseSection { start = 0.68f, end = 0.76f, halfWidth = 55f, wallHeight = 62f, roof = true },
         // 80–90%: the western return, a second slot at speed.
         new CourseSection { start = 0.80f, end = 0.90f, halfWidth = 36f, wallHeight = 180f }
     };
@@ -168,9 +170,27 @@ public static class FlightSceneBuilder
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.55f);
-        // Cool mint haze against warm rock: the complementary split from the reference art.
+
+        // Gradient sky instead of one flat clear colour: mint overhead, pale haze at the
+        // horizon, warm dust below it. A skybox is drawn without fog, so the bands survive
+        // while distant rock still fades into the horizon colour.
+        Shader gradient = Shader.Find("Skybox/Gradient");
+        bool hasSky = gradient != null;
+
+        if (hasSky)
+        {
+            var sky = new Material(gradient) { name = "SoraSky" };
+            sky.SetColor("_Color1", new Color(0.32f, 0.64f, 0.72f));   // zenith
+            sky.SetColor("_Color2", new Color(0.70f, 0.86f, 0.84f));   // horizon
+            sky.SetColor("_Color3", new Color(0.80f, 0.72f, 0.62f));   // below
+            sky.SetFloat("_Exponent", 1.2f);
+            RenderSettings.skybox = sky;
+        }
+
+        // Fog now matches the horizon band, so far rock dissolves into the sky rather than
+        // into a colour the sky no longer has.
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.60f, 0.75f, 0.75f);
+        RenderSettings.fogColor = new Color(0.70f, 0.86f, 0.84f);
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogStartDistance = 900f;
         RenderSettings.fogEndDistance = 3400f;
@@ -229,8 +249,8 @@ public static class FlightSceneBuilder
         var cam = camGo.AddComponent<Camera>();
         cam.nearClipPlane = 0.3f;
         cam.farClipPlane = 8000f;
-        cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.66f, 0.82f, 0.82f);   // pale mint sky, per reference
+        cam.clearFlags = hasSky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.66f, 0.82f, 0.82f);   // fallback if the sky shader is missing
         cam.fieldOfView = 70f;
         camGo.transform.position = course.SpawnPoint + Vector3.up * 5f - Vector3.forward * 17f;
 
