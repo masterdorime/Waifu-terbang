@@ -93,6 +93,7 @@ namespace Sora.UI.EditorTools
                 return;
             }
 
+            controller.SetArmPose(false);
             BuildPilotPortrait(controller);
             controller.SetVisible(false);
             AssetDatabase.SaveAssets();
@@ -445,6 +446,7 @@ namespace Sora.UI.EditorTools
             EditorUtility.SetDirty(controller);
 
             BuildPilotPortrait(controller);
+            controller.SetArmPose(false);
             controller.SetVisible(false);
 
             Debug.Log("[Sora] Pilot stage built: model=" + PilotModelPath +

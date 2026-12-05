@@ -320,7 +320,7 @@ namespace Sora.UI
 
         void BuildHero(Transform root)
         {
-            Img(root, "HeroPanel", MenuTheme.Alpha(MenuTheme.A1, 1f),
+            Img(root, "HeroPanel", MenuTheme.Alpha(MenuTheme.A5, 1f),
                 Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
 
             _heroArt = Raw(root, "HeroArt", _hero[0], Color.white,
@@ -328,7 +328,7 @@ namespace Sora.UI
                 new Rect(0f, 0f, 1f, 1f));
 
             _heroFloor = Raw(root, "HeroFloor", FloorFadeTexture,
-                MenuTheme.Alpha(MenuTheme.A3, 0.62f), Hero3DPos.x, Hero3DPos.y,
+                MenuTheme.Alpha(MenuTheme.A4, 0.78f), Hero3DPos.x, Hero3DPos.y,
                 Hero3DSize.x, 271f, new Rect(0f, 0f, 1f, 1f));
             _heroFloor.enabled = false;
 
@@ -337,16 +337,15 @@ namespace Sora.UI
                 new Rect(0f, 0f, 1f, 1f));
             _heroShadow.enabled = false;
 
-            _heroVignette = Raw(root, "HeroVignette", VignetteTexture, Color.black,
+            _heroVignette = Raw(root, "HeroVignette", VignetteTexture,
+                MenuTheme.Alpha(MenuTheme.A3, 0.65f),
                 Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y,
                 new Rect(0f, 0f, 1f, 1f));
             _heroVignette.enabled = false;
 
             UiFactory.Frame(root, "HeroPanelFrame", MenuTheme.Alpha(MenuTheme.A3, 0.55f),
                 Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
-            Img(root, "HeroRule", MenuTheme.Alpha(MenuTheme.R1, 0.95f),
-                Hero3DPos.x, Hero3DPos.y, 3f, Hero3DSize.y);
-            _heroFloorEdge = Img(root, "HeroFloorEdge", MenuTheme.Alpha(MenuTheme.R1, 0.9f),
+            _heroFloorEdge = Img(root, "HeroFloorEdge", MenuTheme.Alpha(MenuTheme.A2, 0.95f),
                 Hero3DPos.x, Hero3DPos.y + 271f, Hero3DSize.x, 2f);
             _heroFloorEdge.enabled = false;
         }
@@ -574,13 +573,13 @@ namespace Sora.UI
 
             // Tight editorial crop: head to roughly knee height, matched to the
             // showcase aspect so the figure grows without changing proportions.
+            // Anchoring to the cell top keeps deliberate headroom below the top bar.
             const float cropLeft = 0.092f;
             const float cropWidth = 0.816f;
-            const float cropTop = 0.2046f;
             const float cropHeight = 0.7197f;
+            float cropBottom = row * 0.5f + 0.5f - cropHeight * 0.5f;
             return new Rect(column * 0.25f + cropLeft * 0.25f,
-                row * 0.5f + cropTop * 0.5f,
-                0.25f * cropWidth, 0.5f * cropHeight);
+                cropBottom, 0.25f * cropWidth, 0.5f * cropHeight);
         }
 
         void SetStat(int index, int value)

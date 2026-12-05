@@ -27,6 +27,7 @@ namespace Sora.UI
         [SerializeField, Range(0f, 2f)] private float _hairSway = 0.9f;
         [SerializeField, Range(0f, 0.05f)] private float _cameraDrift = 0.012f;
         [SerializeField, Range(0f, 70f)] private float _armDownAngle = 44f;
+        [SerializeField] private bool _applyArmPose = true;
 
         [Header("Blink")]
         [SerializeField, Range(1f, 8f)] private float _blinkIntervalMin = 3.2f;
@@ -102,6 +103,15 @@ namespace Sora.UI
         }
 
         /// <summary>
+        /// A re-bake from a saved scene must not apply the A-pose correction twice:
+        /// the scene already stores the corrected arm rotations.
+        /// </summary>
+        public void SetArmPose(bool apply)
+        {
+            _applyArmPose = apply;
+        }
+
+        /// <summary>
         /// Edit-mode capture cannot rely on LateUpdate or a Game view, so pose and
         /// render the stage explicitly before the UI camera samples the texture.
         /// </summary>
@@ -146,12 +156,16 @@ namespace Sora.UI
 
             var previousTarget = _stageCamera.targetTexture;
             float previousAspect = _stageCamera.aspect;
+            var previousClear = _stageCamera.clearFlags;
+            var previousColor = _stageCamera.backgroundColor;
 
             if (_targetTexture == null) return;
             if (!_targetTexture.IsCreated()) _targetTexture.Create();
 
             _stageCamera.targetTexture = _targetTexture;
             _stageCamera.aspect = _targetTexture.width / (float)_targetTexture.height;
+            _stageCamera.clearFlags = CameraClearFlags.SolidColor;
+            _stageCamera.backgroundColor = MenuTheme.Solid(MenuTheme.A5);
 
             _pulse = 0f;
             SetBlinkWeight(blink);
@@ -167,6 +181,8 @@ namespace Sora.UI
 
             _stageCamera.targetTexture = previousTarget;
             _stageCamera.aspect = previousAspect;
+            _stageCamera.clearFlags = previousClear;
+            _stageCamera.backgroundColor = previousColor;
             SetBlinkWeight(0f);
         }
 
@@ -191,6 +207,9 @@ namespace Sora.UI
             _initialized = true;
 
             if (_modelRoot == null) return;
+
+            // Older scene instances serialized the arm pose before it existed.
+            if (_armDownAngle < 1f) _armDownAngle = 44f;
 
             var all = _modelRoot.GetComponentsInChildren<Transform>(true);
             _spine2 = FindExact(all, "spine.002");
@@ -323,8 +342,11 @@ namespace Sora.UI
                     micro * 0.8f + pulse * 2.0f,
                     micro * 0.25f);
 
-            ApplyArm(_upperArmL, _upperArmLBase, _armDownAngle);
-            ApplyArm(_upperArmR, _upperArmRBase, -_armDownAngle);
+            if (_applyArmPose)
+            {
+                ApplyArm(_upperArmL, _upperArmLBase, _armDownAngle);
+                ApplyArm(_upperArmR, _upperArmRBase, -_armDownAngle);
+            }
 
             for (int i = 0; i < _hairBones.Length; i++)
             {
