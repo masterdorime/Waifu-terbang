@@ -156,6 +156,9 @@ namespace Sora.Gameplay
         /// <summary>Half-width of the drivable floor as a fraction of the profile's outer edge.</summary>
         const float FloorHalf = 0.74f;
 
+        /// <summary>Metres of world space per texture tile. Constant texel density everywhere.</summary>
+        const float SurfaceUvScale = 5f;
+
         // Sampled from the project's reference art (2026-12-03): saturated terracotta and
         // maroon rock, cool mint atmosphere. Flat colour, no textures.
         static readonly Color FloorColor = Hex(0x3F4148);   // asphalt — the reference road is grey
@@ -990,6 +993,30 @@ namespace Sora.Gameplay
             // Unshared vertices made this exceed 65k on the long circuit.
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(verts);
+
+            // World-space UVs: every quad is projected along its own dominant axis, so texel
+            // density is constant however the mesh was generated and tiling follows metres.
+            // This is what lets textured materials work on procedural geometry with no UV work.
+            var uvs = new List<Vector2>(verts.Count);
+
+            for (int i = 0; i + 3 < verts.Count; i += 4)
+            {
+                Vector3 n = Vector3.Cross(verts[i + 1] - verts[i], verts[i + 2] - verts[i]);
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 p = verts[i + k] / SurfaceUvScale;
+
+                    if (ay >= ax && ay >= az) uvs.Add(new Vector2(p.x, p.z));
+                    else if (ax >= az) uvs.Add(new Vector2(p.z, p.y));
+                    else uvs.Add(new Vector2(p.x, p.y));
+                }
+            }
+
+            if (uvs.Count == verts.Count) mesh.SetUVs(0, uvs);
+            else Debug.LogWarning($"[Sora] UV mismatch: {uvs.Count} uvs for {verts.Count} vertices");
+
             mesh.subMeshCount = SubCount;
             for (int i = 0; i < SubCount; i++)
                 mesh.SetTriangles(subs[i], i);
@@ -1003,11 +1030,46 @@ namespace Sora.Gameplay
             var renderer = GetComponent<MeshRenderer>();
             renderer.sharedMaterials = new[]
             {
-                MakeMaterial(FloorColor), MakeMaterial(WallColor), MakeMaterial(StripeColor),
+                MakeTexturedMaterial(new Color(0.88f, 0.89f, 0.93f), "asphalt_albedo", "asphalt_normal"),
+                MakeTexturedMaterial(new Color(1.00f, 0.80f, 0.66f), "rock_albedo", "rock_normal"),
+                MakeMaterial(StripeColor),
                 MakeMaterial(PylonColor), MakeMaterial(GatePostColor), MakeMaterial(GateBeamColor),
                 MakeMaterial(KerbWhite), MakeMaterial(KerbRed),
-                MakeMaterial(WallBandColor), MakeMaterial(ChevronColor), MakeMaterial(MesaColor)
+                MakeTexturedMaterial(new Color(0.80f, 0.54f, 0.42f), "rock_albedo", "rock_normal"),
+                MakeMaterial(ChevronColor),
+                MakeTexturedMaterial(new Color(1.00f, 0.84f, 0.70f), "rock_albedo", "rock_normal")
             };
+        }
+
+        /// <summary>
+        /// Textured material for procedural geometry. Textures live in Resources so they ship in
+        /// the player build, and UVs are world-projected, so tiling is in metres.
+        /// </summary>
+        static Material MakeTexturedMaterial(Color tint, string albedo, string normal)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                            ?? Shader.Find("Universal Render Pipeline/Unlit")
+                            ?? Shader.Find("Standard");
+
+            var mat = new Material(shader) { name = albedo };
+
+            Texture2D albedoMap = Resources.Load<Texture2D>("Textures/" + albedo);
+            if (albedoMap != null && mat.HasProperty("_BaseMap"))
+                mat.SetTexture("_BaseMap", albedoMap);
+
+            Texture2D normalMap = Resources.Load<Texture2D>("Textures/" + normal);
+            if (normalMap != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", normalMap);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            else if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.08f);
+
+            return mat;
         }
 
         static Material MakeMaterial(Color color)
@@ -1290,32 +1352,20 @@ namespace Sora.Gameplay
         static void AddBox(List<Vector3> v, List<int> t,
                            Vector3 center, Vector3 right, Vector3 up, Vector3 fwd)
         {
-            Vector3[] p =
-            {
-                center + (right + up + fwd) * 0.5f,
-                center + (-right + up + fwd) * 0.5f,
-                center + (-right - up + fwd) * 0.5f,
-                center + (right - up + fwd) * 0.5f,
-                center + (right + up - fwd) * 0.5f,
-                center + (-right + up - fwd) * 0.5f,
-                center + (-right - up - fwd) * 0.5f,
-                center + (right - up - fwd) * 0.5f
-            };
+            Vector3 r = right * 0.5f, u = up * 0.5f, f = fwd * 0.5f;
 
-            int b = v.Count;
-            for (int i = 0; i < 8; i++) v.Add(p[i]);
-
-            int[] idx =
-            {
-                0,1,2, 0,2,3,
-                5,4,7, 5,7,6,
-                4,0,3, 4,3,7,
-                1,5,6, 1,6,2,
-                4,5,1, 4,1,0,
-                3,2,6, 3,6,7
-            };
-
-            foreach (int i in idx) t.Add(b + i);
+            AddQuadFlat(v, t, center - r - u + f, center + r - u + f,
+                        center + r + u + f, center - r + u + f, f);
+            AddQuadFlat(v, t, center + r - u - f, center - r - u - f,
+                        center - r + u - f, center + r + u - f, -f);
+            AddQuadFlat(v, t, center + r - u - f, center + r - u + f,
+                        center + r + u + f, center + r + u - f, r);
+            AddQuadFlat(v, t, center - r - u + f, center - r - u - f,
+                        center - r + u - f, center - r + u + f, -r);
+            AddQuadFlat(v, t, center - r + u + f, center + r + u + f,
+                        center + r + u - f, center - r + u - f, u);
+            AddQuadFlat(v, t, center - r - u - f, center + r - u - f,
+                        center + r - u + f, center - r - u + f, -u);
         }
     }
 }

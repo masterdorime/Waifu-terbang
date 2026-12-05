@@ -144,10 +144,25 @@ public static class FlightSceneBuilder
         Build(HairpinPath, CourseShape.Stadium, radius: 80f, straight: 900f,
               halfWidth: 30f, wallHeight: 140f);
 
+    static void EnsureNormalMap(string assetPath)
+    {
+        var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+        if (importer == null || importer.textureType == TextureImporterType.NormalMap) return;
+
+        importer.textureType = TextureImporterType.NormalMap;
+        importer.SaveAndReimport();
+    }
+
     static void Build(string scenePath, CourseShape shape, float radius, float straight,
                       float halfWidth, float wallHeight, Vector2[] circuit = null,
                       float[] heights = null, CourseSection[] sections = null)
     {
+        // Normal maps must be imported as normal maps, not as colour. Resource textures are
+        // plain JPGs, so this is the one import setting the generated scene depends on.
+        EnsureNormalMap("Assets/_Project/Resources/Textures/rock_normal.jpg");
+        EnsureNormalMap("Assets/_Project/Resources/Textures/asphalt_normal.jpg");
+        EnsureNormalMap("Assets/_Project/Resources/Textures/sand_normal.jpg");
+
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         // ---- Lighting -------------------------------------------------------
