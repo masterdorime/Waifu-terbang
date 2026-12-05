@@ -60,6 +60,12 @@ The Pilot Overview hero is now a rigged 3D anime girl, not the 2D standee.
   50% baseline notch). Records sit below the stats. Loadout cards gained equipment codes
   and an ACTIVE livery state. The right yellow edge was reduced to a slim strip; the
   paper circle is softened; the roster has a top selection underline.
+- **Main Menu 3D pilot 2026-12-05:** Akari's rigged FBX now stands centre-left in the
+  hangar (`Tune Main Menu Pilot` / `BuildInto`). Canti is no longer instantiated. The
+  pairing is pinned to AKARI/KESTREL-07. A dedicated warm key, cool fill, cool rim and
+  floor pool light her; the existing URP Lit materials and MenuPost grade do the rest.
+  `MenuPilotIdle` drives arms-down, breathing, hair and blink; `ApplyForCapture` poses her
+  for the edit-mode capture. Captures: `docs/mocks/mainmenu-1080.png` / `-720.png`.
 - **Remaining screens:** Settings, Friend Lobby, Garage/Aircraft Select.
 
 ---
@@ -67,7 +73,7 @@ The Pilot Overview hero is now a rigged 3D anime girl, not the 2D standee.
 ## 1. The one-paragraph state
 
 The menu shell exists as code-driven uGUI. The current visual target is
-`CanyonHeatBlockout.unity`: tevy hangar geometry, MiG-35, Canti as a 3D pilot, a low-poly
+`CanyonHeatBlockout.unity`: tevy hangar geometry, MiG-35, Akari as the 3D pilot, a low-poly
 mountain, a Poly Haven HDRI sky, and the Canyon Heat sidebar (`CanyonHeatScreen.cs`).
 It is a **vertical slice / blockout**, not a final look. `MainMenu.unity` now uses the
 Canyon Heat scene; `CharacterSelect` / `Garage` / `Results` still use the older
@@ -128,7 +134,7 @@ owner also touches `FlightTest.unity` and the build settings.
 
 | Scene | Screen script | Status |
 |---|---|---|
-| `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** — Canyon Heat showroom, promoted 2026-12-03. |
+| `MainMenu.unity` | `CanyonHeatScreen` | **Live main menu** - Canyon Heat showroom, promoted 2026-12-03; Akari 3D hangar character and character light rig added 2026-12-05. |
 | `GameModeSelect.unity` | `GameModeScreen` | **Built 2026-12-04** — four photographic mode cards, gold selected state, owner art. In build settings after MainMenu. |
 | `PauseMenu.unity` | `PauseScreen` | **Built 2026-12-04** — huge PAUSED, vertical action list, gameplay-time pause, multiplayer key art. Integration into FlightTest is still gameplay-owner work. |
 | `CharacterSelect.unity` | `CharacterSelectScreen` | **Pilot Overview 2026-12-05** - light paper dossier, four-pilot strip, dark Akari 3D portrait sheet, flight stats/mechanics, flow/loadout. Enter selects and goes to Garage. |
@@ -164,7 +170,11 @@ Current target screen:
   large RACE action in the bottom-left, quiet route index, bordered player/season cards,
   transparent footer, keycaps, viewport frame. **The heat ladder was removed from the
   main menu** — it is a season/leaderboard idea, not a main-menu navigation.
-- `CanyonHeatSceneBuilder.cs` — one build body (`BuildInto`) used for both
+- `MenuPilotIdle.cs` - live 3D Akari idle for the Main Menu: arms-down pose, breathing,
+  hair sway, blink shape weights and eye squash. `ApplyForCapture` poses her for edit-mode
+  captures. The hangar version uses the opposite world-forward arm sign because she faces
+  the camera at yaw 180.
+- `CanyonHeatSceneBuilder.cs` - one build body (`BuildInto`) used for both
   `CanyonHeatBlockout.unity` and `MainMenu.unity`; imports GLBs, builds the dusk sky
   plate, the supplied mountain canyon wall, set dressing, warm bay/rim lights, lamp
   glows, light shafts, dust, floor, one-shot reflection probe and the post volume.
@@ -269,12 +279,12 @@ Current target screen:
 |---|---|---|---|
 | tevy hangar geometry | `Game/Assets/_Project/UI/Models/TevyHangarFlat.glb` | CC0 | Imported. KTX2/meshopt textures stripped; flat palette materials. |
 | MiG-35 | `Game/Assets/_Project/UI/Models/MiG35.glb` | User-supplied; confirm | Imported. Needs pitch −90° (handled in builder) to lie horizontal. |
-| Canti | `Game/Assets/_Project/UI/Models/Canti/scene.gltf` | CC-BY-4.0 | Imported. Credit in `CREDITS.md`. Used as pilot placeholder. |
+| Canti | `Game/Assets/_Project/UI/Models/Canti/scene.gltf` | CC-BY-4.0 | Imported but no longer used in the Main Menu. Credit in `CREDITS.md`. |
 | Low-poly mountain | `Game/Assets/_Project/UI/Models/MountainLowPoly.glb` | **CC-BY-4.0** (adventurer, Sketchfab) | Retained but **not used in the hero**: it is a detailed rock patch that reads as a wall at menu scale. Credit is in `CREDITS.md`. |
 | Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Retained as a fallback; the current menu uses `UI/Art/Sky/DuskGradient.asset` + `MenuDuskSky.mat`. |
 | Innerscene F-15 / hangar | `UI/Models/F15Eagle.glb`, `AircraftHangar.glb` | CC0 | Imported fallbacks; not in the current scene. |
 | Akari standee | `UI/Art/AkariStandee.png`; cropped `UI/Resources/AkariPortrait.png` | Owner-supplied reference | Used as the Results portrait and the Pilot Overview 2D fallback. Confirm authorship/rights before release. |
-| Akari 3D model | `UI/Models/AnimeGirl/AnimeGirlKawaii.fbx` + `Textures/` | CGTrader Royalty Free (no AI), KaosVS | Rigged FBX, 148 bones, blend shapes; used for the baked Pilot Overview portrait. Recoloured textures `HairAkari.png`, `ClothesAkari.png`; materials in `Models/AnimeGirl/Materials`. Credit in `CREDITS.md`. |
+| Akari 3D model | `UI/Models/AnimeGirl/AnimeGirlKawaii.fbx` + `Textures/` | CGTrader Royalty Free (no AI), KaosVS | Rigged FBX, 148 bones, blend shapes; used for the baked Pilot Overview portrait and the Main Menu hangar character. Recoloured textures `HairAkari.png`, `ClothesAkari.png`; materials in `Models/AnimeGirl/Materials`. Credit in `CREDITS.md`. |
 | Akari portrait sheet | `UI/Resources/PilotPortrait.png` | Original render derivative | 4×2 sheet, 696×1320 cells: 6 idle + 2 blink. Baked from the rigged model. |
 | SORA logo | `UI/Resources/SoraLogoLight.png` | Owner-supplied | Used as the top-left wordmark; dark wordmark recolored to paper white for the dark UI. |
 | Canyon key art | `UI/Resources/CanyonPreview.jpg` | Owner-supplied | Used as the bottom-right season-card preview. |
@@ -301,9 +311,10 @@ Game/Assets/_Project/UI/Fonts/LICENSE-Iosevka.md
   `gltf-transform copy` → `dequantize` → strip textures/materials to flat colours.
   To get the real tevy PBR look, install KTX-Software (`ktx.exe`) and run
   `gltf-transform ktxdecompress`, then `dequantize`, then import.
-- MiG/Canti models need pitch −90° to stand/lie correctly; the builder handles this with
-  `FitTo`.
-- Canti is a low-poly robot, not a final pilot. It is a placeholder.
+- The MiG GLB needs pitch −90° to sit correctly; the builder handles that with `FitTo`.
+  The Akari FBX is already Unity Y-up and is fitted with pitch 0.
+- Canti is a low-poly robot placeholder; it remains in the project but the Main Menu now
+  uses Akari's rigged FBX instead.
 
 ---
 

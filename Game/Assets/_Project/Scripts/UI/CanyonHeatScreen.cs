@@ -345,7 +345,9 @@ namespace Sora.UI
 
         void RefreshPilot()
         {
-            var pilot = MenuSession.Current;
+            // The hangar holds Akari's 3D model, so the showroom pairing is pinned to her
+            // even after the player previews someone else in the garage.
+            var pilot = MenuSession.At(0);
             if (pilot == null) return;
 
             _pilotName.text = pilot.pilotName;

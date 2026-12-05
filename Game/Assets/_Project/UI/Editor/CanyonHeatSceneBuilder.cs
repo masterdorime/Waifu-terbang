@@ -10,14 +10,15 @@ using UnityEngine.UI;
 namespace Sora.UI.EditorTools
 {
     /// <summary>
-    /// Canyon Heat menu scene: tevy hangar, MiG-35, Canti pilot, lighting and dust.
+    /// Canyon Heat menu scene: tevy hangar, MiG-35, Akari pilot, lighting and dust.
     /// Run with -executeMethod Sora.UI.EditorTools.CanyonHeatSceneBuilder.Build -quit.
     /// </summary>
     public static class CanyonHeatSceneBuilder
     {
         const string HangarPath = "Assets/_Project/UI/Models/TevyHangarFlat.glb";
         const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
-        const string PilotPath = "Assets/_Project/UI/Models/Canti/scene.gltf";
+        const string PilotPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
+        const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
         const string DuskSkyTexPath = "Assets/_Project/UI/Art/Sky/DuskGradient.asset";
         const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
         const string DuskSkyMatPath = "Assets/_Project/UI/Materials/MenuDuskSky.mat";
@@ -34,6 +35,40 @@ namespace Sora.UI.EditorTools
         /// Promotes the Canyon Heat slice to the shipping main menu. Kept as a separate
         /// entry point so the blockout scene stays available as a dev scene.
         /// </summary>
+        [MenuItem("Sora/UI/Tune Main Menu Pilot")]
+        public static void TunePilot()
+        {
+            EditorSceneManager.OpenScene(MainMenuScenePath);
+            var pilot = GameObject.Find("Akari");
+            if (pilot == null)
+            {
+                Debug.LogError("[CanyonHeat] Akari not found in MainMenu.");
+                return;
+            }
+
+            FitTo(pilot, 2.4f, true, new Vector3(-0.15f, 0f, -8.4f), 180f, 0f);
+            SetPilotSpot("Pilot Key", new Vector3(-3.2f, 3.8f, -12f),
+                new Vector3(-0.15f, 1.2f, -8.4f));
+            SetPilotSpot("Pilot Fill", new Vector3(1.8f, 2.8f, -12.2f),
+                new Vector3(-0.15f, 1.1f, -8.4f));
+            SetPilotSpot("Pilot Rim", new Vector3(-1.6f, 3.4f, -3.2f),
+                new Vector3(-0.15f, 1.3f, -8.4f));
+            var pool = GameObject.Find("Pilot Floor Pool");
+            if (pool != null) pool.transform.position = new Vector3(-1f, 1.4f, -7.6f);
+
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CanyonHeat] Main menu pilot tuned.");
+        }
+
+        static void SetPilotSpot(string name, Vector3 position, Vector3 target)
+        {
+            var go = GameObject.Find(name);
+            if (go == null) return;
+            go.transform.position = position;
+            go.transform.LookAt(target);
+        }
+
         [MenuItem("Sora/UI/Build Main Menu (Canyon Heat)")]
         public static void BuildMainMenu()
         {
@@ -77,12 +112,13 @@ namespace Sora.UI.EditorTools
             if (rails != null) rails.gameObject.SetActive(false);
             FitTo(jet, 18f, false, new Vector3(7f, 0f, 2f), 245f, -90f);
 
-            // The pilot's identity lives in the UI nameplate; the placeholder robot
-            // read as red shards behind the landing gear in the hero shot.
+            // Akari stands near the camera, left of the jet, so she reads as the
+            // character lead rather than a speck beside the landing gear.
             var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
-            pilot.name = "Canti";
-            FitTo(pilot, 1.8f, true, new Vector3(12f, 0f, 9f), 160f, -90f);
-            pilot.SetActive(false);
+            pilot.name = "Akari";
+            ApplyPilotMaterials(pilot);
+            FitTo(pilot, 2.4f, true, new Vector3(-0.15f, 0f, -8.4f), 180f, 0f);
+            pilot.AddComponent<MenuPilotIdle>();
 
             // The owner's mountain is the hero backdrop. Keep its double-sided rock
             // material; layer two tinted copies behind it for depth.
@@ -192,6 +228,20 @@ namespace Sora.UI.EditorTools
                 new Color(1f, 0.60f, 0.35f), 22f, 50f, 55f);
             AddRimSpot(new Vector3(14f, 4f, 6f), new Vector3(7f, 2f, 2f),
                 new Color(1f, 0.75f, 0.50f), 20f, 30f, 50f);
+
+            // Character studio rig: warm key from camera-left, cool fill from camera-right,
+            // cool rim from behind and a small floor pool under her feet.
+            AddPilotSpot("Pilot Key", new Vector3(-3.2f, 3.8f, -12f),
+                new Vector3(-0.15f, 1.2f, -8.4f), new Color(1f, 0.93f, 0.84f),
+                7f, 10f, 32f, true);
+            AddPilotSpot("Pilot Fill", new Vector3(1.8f, 2.8f, -12.2f),
+                new Vector3(-0.15f, 1.1f, -8.4f), new Color(0.66f, 0.76f, 1f),
+                2.6f, 10f, 45f, false);
+            AddPilotSpot("Pilot Rim", new Vector3(-1.6f, 3.4f, -3.2f),
+                new Vector3(-0.15f, 1.3f, -8.4f), new Color(0.62f, 0.75f, 1f),
+                6.5f, 10f, 34f, false);
+            AddPoint("Pilot Floor Pool", new Vector3(-1f, 1.4f, -7.6f),
+                new Color(1f, 0.80f, 0.62f), 2.4f, 6f);
 
             AddSetDressing();
             AddLamp("Bay Lamp A", new Vector3(-10f, 12f, 22f));
@@ -322,6 +372,10 @@ namespace Sora.UI.EditorTools
             }
 
             if (screen != null) screen.BuildForTest();
+
+            // LateUpdate is not ticked in edit mode; pose the live pilot for the capture.
+            var pilotIdle = Object.FindFirstObjectByType<MenuPilotIdle>();
+            if (pilotIdle != null) pilotIdle.ApplyForCapture();
 
             // Keep the runtime UI off the scene camera and reflection probe.
             foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
@@ -685,6 +739,7 @@ namespace Sora.UI.EditorTools
         {
             go.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             go.transform.localScale = Vector3.one;
+            go.transform.position = Vector3.zero;
             var bounds = GetBounds(go);
             float size = useHeight ? bounds.size.y : Mathf.Max(bounds.size.x, bounds.size.z);
             if (size <= 0.001f) return;
@@ -695,6 +750,69 @@ namespace Sora.UI.EditorTools
                 center.x - bounds.center.x,
                 center.y - bounds.min.y,
                 center.z - bounds.center.z);
+        }
+
+        static void ApplyPilotMaterials(GameObject model)
+        {
+            var body = LoadPilotMaterial("PilotBody");
+            var hair = LoadPilotMaterial("PilotHair");
+            var clothes = LoadPilotMaterial("PilotClothes");
+            var shirt = LoadPilotMaterial("PilotShirt");
+            var shorts = LoadPilotMaterial("PilotShorts");
+            var shoes = LoadPilotMaterial("PilotShoes");
+            var bag = LoadPilotMaterial("PilotBag");
+
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var source = renderer.sharedMaterials;
+                var assigned = new Material[source.Length];
+                for (int i = 0; i < source.Length; i++)
+                {
+                    string sourceName = source[i] != null ? source[i].name : string.Empty;
+                    Material material = body;
+
+                    if (sourceName.IndexOf("hair", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        material = hair;
+                    else if (renderer.name == "T-Shirt")
+                        material = shirt;
+                    else if (renderer.name == "Jean shorts")
+                        material = shorts;
+                    else if (renderer.name == "Low-heeled mules")
+                        material = shoes;
+                    else if (renderer.name == "Shoulder Bag")
+                        material = bag;
+                    else if (sourceName.IndexOf("cloth", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        material = clothes;
+
+                    assigned[i] = material != null ? material : body;
+                }
+                renderer.sharedMaterials = assigned;
+            }
+        }
+
+        static Material LoadPilotMaterial(string name)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(
+                PilotMaterialDir + "/" + name + ".mat");
+            if (material == null)
+                Debug.LogWarning("[CanyonHeat] Missing pilot material: " + name);
+            return material;
+        }
+
+        static void AddPilotSpot(string name, Vector3 position, Vector3 target, Color color,
+            float intensity, float range, float angle, bool shadows)
+        {
+            var go = new GameObject(name);
+            go.transform.position = position;
+            go.transform.LookAt(target);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = range;
+            light.spotAngle = angle;
+            light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            light.shadowStrength = 0.6f;
         }
 
         static void AddDust()
