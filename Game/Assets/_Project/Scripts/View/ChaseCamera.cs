@@ -123,8 +123,8 @@ namespace Sora.Gameplay
                     (s.position + forward * 12f - desired).normalized, Vector3.up);
             }
 
-            float bankDeg = Vector3.SignedAngle(Vector3.up, s.orientation * Vector3.up,
-                                                s.orientation * Vector3.forward);
+            float bankDeg = Sora.Sim.Attitude.BankDeg(
+                s.orientation * Vector3.forward, s.orientation * Vector3.up);
 
             Quaternion look = Quaternion.LookRotation(
                 (s.position + forward * 12f - transform.position).normalized, Vector3.up);

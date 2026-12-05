@@ -93,7 +93,10 @@ namespace Sora.Sim
                 s.pivotTime += dt;
 
             // ---- 1. Orientation -------------------------------------------------
-            float bankDeg = Vector3.SignedAngle(Vector3.up, up, forward);
+            // Bank about the nose axis. The naive SignedAngle(up, planeUp, forward) returns the
+            // PITCH when the aircraft climbs, with a sign that flips every frame — which fed a
+            // 60 Hz yaw oscillation straight into the flight model.
+            float bankDeg = Attitude.BankDeg(forward, up);
             float yawApplied;
             Vector3 targetAngular;
 

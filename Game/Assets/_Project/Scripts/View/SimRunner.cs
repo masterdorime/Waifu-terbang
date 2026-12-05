@@ -29,6 +29,9 @@ namespace Sora.Gameplay
         public PlaneState Current => _current;
         public PlaneState Previous => _previous;
 
+        /// <summary>Simulation steps run during the last Update, for the timing diagnostic.</summary>
+        public int LastSteps { get; private set; }
+
         /// <summary>
         /// The state the aircraft is actually drawn at this frame. The mesh uses exactly this
         /// interpolation, so anything that follows the aircraft must use it too — tracking
@@ -72,6 +75,10 @@ namespace Sora.Gameplay
                 visuals.runner = this;
             }
 
+            // -diag records per-frame timing and camera-space motion, then quits by itself.
+            if (LaunchArgs.Has("-diag") && GetComponent<MotionDiagnostics>() == null)
+                gameObject.AddComponent<MotionDiagnostics>();
+
             ResetToStart();
         }
 
@@ -85,7 +92,7 @@ namespace Sora.Gameplay
 
             // -start 0.7 drops the aircraft 70% of the way round. Purely a development aid:
             // it is the only way to look at a section without flying the whole lap to it.
-            float fraction = StartFraction();
+            float fraction = LaunchArgs.Float("-start", 0f);
             float arc = fraction * (course != null ? course.Perimeter : 0f);
 
             Vector3 start = course != null
@@ -105,10 +112,11 @@ namespace Sora.Gameplay
 
         void Start()
         {
-            // Stable frame pacing. Without a target, the editor renders as fast as it can and
-            // the fixed-step accumulator sees wildly uneven frame times.
-            Application.targetFrameRate = 60;
-            QualitySettings.vSyncCount = 0;
+            // Frame pacing is a command-line knob during development: a fixed-step game at the
+            // same rate as the display has no interpolation headroom, and that is the first
+            // thing to rule out when the picture judders.
+            Application.targetFrameRate = LaunchArgs.Int("-fps", 60);
+            QualitySettings.vSyncCount = LaunchArgs.Int("-vsync", 0);
         }
 
         void Update()
@@ -160,25 +168,9 @@ namespace Sora.Gameplay
             if (steps == maxSteps)
                 _accumulator = Mathf.Min(_accumulator, FlightSim.FixedDelta);
 
+            LastSteps = steps;
+
             ApplyVisual(Mathf.Clamp01(_accumulator / FlightSim.FixedDelta));
-        }
-
-        static float StartFraction()
-        {
-            var args = System.Environment.GetCommandLineArgs();
-
-            for (int i = 0; i < args.Length - 1; i++)
-            {
-                if (args[i] != "-start") continue;
-
-                if (float.TryParse(args[i + 1],
-                                   System.Globalization.NumberStyles.Float,
-                                   System.Globalization.CultureInfo.InvariantCulture,
-                                   out float value))
-                    return Mathf.Clamp01(value);
-            }
-
-            return 0f;
         }
 
         void ApplyVisual(float t)

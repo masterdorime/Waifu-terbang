@@ -1017,6 +1017,53 @@ namespace Sora.Sim.Tests
         }
 
         // ---------------------------------------------------------------------
+        // Attitude: bank must not be confused with pitch
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void PitchedAircraft_HasNoBank()
+        {
+            // Climbing is not rolling. The old formula returned the pitch angle here, with a
+            // sign that flipped every frame — the cause of the 60 Hz camera judder.
+            for (int degrees = -40; degrees <= 40; degrees += 10)
+            {
+                var orientation = Quaternion.Euler(-degrees, 0f, 0f);
+                float bank = Attitude.BankDeg(orientation * Vector3.forward,
+                                              orientation * Vector3.up);
+
+                Assert.AreEqual(0f, bank, 0.05f,
+                    $"pitched {degrees} degrees was reported as {bank:0.0} degrees of bank");
+            }
+        }
+
+        [Test]
+        public void BankedAircraft_ReportsItsBank()
+        {
+            foreach (float degrees in new[] { -45f, -20f, 20f, 45f })
+            {
+                var orientation = Quaternion.Euler(0f, 0f, degrees);
+                float bank = Attitude.BankDeg(orientation * Vector3.forward,
+                                              orientation * Vector3.up);
+
+                Assert.AreEqual(degrees, bank, 0.5f,
+                    $"bank of {degrees} read back as {bank:0.0}");
+            }
+        }
+
+        [Test]
+        public void BankedAndPitched_ReportsBankNotPitch()
+        {
+            var orientation = Quaternion.Euler(-30f, 0f, 25f);
+
+            float bank = Attitude.BankDeg(orientation * Vector3.forward,
+                                          orientation * Vector3.up);
+            float pitch = Attitude.PitchDeg(orientation * Vector3.forward);
+
+            Assert.AreEqual(25f, bank, 0.6f, $"bank read as {bank:0.0}");
+            Assert.AreEqual(30f, pitch, 0.6f, $"pitch read as {pitch:0.0}");
+        }
+
+        // ---------------------------------------------------------------------
         // Terrain following — the circuit is no longer flat, so altitude hold
         // must track the climb rather than cancel vertical velocity outright.
         // ---------------------------------------------------------------------

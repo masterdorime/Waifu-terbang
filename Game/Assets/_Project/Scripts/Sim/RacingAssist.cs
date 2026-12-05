@@ -26,8 +26,9 @@ namespace Sora.Sim
             Vector3 forward = s.orientation * Vector3.forward;
             Vector3 up = s.orientation * Vector3.up;
 
-            // Signed bank: negative = rolled right, positive = rolled left.
-            float bankDeg = Vector3.SignedAngle(Vector3.up, up, forward);
+            // Signed bank about the nose axis: negative = rolled right, positive = rolled left.
+            // The old formula returned the PITCH when climbing and flipped sign every frame.
+            float bankDeg = Attitude.BankDeg(forward, up);
 
             // Steer commands a bank angle; the rate is whatever closes the error.
             float desiredBank = -raw.roll * maxBankDeg;
