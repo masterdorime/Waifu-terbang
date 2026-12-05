@@ -26,6 +26,9 @@ namespace Sora.UI.EditorTools
         const string DuskSkyTexPath = "Assets/_Project/UI/Art/Sky/DuskGradient.asset";
         const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
         const string DuskSkyMatPath = "Assets/_Project/UI/Materials/MenuDuskSky.mat";
+        const string HangarWallTexPath = "Assets/_Project/UI/Art/Textures/HangarConcrete008.jpg";
+        const string HangarWallMatPath = "Assets/_Project/UI/Materials/MenuHangarWall.mat";
+        const string HangarDoorMatPath = "Assets/_Project/UI/Materials/MenuHangarDoor.mat";
         const string PostProfilePath = "Assets/_Project/UI/Post/MenuPost.asset";
         const string BlockoutScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
         public const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
@@ -61,9 +64,268 @@ namespace Sora.UI.EditorTools
             var pool = GameObject.Find("Pilot Floor Pool");
             if (pool != null) pool.transform.position = new Vector3(-1f, 1.4f, -7.6f);
 
+            ApplyHangarBackdrop();
+            ApplyHangarPost();
+
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
             Debug.Log("[CanyonHeat] Main menu pilot tuned.");
+        }
+
+        /// <summary>
+        /// Replaces the low-poly canyon visible through the bay with a proper hangar
+        /// back wall. The owner called the old exterior ugly; this closes the bay with
+        /// a concrete/steel backdrop and a recessed door, using a CC0 Poly Haven texture.
+        /// Safe to run on the saved MainMenu scene, so it does not rebuild the whole menu.
+        /// </summary>
+        [MenuItem("Sora/UI/Tune Main Menu Background")]
+        public static void TuneBackground()
+        {
+            EditorSceneManager.OpenScene(MainMenuScenePath);
+            ApplyHangarBackdrop();
+            ApplyHangarPost();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CanyonHeat] Main menu hangar backdrop tuned.");
+        }
+
+        static void ApplyHangarBackdrop()
+        {
+            RemoveLegacyCanyon();
+            var previous = GameObject.Find("Hangar Backdrop");
+            if (previous != null) Object.DestroyImmediate(previous);
+
+            var root = new GameObject("Hangar Backdrop");
+            var wallMat = EnsureHangarMaterial(
+                HangarWallMatPath, "MenuHangarWall", HangarWallTexPath,
+                new Color(0.54f, 0.49f, 0.44f), new Vector2(4.5f, 2.2f), 0.02f, 0f);
+            var doorMat = EnsureHangarMaterial(
+                HangarDoorMatPath, "MenuHangarDoor", HangarWallTexPath,
+                new Color(0.38f, 0.355f, 0.33f), new Vector2(2.4f, 1.4f), 0.06f, 0f);
+            var steel = MakeMaterial("HangarBackdropSteel",
+                new Color(0.055f, 0.06f, 0.065f), 0.22f, 0.45f);
+            var trim = MakeMaterial("HangarBackdropTrim",
+                new Color(0.10f, 0.095f, 0.09f), 0.15f, 0.30f);
+
+            // Big wall behind the jet. Kept well outside the character's focus
+            // distance so the Gaussian DOF softens it without touching Akari or the jet.
+            var wall = AddBox("Hangar Back Wall", new Vector3(0f, 16f, 26f),
+                new Vector3(94f, 32f, 0.8f), wallMat);
+            wall.transform.SetParent(root.transform, true);
+
+            // Recessed door panel and frame: the large dark rectangle behind the jet.
+            var door = AddBox("Hangar Door Panel", new Vector3(8f, 8.4f, 25.4f),
+                new Vector3(36f, 16.8f, 0.5f), doorMat);
+            door.transform.SetParent(root.transform, true);
+            var doorInset = AddBox("Hangar Door Inset", new Vector3(8f, 8.4f, 25.10f),
+                new Vector3(31f, 14.4f, 0.06f), wallMat);
+            doorInset.transform.SetParent(root.transform, true);
+            AddBackdropBox(root, "Hangar Door Left Jamb", new Vector3(-10.6f, 8.4f, 25.05f),
+                new Vector3(0.9f, 17.2f, 1.0f), steel);
+            AddBackdropBox(root, "Hangar Door Right Jamb", new Vector3(26.6f, 8.4f, 25.05f),
+                new Vector3(0.9f, 17.2f, 1.0f), steel);
+            AddBackdropBox(root, "Hangar Door Head", new Vector3(8f, 17.1f, 25.05f),
+                new Vector3(38.1f, 0.9f, 1.0f), steel);
+            AddBackdropBox(root, "Hangar Door Sill", new Vector3(8f, 0.55f, 25.05f),
+                new Vector3(38.1f, 1.1f, 1.2f), steel);
+
+            // Door panelling: horizontal slats and vertical ribs stop the door reading
+            // as a black hole behind the jet.
+            for (int y = 2; y <= 15; y += 2)
+            {
+                AddBackdropBox(root, "Hangar Door Slat", new Vector3(8f, y, 25.02f),
+                    new Vector3(35.4f, 0.15f, 0.06f), trim);
+            }
+            for (int x = -8; x <= 24; x += 8)
+            {
+                AddBackdropBox(root, "Hangar Door Rib", new Vector3(x, 8.4f, 25.00f),
+                    new Vector3(0.15f, 16.1f, 0.06f), trim);
+            }
+
+            var strip = AddBox("Hangar Door Light Strip", new Vector3(8f, 16.45f, 24.98f),
+                new Vector3(31f, 0.12f, 0.18f),
+                MakeUnlit("HangarDoorStrip", new Color(1f, 0.84f, 0.60f)));
+            strip.transform.SetParent(root.transform, true);
+
+            // Vertical wall ribs and a heavy beam line break up the flat texture.
+            for (int x = -44; x <= 44; x += 11)
+            {
+                if (x > -13 && x < 29) continue; // let the door breathe
+                AddBackdropBox(root, "Hangar Wall Rib", new Vector3(x, 16f, 25.45f),
+                    new Vector3(0.55f, 32f, 0.9f), steel);
+            }
+            AddBackdropBox(root, "Hangar Wall Beam Low", new Vector3(0f, 8.4f, 25.35f),
+                new Vector3(94f, 0.55f, 1.0f), trim);
+            AddBackdropBox(root, "Hangar Wall Beam High", new Vector3(0f, 22.2f, 25.35f),
+                new Vector3(94f, 0.8f, 1.1f), steel);
+            AddBackdropBox(root, "Hangar Wall Plinth", new Vector3(0f, 0.6f, 25.25f),
+                new Vector3(94f, 1.2f, 1.3f), trim);
+
+            // Warm practicals on the wall, plus a broad wash so the texture reads.
+            AddWallLamp(root, "Hangar Wall Lamp A", new Vector3(-3.5f, 18.8f, 25.0f));
+            AddWallLamp(root, "Hangar Wall Lamp B", new Vector3(21.5f, 17.4f, 25.0f));
+            AddWallLamp(root, "Hangar Wall Lamp C", new Vector3(8f, 18.2f, 24.9f));
+            AddPoint("Hangar Wall Wash", new Vector3(2f, 11f, 21f),
+                new Color(1f, 0.80f, 0.60f), 5.0f, 34f);
+            AddPoint("Hangar Floor Fill", new Vector3(6f, 1.8f, 9f),
+                new Color(1f, 0.78f, 0.56f), 3.0f, 24f);
+
+            // Broad camera-side washes so the wall and door read without flattening
+            // the jet. Shadows are off; the sun still carries the plane shadow.
+            AddRimSpot(new Vector3(0f, 14f, 8f), new Vector3(4f, 11f, 26f),
+                new Color(1f, 0.78f, 0.58f), 11f, 55f, 72f);
+            AddRimSpot(new Vector3(9f, 12f, 12f), new Vector3(8f, 8f, 26f),
+                new Color(1f, 0.72f, 0.48f), 10f, 40f, 62f);
+            AddRimSpot(new Vector3(8f, 7f, 18f), new Vector3(8f, 8.4f, 26f),
+                new Color(1f, 0.78f, 0.56f), 6f, 20f, 58f);
+            AddHangarFloorGlow(root);
+        }
+
+        static void AddHangarFloorGlow(GameObject root)
+        {
+            const int S = 128;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+            {
+                name = "HangarFloorGlow",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = (x - (S - 1) * 0.5f) / ((S - 1) * 0.5f);
+                    float dy = (y - (S - 1) * 0.5f) / ((S - 1) * 0.5f);
+                    float r = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    byte a = (byte)(Mathf.Pow(r, 3f) * 0.22f * 255f);
+                    pixels[y * S + x] = new Color32(255, 226, 192, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+
+            var glow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            glow.name = "Hangar Floor Glow";
+            glow.transform.position = new Vector3(6f, 0.03f, 9f);
+            glow.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            glow.transform.localScale = new Vector3(40f, 20f, 1f);
+            glow.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeAdditiveMaterial("HangarFloorGlowMat", tex);
+            Object.DestroyImmediate(glow.GetComponent<Collider>());
+            glow.transform.SetParent(root.transform, true);
+        }
+
+        static void RemoveLegacyCanyon()
+        {
+            string[] names =
+            {
+                "Canyon Wall Near", "Canyon Wall Mid", "Canyon Wall Far",
+                "Desert Floor", "Canyon Backdrop",
+                "Mesa Near L", "Mesa Near R", "Mesa Mid", "Mesa Far"
+            };
+            foreach (var name in names)
+            {
+                var go = GameObject.Find(name);
+                if (go != null) Object.DestroyImmediate(go);
+            }
+        }
+
+        static void AddBackdropBox(GameObject root, string name, Vector3 position,
+            Vector3 scale, Material material)
+        {
+            var go = AddBox(name, position, scale, material);
+            go.transform.SetParent(root.transform, true);
+        }
+
+        static void AddWallLamp(GameObject root, string name, Vector3 position)
+        {
+            var lens = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lens.name = name;
+            lens.transform.position = position;
+            lens.transform.localScale = new Vector3(1.5f, 0.22f, 0.22f);
+            lens.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeUnlit(name + " Lens", new Color(1f, 0.88f, 0.66f));
+            Object.DestroyImmediate(lens.GetComponent<Collider>());
+            lens.transform.SetParent(root.transform, true);
+
+            var glow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            glow.name = name + " Glow";
+            glow.transform.position = position + new Vector3(0f, -0.15f, -0.2f);
+            glow.transform.localScale = new Vector3(3.2f, 3.2f, 1f);
+            glow.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeAdditiveMaterial(name + " GlowMat", MakeGlowTexture());
+            Object.DestroyImmediate(glow.GetComponent<Collider>());
+            glow.transform.SetParent(root.transform, true);
+
+            AddPoint(name + " Light", position + new Vector3(0f, -0.4f, -0.8f),
+                new Color(1f, 0.84f, 0.62f), 2.4f, 18f);
+        }
+
+        static Material EnsureHangarMaterial(string matPath, string name, string texPath,
+            Color tint, Vector2 tiling, float smoothness, float metallic)
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex == null)
+            {
+                AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceUpdate);
+                tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+                if (tex == null)
+                    Debug.LogWarning("[CanyonHeat] Hangar wall texture missing: " + texPath);
+            }
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else
+            {
+                mat.shader = shader;
+            }
+
+            if (tex != null)
+            {
+                mat.SetTexture("_BaseMap", tex);
+                mat.SetTextureScale("_BaseMap", tiling);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint.linear);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint.linear);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smoothness);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        static void ApplyHangarPost()
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PostProfilePath);
+            if (profile == null)
+            {
+                var cam = Camera.main;
+                if (cam != null) EnsurePost(cam.gameObject);
+                return;
+            }
+
+            ApplyDepthOfField(profile);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void ApplyDepthOfField(VolumeProfile profile)
+        {
+            var dof = GetOrAdd<DepthOfField>(profile);
+            // Gaussian mode blurs only the far field: the jet (≈17 m) stays crisp,
+            // the hangar wall (≈41 m) softens like the owner's reference.
+            dof.mode.Override(DepthOfFieldMode.Gaussian);
+            dof.gaussianStart.Override(22f);
+            dof.gaussianEnd.Override(60f);
+            dof.gaussianMaxRadius.Override(2.0f);
+            dof.highQualitySampling.Override(true);
         }
 
         static void SetPilotSpot(string name, Vector3 position, Vector3 target)
@@ -103,6 +365,8 @@ namespace Sora.UI.EditorTools
                 return false;
             }
 
+            bool hangarInterior = string.Equals(scenePath, MainMenuScenePath,
+                System.StringComparison.OrdinalIgnoreCase);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var hangar = (GameObject)PrefabUtility.InstantiatePrefab(hangarPrefab);
             hangar.name = "Tevy Hangar";
@@ -126,20 +390,23 @@ namespace Sora.UI.EditorTools
             AttachPilotPose(pilot);
             pilot.AddComponent<MenuPilotIdle>();
 
-            // The owner's mountain is the hero backdrop. Keep its double-sided rock
-            // material; layer two tinted copies behind it for depth.
-            if (mountainPrefab != null)
+            // The blockout keeps the owner's mountain as a hero backdrop. The shipping
+            // main menu replaces it with a real hangar back wall below.
+            if (!hangarInterior)
             {
-                AddRidge(mountainPrefab, "Canyon Wall Near", 95f,
-                    new Vector3(-50f, 0f, 130f), 12f, 3.6f, new Color(0.55f, 0.42f, 0.34f));
-                AddRidge(mountainPrefab, "Canyon Wall Mid", 80f,
-                    new Vector3(-90f, 0f, 190f), -8f, 3.2f, new Color(0.45f, 0.38f, 0.33f));
-                AddRidge(mountainPrefab, "Canyon Wall Far", 110f,
-                    new Vector3(90f, 0f, 250f), 22f, 3.4f, new Color(0.35f, 0.33f, 0.30f));
-            }
-            else
-            {
-                AddCanyonRidges();
+                if (mountainPrefab != null)
+                {
+                    AddRidge(mountainPrefab, "Canyon Wall Near", 95f,
+                        new Vector3(-50f, 0f, 130f), 12f, 3.6f, new Color(0.55f, 0.42f, 0.34f));
+                    AddRidge(mountainPrefab, "Canyon Wall Mid", 80f,
+                        new Vector3(-90f, 0f, 190f), -8f, 3.2f, new Color(0.45f, 0.38f, 0.33f));
+                    AddRidge(mountainPrefab, "Canyon Wall Far", 110f,
+                        new Vector3(90f, 0f, 250f), 22f, 3.4f, new Color(0.35f, 0.33f, 0.30f));
+                }
+                else
+                {
+                    AddCanyonRidges();
+                }
             }
 
             // Wet apron. The hangar model has no floor mesh.
@@ -150,26 +417,35 @@ namespace Sora.UI.EditorTools
             var floorRenderer = floor.GetComponent<MeshRenderer>();
             floorRenderer.sharedMaterial = MakeMaterial("Apron", new Color(0.04f, 0.042f, 0.046f), 0.25f, 0.0f);
 
-            // Desert floor outside the tevy door, under the mountain.
-            var sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            sand.name = "Desert Floor";
-            sand.transform.position = new Vector3(0f, -0.15f, 170f);
-            sand.transform.localScale = new Vector3(520f, 1f, 320f);
-            sand.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("DesertSand", new Color(0.42f, 0.30f, 0.22f), 0.02f, 0f);
+            // Desert floor outside the tevy door, under the mountain. Blockout only.
+            if (!hangarInterior)
+            {
+                var sand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                sand.name = "Desert Floor";
+                sand.transform.position = new Vector3(0f, -0.15f, 170f);
+                sand.transform.localScale = new Vector3(520f, 1f, 320f);
+                sand.GetComponent<MeshRenderer>().sharedMaterial = MakeMaterial("DesertSand", new Color(0.42f, 0.30f, 0.22f), 0.02f, 0f);
+            }
 
             EnsureDuskSky();
 
-
-            // A known-UV gradient plate behind the ridges. More controllable than relying
-            // on the skybox mapping for the bright hazy exterior seen through the bay.
-            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            backdrop.name = "Canyon Backdrop";
-            backdrop.transform.position = new Vector3(0f, 0f, 650f);
-            backdrop.transform.localScale = new Vector3(1400f, 700f, 1f);
-            var skyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(DuskSkyTexPath);
-            backdrop.GetComponent<MeshRenderer>().sharedMaterial =
-                MakeUnlitTexture("CanyonBackdrop", skyTex);
-            Object.DestroyImmediate(backdrop.GetComponent<Collider>());
+            if (hangarInterior)
+            {
+                ApplyHangarBackdrop();
+            }
+            else
+            {
+                // A known-UV gradient plate behind the ridges. More controllable than
+                // relying on the skybox mapping for the bright hazy exterior.
+                var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                backdrop.name = "Canyon Backdrop";
+                backdrop.transform.position = new Vector3(0f, 0f, 650f);
+                backdrop.transform.localScale = new Vector3(1400f, 700f, 1f);
+                var skyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(DuskSkyTexPath);
+                backdrop.GetComponent<MeshRenderer>().sharedMaterial =
+                    MakeUnlitTexture("CanyonBackdrop", skyTex);
+                Object.DestroyImmediate(backdrop.GetComponent<Collider>());
+            }
 
             // Foreground gantry silhouettes frame the shot; the UI rail sits over the left.
             var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -604,6 +880,8 @@ namespace Sora.UI.EditorTools
             bloom.scatter.Override(0.55f);
             bloom.tint.Override(new Color(1f, 0.90f, 0.80f));
 
+            ApplyDepthOfField(profile);
+
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
 
@@ -633,7 +911,7 @@ namespace Sora.UI.EditorTools
             Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
-        static void AddBox(string name, Vector3 position, Vector3 scale, Material material)
+        static GameObject AddBox(string name, Vector3 position, Vector3 scale, Material material)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -641,6 +919,7 @@ namespace Sora.UI.EditorTools
             go.transform.localScale = scale;
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
             Object.DestroyImmediate(go.GetComponent<Collider>());
+            return go;
         }
 
         static void AddLightTower(string name, Vector3 basePosition, float height)

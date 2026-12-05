@@ -9,11 +9,37 @@
 
 Read this before touching anything. Then read:
 
-1. `docs/UI_AGENT_BRIEF.md` — ownership, forbidden files, non-negotiables.
-2. `docs/UI_DIRECTION.md` — the current art direction: PSX world, high-fidelity editorial UI.
-3. `docs/ASSET_CANDIDATES.md` — imported assets, licences, fallbacks.
-4. `docs/mocks/README.md` — the HTML concept, the 3D blockout, captures.
-5. `CREDITS.md` — fonts and 3D placeholder licences.
+1. `docs/NEXT_AGENT_TASK.md` — **the current task queue** (main-menu reference match,
+   catwalk/lean pose, background polish, remaining screens, commands, asset licences).
+2. `docs/UI_AGENT_BRIEF.md` — ownership, forbidden files, non-negotiables.
+3. `docs/UI_DIRECTION.md` — the current art direction: PSX world, high-fidelity editorial UI.
+4. `docs/ASSET_CANDIDATES.md` — imported assets, licences, fallbacks.
+5. `docs/mocks/README.md` — the HTML concept, the 3D blockout, captures.
+6. `CREDITS.md` — fonts, 3D model, Poly Haven texture and placeholder licences.
+
+---
+
+## 0.0 Latest — enclosed hangar backdrop (2026-12-06)
+
+The owner called the low-poly canyon visible through the hangar bay ugly. The Main Menu
+now closes the bay with a **concrete/steel hangar back wall and recessed bay door** instead
+of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
+(`Game/Assets/_Project/UI/Art/Textures/HangarConcrete008.jpg`).
+
+- Applied with `Sora/UI/Tune Main Menu Background`; this edits the saved `MainMenu.unity`
+  instead of rebuilding the whole scene (the full `BuildMainMenu` has hit host OOM).
+- The new wall/door is built in `CanyonHeatSceneBuilder.ApplyHangarBackdrop`, with ribs,
+  door slats, a door strip light, wall practicals, wall wash spots and a floor glow.
+- `MenuPost.asset` now has a **Gaussian Depth of Field** (`start 22`, `end 60`,
+  `maxRadius 2.0`) so only the far wall softens; Akari and the jet stay sharp.
+- Current captures: `docs/mocks/mainmenu-1080.png` / `-720.png`.
+- Verification after the pass: EditMode **28/28**, `VerifyMainMenu` passed,
+  `MenuSmokeTest.EditModeBuild` passed.
+- Remaining background issues: the bay door still reads dark, a soft blue specular orb
+  appears on the right tevy wall, and the jet's sun shadow makes a hard diagonal wedge on
+  the floor. These are listed in `docs/NEXT_AGENT_TASK.md`.
+- The owner's reference is now committed at `docs/reference/main-menu-owner.png`; it is
+  the authority for the rail lean, scale and composition, not shipped art.
 
 ---
 
