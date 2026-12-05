@@ -63,6 +63,7 @@ namespace Sora.UI
         RawImage _heroFloor;
         RawImage _heroShadow;
         RawImage _heroVignette;
+        Image _heroFloorEdge;
         TMP_Text _name;
         TMP_Text _pilotNumber;
         TMP_Text _call;
@@ -232,77 +233,73 @@ namespace Sora.UI
                 Vector2.zero, Vector2.zero, Vector2.zero,
                 new Vector2(64f, 732f), new Vector2(500f, 46f), 1f, true);
 
-            // Attribute panel: dark header, paper body.
-            Img(root, "AttrHeader", MenuTheme.Alpha(MenuTheme.A2, 1f), 64f, 700f, 520f, 30f);
-            Txt(root, "AttrTitle", "ATTRIBUTES", MenuFonts.LabelCondensed, 10f,
-                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                78f, 706f, 300f, 18f, 8f);
-            Txt(root, "AttrCount", "04", MenuFonts.Mono, 9f,
-                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right,
-                540f, 706f, 30f, 18f, 2f);
-            Img(root, "AttrBody", MenuTheme.Alpha(MenuTheme.A5, 0.18f), 64f, 590f, 520f, 110f);
-            UiFactory.Frame(root, "AttrBorder", MenuTheme.Alpha(MenuTheme.A3, 0.36f),
-                64f, 590f, 520f, 140f);
-
-            for (int i = 0; i < 4; i++)
-            {
-                float x = 78f + i * 124f;
-                if (i > 0)
-                    Img(root, "StatSeparator" + i, MenuTheme.Alpha(MenuTheme.A3, 0.18f),
-                        x - 10f, 598f, 1f, 84f);
-
-                Txt(root, "StatLabel" + i, StatLabels[i], MenuFonts.LabelCondensed, 10f,
-                    MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
-                    x, 660f, 112f, 14f, 5f);
-                _statValue[i] = Txt(root, "StatValue" + i, "00", MenuFonts.DisplayCondensedSemi, 26f,
-                    MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                    x, 620f, 100f, 28f, 0f);
-                Img(root, "StatTrack" + i, MenuTheme.Alpha(MenuTheme.A5, 0.40f),
-                    x, 602f, 100f, 5f);
-                _statFill[i] = Img(root, "StatFill" + i, MenuTheme.Alpha(MenuTheme.R1, 1f),
-                    x, 602f, 100f, 5f);
-                Img(root, "StatBaseline" + i, MenuTheme.Alpha(MenuTheme.A2, 0.24f),
-                    x + 49.5f, 600f, 1f, 9f);
-            }
-
-            // Keybound mechanics.
+            // Flight mechanics move up into the former attribute space.
             Txt(root, "SkillTitle", "FLIGHT MECHANICS", MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
-                64f, 522f, 300f, 18f, 8f);
+                64f, 650f, 300f, 18f, 8f);
             Txt(root, "SkillCount", "04 SYSTEMS", MenuFonts.Mono, 8.5f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
-                520f, 522f, 50f, 18f, 2f);
-            Img(root, "SkillRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 514f, 520f, 1f);
+                520f, 650f, 50f, 18f, 2f);
+            Img(root, "SkillRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 642f, 520f, 1f);
 
             for (int i = 0; i < 4; i++)
             {
                 float x = 64f + i * 128f;
                 if (_skill[i] != null)
-                    Raw(root, "Skill" + i, _skill[i], Color.white, x, 420f, 60f, 60f,
+                    Raw(root, "Skill" + i, _skill[i], Color.white, x, 548f, 60f, 60f,
                         new Rect(0f, 0f, 1f, 1f));
 
                 Txt(root, "SkillLabel" + i, SkillLabels[i], MenuFonts.DisplayCondensedSemi, 14f,
                     MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                    x, 394f, 118f, 18f, 1f);
+                    x, 522f, 118f, 18f, 1f);
 
                 Img(root, "SkillKeyBg" + i, MenuTheme.Alpha(MenuTheme.A1, 0.92f),
-                    x, 372f, 44f, 16f);
+                    x, 500f, 44f, 16f);
                 UiFactory.Frame(root, "SkillKeyFrame" + i, MenuTheme.Alpha(MenuTheme.A3, 0.45f),
-                    x, 372f, 44f, 16f);
+                    x, 500f, 44f, 16f);
                 Txt(root, "SkillKey" + i, SkillKeys[i], MenuFonts.Mono, 8.5f,
                     MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Center,
-                    x, 374f, 44f, 12f, 1f);
+                    x, 502f, 44f, 12f, 1f);
 
                 Txt(root, "SkillDescription" + i, SkillDescriptions[i], MenuFonts.Body, 10.5f,
                     MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.TopLeft,
-                    x, 318f, 120f, 46f, 0f, true);
+                    x, 446f, 120f, 46f, 0f, true);
             }
 
-            // Records sit at the bottom of the pilot column; progression is on the right.
+            // Horizontal attribute block, moved below the mechanics.
+            Img(root, "AttrHeader", MenuTheme.Alpha(MenuTheme.A2, 1f), 64f, 414f, 520f, 26f);
+            Txt(root, "AttrTitle", "ATTRIBUTES", MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                78f, 420f, 300f, 16f, 8f);
+            Txt(root, "AttrCount", "04", MenuFonts.Mono, 9f,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right,
+                540f, 420f, 30f, 16f, 2f);
+            Img(root, "AttrBody", MenuTheme.Alpha(MenuTheme.A5, 0.16f), 64f, 296f, 520f, 118f);
+            UiFactory.Frame(root, "AttrBorder", MenuTheme.Alpha(MenuTheme.A3, 0.36f),
+                64f, 296f, 520f, 144f);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 388f - i * 26f;
+                Txt(root, "StatLabel" + i, StatLabels[i], MenuFonts.LabelCondensed, 9.5f,
+                    MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
+                    78f, y + 7f, 80f, 14f, 4f);
+                _statValue[i] = Txt(root, "StatValue" + i, "00", MenuFonts.DisplayCondensedSemi, 22f,
+                    MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Right,
+                    478f, y - 2f, 42f, 24f, 0f);
+                Img(root, "StatTrack" + i, MenuTheme.Alpha(MenuTheme.A5, 0.40f),
+                    166f, y + 6f, 300f, 5f);
+                _statFill[i] = Img(root, "StatFill" + i, MenuTheme.Alpha(MenuTheme.R1, 1f),
+                    166f, y + 6f, 300f, 5f);
+                Img(root, "StatBaseline" + i, MenuTheme.Alpha(MenuTheme.A2, 0.24f),
+                    316f, y + 4f, 1f, 9f);
+            }
+
+            // Records remain the lowest item in the pilot column.
             Txt(root, "RecordsTitle", "PILOT RECORDS", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A2, 1f), TextAlignmentOptions.Left,
-                64f, 246f, 300f, 16f, 8f);
-            Img(root, "RecordsRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 238f, 520f, 1f);
+                64f, 200f, 300f, 16f, 8f);
+            Img(root, "RecordsRule", MenuTheme.Alpha(MenuTheme.A1, 0.45f), 64f, 192f, 520f, 1f);
 
             _best = Record(root, "Best", 64f, "BEST LAP", BestLaps[0]);
             _wins = Record(root, "Wins", 232f, "WINS", Wins[0].ToString("00"));
@@ -312,13 +309,13 @@ namespace Sora.UI
         TMP_Text Record(Transform root, string name, float x, string label, string value)
         {
             Img(root, "RecordPlate" + name, MenuTheme.Alpha(MenuTheme.A2, 0.9f),
-                x, 204f, 16f, 16f);
+                x, 164f, 16f, 16f);
             Txt(root, "RecordLabel" + name, label, MenuFonts.LabelCondensed, 9f,
                 MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.Left,
-                x + 24f, 206f, 150f, 12f, 4f);
+                x + 24f, 166f, 150f, 12f, 4f);
             return Txt(root, "RecordValue" + name, value, MenuFonts.DisplayCondensedSemi, 19f,
                 MenuTheme.Alpha(MenuTheme.A1, 1f), TextAlignmentOptions.Left,
-                x, 174f, 160f, 24f, 0f);
+                x, 138f, 160f, 24f, 0f);
         }
 
         void BuildHero(Transform root)
@@ -349,6 +346,9 @@ namespace Sora.UI
                 Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, Hero3DSize.y);
             Img(root, "HeroRule", MenuTheme.Alpha(MenuTheme.R1, 0.95f),
                 Hero3DPos.x, Hero3DPos.y, 3f, Hero3DSize.y);
+            _heroFloorEdge = Img(root, "HeroFloorEdge", MenuTheme.Alpha(MenuTheme.R1, 0.9f),
+                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, 3f);
+            _heroFloorEdge.enabled = false;
         }
 
         void BuildRightPanel(Transform root)
@@ -495,6 +495,8 @@ namespace Sora.UI
                 floorRect.sizeDelta = new Vector2(Hero3DSize.x, 210f);
                 _heroFloor.enabled = usePortrait;
             }
+            if (_heroFloorEdge != null)
+                _heroFloorEdge.enabled = usePortrait;
             if (_heroShadow != null)
             {
                 var shadowRect = _heroShadow.rectTransform;
@@ -583,7 +585,7 @@ namespace Sora.UI
             if (_statValue[index] != null)
                 _statValue[index].text = value.ToString("00");
             if (_statFill[index] != null)
-                _statFill[index].rectTransform.sizeDelta = new Vector2(100f * value / 100f, 5f);
+                _statFill[index].rectTransform.sizeDelta = new Vector2(300f * value / 100f, 5f);
         }
 
         static Rect HeroUv(int index)

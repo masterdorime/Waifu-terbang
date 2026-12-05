@@ -49,13 +49,14 @@ The Pilot Overview hero is now a rigged 3D anime girl, not the 2D standee.
   the bake but the host ran out of memory (orphan Unity processes were cleared
   afterwards); the pre-model EditMode suite was 28/28. Re-run on a machine with headroom.
 - **Pilot Overview UI pass 2026-12-05:** the showcase is 560×936 with a tighter sheet
-  crop, floor fade, contact shadow and edge vignette; the character is ~25% larger.
-  FLOW is now `FLOW LEVEL / 05 / 05`; redundant flow pips, callsign duplicate, name pips
-  and giant ghost number were removed. Attributes use full labels, 26px values, 5px bars
-  and a 50% baseline notch. Mechanics gained keycaps and one-line descriptions. Loadout
-  cards gained equipment codes and an ACTIVE livery state. Records moved below mechanics;
-  the right yellow edge was reduced to a slim strip; the paper circle is softened; the
-  roster has a top selection underline.
+  crop, floor fade, contact shadow, edge vignette and a red floor edge that joins the
+  vertical red accent; the character is ~25% larger. FLOW is now `FLOW LEVEL / 05 / 05`;
+  redundant flow pips, callsign duplicate, name pips and giant ghost number were removed.
+  Mechanics moved up; attributes are now four horizontal rows below them (9.5px labels,
+  22px right-aligned values, 300px bars, 50% baseline notch). Records sit below the
+  stats. Loadout cards gained equipment codes and an ACTIVE livery state. The right
+  yellow edge was reduced to a slim strip; the paper circle is softened; the roster has
+  a top selection underline.
 - **Remaining screens:** Settings, Friend Lobby, Garage/Aircraft Select.
 
 ---
