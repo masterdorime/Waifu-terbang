@@ -758,6 +758,115 @@ namespace Sora.Gameplay
                 }
             }
 
+            // ---- Plateau --------------------------------------------------------
+            // The canyon is cut into high ground, not floating in it. Bands run outward from
+            // each rim and stop short of any other stretch of lap, so they can never cover a
+            // road, then drop off a cliff so the world ends in a drop rather than a line.
+            {
+                const float cap = 1300f;
+                const float step = 60f;
+                const int arcGap = 15;
+                const float margin = 30f;
+                int rimIndex = ringSize - 1;
+                int violations = 0;
+
+                bool InsideRoad(Vector3 p)
+                {
+                    int m = NearestIndex(p);
+                    Sample s = _samples[m];
+                    float lat = Mathf.Abs((p.x - s.position.x) * s.lateral.x +
+                                          (p.z - s.position.z) * s.lateral.z);
+                    return lat < _halfWidth[m] * FloorHalf;
+                }
+
+                float Reach(int si, float sign)
+                {
+                    Sample s = _samples[si];
+                    float reach = 0f;
+
+                    for (float d = step; d <= cap; d += step)
+                    {
+                        Vector3 p = s.position + s.lateral * sign * (_halfWidth[si] + d);
+                        bool blocked = false;
+
+                        for (int other = 0; other < segs; other++)
+                        {
+                            int gap = Mathf.Min(Mathf.Abs(si - other), segs - Mathf.Abs(si - other));
+                            if (gap < arcGap) continue;
+
+                            Vector3 q = _samples[other].position;
+                            float limit = _halfWidth[other] + margin;
+                            float dx = p.x - q.x;
+                            float dz = p.z - q.z;
+
+                            if (dx * dx + dz * dz < limit * limit) { blocked = true; break; }
+                        }
+
+                        if (blocked) break;
+                        reach = d;
+                    }
+
+                    return reach;
+                }
+
+                Vector3 Extend(Vector3 rim, Vector3 dir, float d)
+                {
+                    Vector3 p = rim + dir * d;
+                    float n = Mathf.PerlinNoise(p.x * 0.004f, p.z * 0.004f);
+                    p.y += (n - 0.5f) * 70f * Mathf.Clamp01(d / 350f);
+                    return p;
+                }
+
+                float[] rings = { 0.35f, 0.7f, 1f };
+
+                for (int i = 0; i < segs; i++)
+                {
+                    int j = (i + 1) % segs;
+
+                    for (int side = 0; side < 2; side++)
+                    {
+                        float sign = side == 0 ? -1f : 1f;
+                        int k = side == 0 ? 0 : rimIndex;
+
+                        float reachA = Reach(i, sign);
+                        float reachB = Reach(j, sign);
+                        if (reachA < step || reachB < step) continue;
+
+                        Vector3 rimA = Point(i, k);
+                        Vector3 rimB = Point(j, k);
+                        Vector3 dirA = _samples[i].lateral * sign;
+                        Vector3 dirB = _samples[j].lateral * sign;
+
+                        Vector3 prevA = rimA;
+                        Vector3 prevB = rimB;
+
+                        for (int r = 0; r < rings.Length; r++)
+                        {
+                            Vector3 nextA = Extend(rimA, dirA, reachA * rings[r]);
+                            Vector3 nextB = Extend(rimB, dirB, reachB * rings[r]);
+
+                            if (InsideRoad(nextA)) violations++;
+                            if (InsideRoad(nextB)) violations++;
+
+                            AddQuadFlat(verts, subs[SubMesa], prevA, prevB, nextB, nextA, Vector3.up);
+
+                            prevA = nextA;
+                            prevB = nextB;
+                        }
+
+                        AddQuadFlat(verts, subs[SubMesa], prevA, prevB,
+                                    prevB + Vector3.down * 260f, prevA + Vector3.down * 260f,
+                                    (dirA + dirB).normalized);
+                    }
+                }
+
+                if (violations > 0)
+                    Debug.LogWarning($"[Sora] plateau: {violations} vertices landed on the road — " +
+                                     "the reach check is too loose for this layout");
+                else
+                    Debug.Log("[Sora] plateau: clear of the road");
+            }
+
             // Red/white kerbs along both floor edges — the reference's readability trick,
             // and the thing that makes the racing line legible at speed.
             const float kerbWidth = 5f;

@@ -104,6 +104,29 @@ public static class CourseProbe
         }
 
         Debug.Log($"[Sora] probe: {n} samples, perimeter {course.Perimeter:0} m");
+
+        // Tightest corner, so a section can be launched there with -start <fraction>.
+        float minRadius = float.MaxValue;
+        int minIndex = 0;
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 a = course.SamplePosition((i - 6 + n) % n);
+            Vector3 b = course.SamplePosition(i);
+            Vector3 c = course.SamplePosition((i + 6) % n);
+
+            float la = Vector3.Distance(a, b);
+            float lb = Vector3.Distance(b, c);
+            float lc = Vector3.Distance(a, c);
+            float area2 = Mathf.Abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+
+            if (area2 < 1e-3f) continue;
+
+            float radius = (la * lb * lc) / (2f * area2);
+            if (radius < minRadius) { minRadius = radius; minIndex = i; }
+        }
+
+        Debug.Log($"[Sora] probe: tightest corner {minRadius:0} m at lap " +
+                  $"{(float)minIndex / n:0.000} (-start {(float)minIndex / n:0.00})");
         Debug.Log($"[Sora] probe: overlapping pairs {overlaps}, " +
                   $"tightest clearance {worst:0} m (samples {worstI} / {worstJ})");
         Debug.Log($"[Sora] probe: footprint -> {outPath}");
