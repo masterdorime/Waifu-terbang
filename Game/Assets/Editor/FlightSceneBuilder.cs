@@ -32,7 +32,26 @@ public static class FlightSceneBuilder
     [MenuItem("Sora/Build/Circuit (long track)")]
     public static void BuildCircuit() =>
         Build(CircuitPath, CourseShape.Circuit, radius: 600f, straight: 0f,
-              halfWidth: 55f, wallHeight: 140f, circuit: Waypoints, heights: Heights);
+              halfWidth: 55f, wallHeight: 140f, circuit: Waypoints, heights: Heights,
+              sections: Sections);
+
+    /// <summary>
+    /// The lap's rhythm, as fractions of the perimeter. Wide, shallow valleys let the horizon
+    /// and the mesas in; narrow, tall slots take them away again. Blended over ~450 m.
+    /// </summary>
+    static readonly CourseSection[] Sections =
+    {
+        // 0–10%: the start ridge. Wide and shallow, so the first thing you see is the world.
+        new CourseSection { start = 0.00f, end = 0.10f, halfWidth = 120f, wallHeight = 60f },
+        // 19–31%: the low basin — a wide bowl for holding a long drift.
+        new CourseSection { start = 0.19f, end = 0.31f, halfWidth = 130f, wallHeight = 58f },
+        // 45–58%: the long run, open enough to spend nitro with a view.
+        new CourseSection { start = 0.45f, end = 0.58f, halfWidth = 110f, wallHeight = 72f },
+        // 58–68%: the chicane, closed down to a slot.
+        new CourseSection { start = 0.58f, end = 0.68f, halfWidth = 32f, wallHeight = 200f },
+        // 80–90%: the western return, a second slot at speed.
+        new CourseSection { start = 0.80f, end = 0.90f, halfWidth = 36f, wallHeight = 180f }
+    };
 
     /// <summary>
     /// Autodromo di Tarnow layout, taken from a Lapwerks track definition (42 nodes),
@@ -113,7 +132,7 @@ public static class FlightSceneBuilder
 
     static void Build(string scenePath, CourseShape shape, float radius, float straight,
                       float halfWidth, float wallHeight, Vector2[] circuit = null,
-                      float[] heights = null)
+                      float[] heights = null, CourseSection[] sections = null)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -141,8 +160,8 @@ public static class FlightSceneBuilder
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.60f, 0.75f, 0.75f);
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 700f;
-        RenderSettings.fogEndDistance = 2600f;
+        RenderSettings.fogStartDistance = 900f;
+        RenderSettings.fogEndDistance = 3400f;
 
         // ---- Course ---------------------------------------------------------
         var courseGo = new GameObject("Course");
@@ -164,6 +183,7 @@ public static class FlightSceneBuilder
         };
         if (circuit != null) course.waypoints = circuit;
         if (heights != null) course.waypointHeights = heights;
+        if (sections != null) course.sections = sections;
 
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene
         // shows nothing but sky until Play, which reads as "the game is broken".

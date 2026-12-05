@@ -85,9 +85,10 @@ namespace Sora.Gameplay
                 1f - Mathf.Exp(-positionDamping * Time.deltaTime));
 
             // Never let the camera drop through the canyon floor or rise past the rim. Both
-            // are relative to the floor here, which now climbs and falls with the circuit.
+            // are local now: the floor climbs, and the wall height changes by section.
             float floorY = course != null ? course.FloorHeightAt(s.position) : 0f;
-            float rim = floorY + (course != null ? course.wallHeight - 8f : 62f);
+            float wall = course != null ? course.WallHeightAt(s.position) : 70f;
+            float rim = floorY + Mathf.Max(wall - 8f, 12f);
             transform.position = new Vector3(
                 transform.position.x,
                 Mathf.Clamp(transform.position.y, floorY + 3f, rim),

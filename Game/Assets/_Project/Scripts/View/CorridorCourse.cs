@@ -7,6 +7,24 @@ namespace Sora.Gameplay
     public enum CourseShape { Circle, Stadium, Circuit }
 
     /// <summary>
+    /// One authored stretch of lap, as fractions of the perimeter. Wide and shallow opens the
+    /// horizon; narrow and tall closes it. Values are blended into the sample table, so the
+    /// boundaries are never hard steps.
+    /// </summary>
+    [System.Serializable]
+    public struct CourseSection
+    {
+        [Range(0f, 1f)] public float start;
+        [Range(0f, 1f)] public float end;
+
+        [Tooltip("Half-width of the corridor at the rim.")]
+        public float halfWidth;
+
+        [Tooltip("Wall height above the local floor.")]
+        public float wallHeight;
+    }
+
+    /// <summary>
     /// M1 graybox course. Two shapes:
     /// <list type="bullet">
     /// <item><b>Circle</b> — constant curvature, for tuning.</item>
@@ -33,6 +51,10 @@ namespace Sora.Gameplay
         [Tooltip("Per-waypoint height in metres, parallel to waypoints. Empty keeps the " +
                  "circuit flat. The cross-section stays vertical, so collision is unchanged.")]
         public float[] waypointHeights = System.Array.Empty<float>();
+
+        [Tooltip("Authored sections along the lap. Anything not covered uses halfWidth and " +
+                 "wallHeight above.")]
+        public CourseSection[] sections = System.Array.Empty<CourseSection>();
         [Tooltip("Dense samples per waypoint segment when building the spline.")]
         public int splineResolution = 24;
         public float halfWidth = 55f;
@@ -176,6 +198,8 @@ namespace Sora.Gameplay
         Sample[] _samples;
         float _perimeter;
         float[] _gateArc = System.Array.Empty<float>();
+        float[] _halfWidth = System.Array.Empty<float>();
+        float[] _wallHeight = System.Array.Empty<float>();
 
         public float Perimeter => _perimeter;
         public float[] GateArcLengths => _gateArc;
@@ -374,6 +398,68 @@ namespace Sora.Gameplay
                 _samples[i] = SampleAtDistance(_perimeter * i / segs);
         }
 
+        /// <summary>
+        /// Resolves the authored sections into per-sample width/height, then smooths them.
+        /// Two wide box passes put roughly 450 m between a wide valley and a narrow slot:
+        /// at 400 km/h a hard edge would be an invisible wall, not a design choice.
+        /// </summary>
+        void BuildSections(int segs)
+        {
+            _halfWidth = new float[segs];
+            _wallHeight = new float[segs];
+
+            for (int i = 0; i < segs; i++)
+            {
+                float t = i / (float)segs;
+                float w = halfWidth;
+                float h = wallHeight;
+
+                for (int z = 0; z < sections.Length; z++)
+                {
+                    CourseSection sec = sections[z];
+                    float a = Mathf.Min(sec.start, sec.end);
+                    float b = Mathf.Max(sec.start, sec.end);
+                    if (t >= a && t < b) { w = sec.halfWidth; h = sec.wallHeight; }
+                }
+
+                _halfWidth[i] = w;
+                _wallHeight[i] = h;
+            }
+
+            SmoothCircular(_halfWidth, 30);
+            SmoothCircular(_halfWidth, 30);
+            SmoothCircular(_wallHeight, 30);
+            SmoothCircular(_wallHeight, 30);
+
+            // A corridor wider than the corner it is cutting folds over itself on the inside
+            // edge and shows sky through the floor. Cap the width against the local radius,
+            // then smooth the cap so the track narrows into tight corners instead of snapping.
+            for (int i = 0; i < segs; i++)
+            {
+                float radius = 1f / Mathf.Max(_samples[i].curvature, 1e-4f);
+                _halfWidth[i] = Mathf.Min(_halfWidth[i], Mathf.Max(radius * 0.8f, 38f));
+            }
+
+            SmoothCircular(_halfWidth, 6);
+            SmoothCircular(_halfWidth, 6);
+        }
+
+        static void SmoothCircular(float[] values, int radius)
+        {
+            int n = values.Length;
+            var copy = new float[n];
+
+            for (int i = 0; i < n; i++)
+            {
+                float sum = 0f;
+                for (int k = -radius; k <= radius; k++)
+                    sum += values[((i + k) % n + n) % n];
+                copy[i] = sum / (2 * radius + 1);
+            }
+
+            System.Array.Copy(copy, values, n);
+        }
+
         public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * 34f;
 
         public float CornerFactorAt(Vector3 worldPosition)
@@ -427,13 +513,21 @@ namespace Sora.Gameplay
             return Mathf.Lerp(a.y, b.y, f);
         }
 
+        /// <summary>Local wall height at a world position, for the camera clamp.</summary>
+        public float WallHeightAt(Vector3 worldPosition)
+        {
+            if (_wallHeight == null || _wallHeight.Length == 0) return wallHeight;
+            return _wallHeight[NearestIndex(worldPosition)];
+        }
+
         // ---- Collision --------------------------------------------------------
 
         public void Resolve(ref PlaneState s, PlaneProfile p)
         {
             if (_samples == null || _samples.Length == 0) return;
 
-            Sample sm = _samples[NearestIndex(s.position)];
+            int i = NearestIndex(s.position);
+            Sample sm = _samples[i];
             float lateral = Vector3.Dot(s.position - sm.position, sm.lateral);
 
             // The floor climbs and falls with the circuit; the ceiling rides above it.
@@ -441,8 +535,8 @@ namespace Sora.Gameplay
 
             // Collide against the FLOOR edge, not the outer profile edge — the wall bases
             // start at FloorHalf, so using halfWidth would let the plane inside the rock.
-            FlightSim.ResolveCorridor(ref s, halfWidth * FloorHalf, lateral, sm.lateral,
-                                      floorY, floorY + wallHeight, p);
+            FlightSim.ResolveCorridor(ref s, _halfWidth[i] * FloorHalf, lateral, sm.lateral,
+                                      floorY, floorY + _wallHeight[i], p);
         }
 
         // ---- Mesh -------------------------------------------------------------
@@ -451,6 +545,7 @@ namespace Sora.Gameplay
         {
             int segs = Mathf.Max(48, segments);
             BuildSamples(segs);
+            BuildSections(segs);
 
             var verts = new List<Vector3>(segs * 16);
             var colors = new List<Color>(segs * 16);
@@ -464,12 +559,13 @@ namespace Sora.Gameplay
             Vector2[] profile = BuildProfile();
             int ringSize = profile.Length;
 
-            Vector3 Point(Sample s, int k)
+            Vector3 Point(int si, int k)
             {
+                Sample s = _samples[si];
                 Vector2 pr = profile[k];
 
-                float lateral = pr.x * halfWidth;
-                float height = pr.y * wallHeight;
+                float lateral = pr.x * _halfWidth[si];
+                float height = pr.y * _wallHeight[si];
 
                 // Only displace rock, never the drivable floor: noise on the floor would
                 // break the analytic collision bounds.
@@ -509,8 +605,8 @@ namespace Sora.Gameplay
                         : ((k % 2 == 0) ? SubWall : SubWallBand);
 
                     AddQuadFlat(verts, subs[sub],
-                                Point(a, k), Point(a, k + 1),
-                                Point(b, k + 1), Point(b, k),
+                                Point(i, k), Point(i, k + 1),
+                                Point((i + 1) % segs, k + 1), Point((i + 1) % segs, k),
                                 desired);
                 }
             }
@@ -527,13 +623,14 @@ namespace Sora.Gameplay
 
                 foreach (float side in new[] { -1f, 1f })
                 {
-                    float edge = halfWidth * FloorHalf;
-                    float inner = edge - kerbWidth;
+                    int j = (i + 1) % segs;
+                    float edgeA = _halfWidth[i] * FloorHalf;
+                    float edgeB = _halfWidth[j] * FloorHalf;
 
-                    Vector3 ai = a.position + a.lateral * side * inner + Vector3.up * 0.09f;
-                    Vector3 ao = a.position + a.lateral * side * edge + Vector3.up * 0.09f;
-                    Vector3 bi = b.position + b.lateral * side * inner + Vector3.up * 0.09f;
-                    Vector3 bo = b.position + b.lateral * side * edge + Vector3.up * 0.09f;
+                    Vector3 ai = a.position + a.lateral * side * (edgeA - kerbWidth) + Vector3.up * 0.09f;
+                    Vector3 ao = a.position + a.lateral * side * edgeA + Vector3.up * 0.09f;
+                    Vector3 bi = b.position + b.lateral * side * (edgeB - kerbWidth) + Vector3.up * 0.09f;
+                    Vector3 bo = b.position + b.lateral * side * edgeB + Vector3.up * 0.09f;
 
                     AddQuadFlat(verts, subs[white ? SubKerbWhite : SubKerbRed],
                                 ai, ao, bo, bi, Vector3.up);
@@ -563,7 +660,7 @@ namespace Sora.Gameplay
                 foreach (float sign in new[] { -1f, 1f })
                 {
                     Vector3 foot = sm.position
-                                   + sm.lateral * sign * (halfWidth * FloorHalf - 3f)
+                                   + sm.lateral * sign * (_halfWidth[i] * FloorHalf - 3f)
                                    + Vector3.up * 17f;
                     AddBox(verts, subs[SubPylon], foot,
                            sm.lateral * 5f, Vector3.up * 34f, sm.tangent * 5f);
@@ -588,8 +685,8 @@ namespace Sora.Gameplay
 
                 // Outside of the corner.
                 Vector3 outward = a.lateral * side;
-                Vector3 basePos = a.position + outward * (halfWidth * FloorHalf - 1.5f)
-                                  + Vector3.up * (wallHeight * 0.18f);
+                Vector3 basePos = a.position + outward * (_halfWidth[i] * FloorHalf - 1.5f)
+                                  + Vector3.up * (_wallHeight[i] * 0.18f);
 
                 for (int c = 0; c < 3; c++)
                 {
@@ -610,8 +707,8 @@ namespace Sora.Gameplay
                 int idx = Mathf.RoundToInt((float)(g + 1) / gateCount * segs) % segs;
                 Sample sm = _samples[idx];
 
-                float postOffset = Mathf.Max(halfWidth * FloorHalf - 4f, 6f);
-                float postHeight = wallHeight * 0.7f;
+                float postOffset = Mathf.Max(_halfWidth[idx] * FloorHalf - 4f, 6f);
+                float postHeight = _wallHeight[idx] * 0.7f;
 
                 foreach (float sign in new[] { -1f, 1f })
                 {
@@ -625,6 +722,9 @@ namespace Sora.Gameplay
                 AddBox(verts, subs[SubGateBeam], beam,
                        sm.lateral * (postOffset * 2f), Vector3.up * 6f, sm.tangent * 7f);
             }
+
+            // The world beyond the rim.
+            BuildWilderness(verts, subs);
 
             var mesh = new Mesh { name = "GrayboxCorridor" };
             // Unshared vertices made this exceed 65k on the long circuit.
@@ -661,6 +761,96 @@ namespace Sora.Gameplay
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
             return mat;
+        }
+
+        /// <summary>
+        /// The world outside the corridor: giant mesas on the horizon and monoliths hanging
+        /// over the track. None of it collides — the aircraft is contained by the corridor —
+        /// so it exists purely to give the canyon somewhere to be.
+        /// </summary>
+        void BuildWilderness(List<Vector3> verts, List<int>[] subs)
+        {
+            Vector3 centre = Vector3.zero;
+            for (int i = 0; i < _samples.Length; i++)
+                centre += _samples[i].position;
+            centre /= _samples.Length;
+
+            // Mesas on the horizon, tall enough to clear the rim from the wide sections.
+            const int mesaCount = 20;
+            for (int m = 0; m < mesaCount; m++)
+            {
+                float angle = (m + 0.5f) / mesaCount * Mathf.PI * 2f;
+                float distance = 1500f + 1100f * Hash01(m * 17 + 3);
+
+                var c = new Vector3(centre.x + Mathf.Cos(angle) * distance, 0f,
+                                    centre.z + Mathf.Sin(angle) * distance);
+
+                float bw = 150f + 220f * Hash01(m * 31 + 7);
+                float bd = 150f + 220f * Hash01(m * 53 + 11);
+                float top = 320f + 480f * Hash01(m * 97 + 13);
+
+                AddMesa(verts, subs[SubMesa], c, bw, bd, bw * 0.62f, bd * 0.62f, -70f, top);
+            }
+
+            // Monoliths hanging just above the rim, not in orbit: from the chase camera a
+            // rock at 300 m is out of frame, but one clearing the wall by 60 m is dead ahead.
+            const int shardCount = 7;
+            for (int s = 0; s < shardCount; s++)
+            {
+                // The first is pinned further down the opening straight so it is inside the
+                // camera's vertical field of view, not above it.
+                int idx = s == 0
+                    ? 68 % _samples.Length
+                    : Mathf.FloorToInt(Hash01(s * 13 + 5) * _samples.Length) % _samples.Length;
+
+                Sample sm = _samples[idx];
+
+                float lateral = (Hash01(s * 7 + 1) - 0.5f) * 220f;
+                float altitude = _wallHeight[idx] + 45f + 95f * Hash01(s * 29 + 9);
+
+                Vector3 c = sm.position + sm.lateral * lateral + Vector3.up * altitude;
+
+                Quaternion rot = Quaternion.Euler(
+                    Hash01(s * 41 + 2) * 360f,
+                    Hash01(s * 43 + 4) * 360f,
+                    Hash01(s * 47 + 6) * 360f);
+
+                float w = s == 0 ? 110f : 60f + 90f * Hash01(s * 59 + 8);
+                float h = s == 0 ? 70f : 35f + 55f * Hash01(s * 61 + 10);
+                float d = s == 0 ? 90f : 60f + 90f * Hash01(s * 67 + 12);
+
+                AddBox(verts, subs[SubMesa], c,
+                       rot * Vector3.right * w, rot * Vector3.up * h, rot * Vector3.forward * d);
+            }
+        }
+
+        /// <summary>Truncated four-sided mesa: four sloped faces and a flat cap.</summary>
+        static void AddMesa(List<Vector3> v, List<int> t, Vector3 centre,
+                            float bx, float bz, float tx, float tz, float baseY, float topY)
+        {
+            Vector3 b0 = new Vector3(centre.x - bx, baseY, centre.z - bz);
+            Vector3 b1 = new Vector3(centre.x + bx, baseY, centre.z - bz);
+            Vector3 b2 = new Vector3(centre.x + bx, baseY, centre.z + bz);
+            Vector3 b3 = new Vector3(centre.x - bx, baseY, centre.z + bz);
+
+            Vector3 t0 = new Vector3(centre.x - tx, topY, centre.z - tz);
+            Vector3 t1 = new Vector3(centre.x + tx, topY, centre.z - tz);
+            Vector3 t2 = new Vector3(centre.x + tx, topY, centre.z + tz);
+            Vector3 t3 = new Vector3(centre.x - tx, topY, centre.z + tz);
+
+            AddQuadFlat(v, t, b0, b1, t1, t0, Vector3.back);
+            AddQuadFlat(v, t, b1, b2, t2, t1, Vector3.right);
+            AddQuadFlat(v, t, b2, b3, t3, t2, Vector3.forward);
+            AddQuadFlat(v, t, b3, b0, t0, t3, Vector3.left);
+            AddQuadFlat(v, t, t0, t1, t2, t3, Vector3.up);
+        }
+
+        /// <summary>Deterministic 0..1 hash — baked meshes must not use UnityEngine.Random.</summary>
+        static float Hash01(int n)
+        {
+            n = (n << 13) ^ n;
+            int h = (n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff;
+            return h / 2147483647f;
         }
 
         /// <summary>
