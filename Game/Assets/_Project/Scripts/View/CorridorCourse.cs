@@ -349,6 +349,16 @@ namespace Sora.Gameplay
                 }
                 dense.Add(dense[0]);
 
+                // The source nodes sit unevenly, and a spline through them leaves kinks with
+                // almost no radius. Sweeping a 100 m corridor round a 1 m kink folds the mesh
+                // inside out and buries the road in its own walls, so the path is relaxed
+                // until every corner can actually be flown.
+                RelaxPath(dense, targetRadius: 150f, window: 4, maxRounds: 80,
+                          maxDrift: 120f, out float minRadius, out float drift);
+
+                Debug.Log($"[Sora] path relaxed: min radius {minRadius:0} m, " +
+                          $"max drift from source {drift:0} m");
+
                 var cum = new float[dense.Count];
                 for (int i = 1; i < dense.Count; i++)
                     cum[i] = cum[i - 1] + Vector3.Distance(dense[i - 1], dense[i]);
@@ -434,11 +444,9 @@ namespace Sora.Gameplay
             // A corridor wider than the corner it is cutting folds over itself on the inside
             // edge and shows sky through the floor. Cap the width against the local radius,
             // then smooth the cap so the track narrows into tight corners instead of snapping.
+            float[] radius = WindowRadius(_samples, 6);
             for (int i = 0; i < segs; i++)
-            {
-                float radius = 1f / Mathf.Max(_samples[i].curvature, 1e-4f);
-                _halfWidth[i] = Mathf.Min(_halfWidth[i], Mathf.Max(radius * 0.8f, 38f));
-            }
+                _halfWidth[i] = Mathf.Min(_halfWidth[i], Mathf.Max(radius[i] * 0.7f, 38f));
 
             SmoothCircular(_halfWidth, 6);
             SmoothCircular(_halfWidth, 6);
@@ -459,6 +467,123 @@ namespace Sora.Gameplay
 
             System.Array.Copy(copy, values, n);
         }
+
+        /// <summary>
+        /// Smooths a closed polyline (whose last point duplicates the first) one box-blur pass
+        /// at a time until no corner is tighter than <paramref name="targetRadius"/>. A box
+        /// blur leaves straights exactly where they are and only rounds corners, so the layout
+        /// keeps its shape while the kinks disappear.
+        /// </summary>
+        static void RelaxPath(List<Vector3> dense, float targetRadius, int window,
+                              int maxRounds, float maxDrift,
+                              out float minRadius, out float drift)
+        {
+            int n = dense.Count - 1;
+            minRadius = 0f;
+            drift = 0f;
+            if (n < 8) return;
+
+            var original = new Vector3[n];
+            for (int i = 0; i < n; i++) original[i] = dense[i];
+
+            var tmp = new Vector3[n];
+            var prev = new Vector3[n];
+
+            for (int round = 0; round < maxRounds; round++)
+            {
+                for (int i = 0; i < n; i++) prev[i] = dense[i];
+
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 sum = Vector3.zero;
+                    for (int k = -window; k <= window; k++)
+                        sum += dense[((i + k) % n + n) % n];
+                    tmp[i] = sum / (2 * window + 1);
+                }
+
+                for (int i = 0; i < n; i++) dense[i] = tmp[i];
+
+                float moved = 0f;
+                for (int i = 0; i < n; i++)
+                    moved = Mathf.Max(moved, Vector3.Distance(original[i], dense[i]));
+
+                // Rounding a corner pulls its apex inward by roughly 0.4 of the new radius.
+                // Past the drift budget the blur has stopped rounding corners and started
+                // shrinking the circuit, so the pass is undone and the loop stops. Without
+                // this the lap collapsed from 7.1 km to 4.5 km and still had 46 m corners.
+                if (moved > maxDrift)
+                {
+                    for (int i = 0; i < n; i++) dense[i] = prev[i];
+                    break;
+                }
+
+                if (MinRadius(dense, 6) >= targetRadius) break;
+            }
+
+            drift = 0f;
+            for (int i = 0; i < n; i++)
+                drift = Mathf.Max(drift, Vector3.Distance(original[i], dense[i]));
+
+            minRadius = MinRadius(dense, 6);
+            dense[n] = dense[0];
+        }
+
+        /// <summary>Smallest corner radius anywhere on a closed polyline, measured over a window.</summary>
+        static float MinRadius(List<Vector3> pts, int k)
+        {
+            int n = pts.Count - 1;
+            if (n < 8) return 99999f;
+
+            float min = 99999f;
+
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a = pts[((i - k) % n + n) % n];
+                Vector3 b = pts[i];
+                Vector3 c = pts[((i + k) % n + n) % n];
+
+                float la = Vector3.Distance(a, b);
+                float lb = Vector3.Distance(b, c);
+                float lc = Vector3.Distance(a, c);
+
+                float area2 = Mathf.Abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+                if (area2 < 1e-3f) continue;
+
+                float r = (la * lb * lc) / (2f * area2);
+                if (r < min) min = r;
+            }
+
+            return min;
+        }
+
+        /// <summary>Per-sample corner radius over a window, for the width clamp.</summary>
+        static float[] WindowRadius(Sample[] samples, int k)
+        {
+            int n = samples.Length;
+            var radii = new float[n];
+
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a = samples[((i - k) % n + n) % n].position;
+                Vector3 b = samples[i].position;
+                Vector3 c = samples[((i + k) % n + n) % n].position;
+
+                float la = Vector3.Distance(a, b);
+                float lb = Vector3.Distance(b, c);
+                float lc = Vector3.Distance(a, c);
+
+                float area2 = Mathf.Abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+                radii[i] = area2 < 1e-3f ? 99999f : (la * lb * lc) / (2f * area2);
+            }
+
+            return radii;
+        }
+
+        // Read-only access for tooling: the footprint dump and the overlap probe.
+        public int SegmentCount => _samples == null ? 0 : _samples.Length;
+        public Vector3 SamplePosition(int i) => _samples[i].position;
+        public float SampleHalfWidth(int i) => _halfWidth.Length > i ? _halfWidth[i] : halfWidth;
+        public float SampleWallHeight(int i) => _wallHeight.Length > i ? _wallHeight[i] : wallHeight;
 
         public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * 34f;
 

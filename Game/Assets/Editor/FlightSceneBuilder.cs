@@ -32,8 +32,31 @@ public static class FlightSceneBuilder
     [MenuItem("Sora/Build/Circuit (long track)")]
     public static void BuildCircuit() =>
         Build(CircuitPath, CourseShape.Circuit, radius: 600f, straight: 0f,
-              halfWidth: 55f, wallHeight: 140f, circuit: Waypoints, heights: Heights,
+              halfWidth: 55f, wallHeight: 140f,
+              circuit: Scaled(Waypoints, LayoutScale),
+              heights: Scaled(Heights, LayoutScale),
               sections: Sections);
+
+    /// <summary>
+    /// Uniform scale on the authored layout. Scaling the circuit up is the cheapest way to buy
+    /// corner radius: every bend grows by the same factor as the lap, so the tightest corners
+    /// stop fighting the corridor width.
+    /// </summary>
+    const float LayoutScale = 1.5f;
+
+    static Vector2[] Scaled(Vector2[] pts, float s)
+    {
+        var scaled = new Vector2[pts.Length];
+        for (int i = 0; i < pts.Length; i++) scaled[i] = pts[i] * s;
+        return scaled;
+    }
+
+    static float[] Scaled(float[] values, float s)
+    {
+        var scaled = new float[values.Length];
+        for (int i = 0; i < values.Length; i++) scaled[i] = values[i] * s;
+        return scaled;
+    }
 
     /// <summary>
     /// The lap's rhythm, as fractions of the perimeter. Wide, shallow valleys let the horizon
@@ -61,33 +84,26 @@ public static class FlightSceneBuilder
     /// </summary>
     static readonly Vector2[] Waypoints =
     {
-        new Vector2(826.7f, 1400.7f),   // elev 3.1
         new Vector2(657.4f, 1202.8f),   // elev 22.5
         new Vector2(480.6f, 1206.7f),   // elev 45.9
         new Vector2(306.2f, 1207.1f),   // elev 68.7
-        new Vector2(56.8f, 1281.8f),    // elev 51.5
         new Vector2(198.0f, 1159.5f),   // elev 63.8
         new Vector2(325.8f, 947.6f),    // elev 61.9
         new Vector2(425.1f, 814.1f),    // elev 40.3
         new Vector2(617.8f, 761.4f),    // elev 14.1
         new Vector2(548.9f, 486.5f),    // elev -10.5
         new Vector2(573.5f, 292.4f),    // elev 14.7
-        new Vector2(597.9f, 98.3f),     // elev 41.1
         new Vector2(745.1f, 160.1f),    // elev 61.9
         new Vector2(892.3f, 222.1f),    // elev 51.0
         new Vector2(1039.4f, 284.0f),   // elev 44.7
         new Vector2(1037.8f, 420.4f),   // elev 26.7
         new Vector2(1036.2f, 556.8f),   // elev 14.1
-        new Vector2(1034.5f, 693.3f),   // elev 7.7
         new Vector2(1155.7f, 626.8f),   // elev 26.3
         new Vector2(1317.3f, 538.1f),   // elev 48.8
         new Vector2(1478.9f, 449.5f),   // elev 42.6
         new Vector2(1522.9f, 437.6f),   // elev 42.4
-        new Vector2(1535.0f, 368.4f),   // elev 40.1
         new Vector2(1577.7f, 397.9f),   // elev 36.0
         new Vector2(1602.8f, 381.5f),   // elev 32.9
-        new Vector2(1797.4f, 274.8f),   // elev 36.1
-        new Vector2(1725.1f, 391.4f),   // elev 37.6
         new Vector2(1824.9f, 340.0f),   // elev 38.0
         new Vector2(1883.8f, 575.9f),   // elev 55.2
         new Vector2(1977.8f, 616.7f),   // elev 41.4
@@ -97,9 +113,6 @@ public static class FlightSceneBuilder
         new Vector2(1595.5f, 935.5f),   // elev 13.1
         new Vector2(1462.5f, 950.3f),   // elev 30.4
         new Vector2(1461.7f, 1116.4f),  // elev 13.6
-        new Vector2(1460.7f, 1282.6f),  // elev 12.1
-        new Vector2(1459.9f, 1448.8f),  // elev 14.1
-        new Vector2(1412.4f, 1317.9f),  // elev 17.7
         new Vector2(1411.0f, 1183.2f),  // elev 18.1
         new Vector2(1187.8f, 1190.9f),  // elev 41.3
         new Vector2(882.4f, 1179.8f)    // elev 27.1
@@ -112,12 +125,11 @@ public static class FlightSceneBuilder
     /// </summary>
     static readonly float[] Heights =
     {
-          3.6f,  25.9f,  52.9f,  79.1f,  59.3f,  73.5f,  71.3f,
-         46.4f,  16.2f, -12.1f,  16.9f,  47.3f,  71.3f,  58.8f,
-         51.5f,  30.8f,  16.2f,   8.9f,  30.3f,  56.2f,  49.1f,
-         48.8f,  46.2f,  41.5f,  37.9f,  41.6f,  43.3f,  43.8f,
+         25.9f,  52.9f,  79.1f,  73.5f,  71.3f,  46.4f,  16.2f,
+        -12.1f,  16.9f,  71.3f,  58.8f,  51.5f,  30.8f,  16.2f,
+         30.3f,  56.2f,  49.1f,  48.8f,  41.5f,  37.9f,  43.8f,
          63.6f,  47.7f,  23.5f,   0.0f,  -5.6f,  15.1f,  35.0f,
-         15.7f,  13.9f,  16.2f,  20.4f,  20.9f,  47.6f,  31.2f
+         15.7f,  20.9f,  47.6f,  31.2f
     };
 
     [MenuItem("Sora/Build/Flight Test Scene (ring)")]
