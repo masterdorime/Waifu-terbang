@@ -329,7 +329,7 @@ namespace Sora.UI
 
             _heroFloor = Raw(root, "HeroFloor", FloorFadeTexture,
                 MenuTheme.Alpha(MenuTheme.A3, 0.62f), Hero3DPos.x, Hero3DPos.y,
-                Hero3DSize.x, 210f, new Rect(0f, 0f, 1f, 1f));
+                Hero3DSize.x, 271f, new Rect(0f, 0f, 1f, 1f));
             _heroFloor.enabled = false;
 
             _heroShadow = Raw(root, "HeroContactShadow", ContactShadowTexture,
@@ -347,7 +347,7 @@ namespace Sora.UI
             Img(root, "HeroRule", MenuTheme.Alpha(MenuTheme.R1, 0.95f),
                 Hero3DPos.x, Hero3DPos.y, 3f, Hero3DSize.y);
             _heroFloorEdge = Img(root, "HeroFloorEdge", MenuTheme.Alpha(MenuTheme.R1, 0.9f),
-                Hero3DPos.x, Hero3DPos.y, Hero3DSize.x, 3f);
+                Hero3DPos.x, Hero3DPos.y + 271f, Hero3DSize.x, 2f);
             _heroFloorEdge.enabled = false;
         }
 
@@ -492,17 +492,17 @@ namespace Sora.UI
             {
                 var floorRect = _heroFloor.rectTransform;
                 floorRect.anchoredPosition = new Vector2(Hero3DPos.x, Hero3DPos.y);
-                floorRect.sizeDelta = new Vector2(Hero3DSize.x, 210f);
+                floorRect.sizeDelta = new Vector2(Hero3DSize.x, 271f);
                 _heroFloor.enabled = usePortrait;
             }
             if (_heroFloorEdge != null)
-                _heroFloorEdge.enabled = usePortrait;
-            if (_heroShadow != null)
             {
-                var shadowRect = _heroShadow.rectTransform;
-                shadowRect.anchoredPosition = new Vector2(780f, Hero3DPos.y);
-                _heroShadow.enabled = usePortrait;
+                var edgeRect = _heroFloorEdge.rectTransform;
+                edgeRect.anchoredPosition = new Vector2(Hero3DPos.x, Hero3DPos.y + 271f);
+                _heroFloorEdge.enabled = usePortrait;
             }
+            if (_heroShadow != null)
+                _heroShadow.enabled = false;
             if (_heroVignette != null)
             {
                 var vignetteRect = _heroVignette.rectTransform;
@@ -572,12 +572,15 @@ namespace Sora.UI
             int column = frame % columns;
             int row = frame / columns;
 
-            // Crop the top/bottom padding inside each baked cell. Full head-to-feet
-            // stays visible; the figure fills the taller showcase.
-            const float cropTop = 0.075f;
-            const float cropHeight = 0.875f;
-            return new Rect(column * 0.25f, row * 0.5f + cropTop * 0.5f,
-                0.25f, 0.5f * cropHeight);
+            // Tight editorial crop: head to roughly knee height, matched to the
+            // showcase aspect so the figure grows without changing proportions.
+            const float cropLeft = 0.092f;
+            const float cropWidth = 0.816f;
+            const float cropTop = 0.2046f;
+            const float cropHeight = 0.7197f;
+            return new Rect(column * 0.25f + cropLeft * 0.25f,
+                row * 0.5f + cropTop * 0.5f,
+                0.25f * cropWidth, 0.5f * cropHeight);
         }
 
         void SetStat(int index, int value)
