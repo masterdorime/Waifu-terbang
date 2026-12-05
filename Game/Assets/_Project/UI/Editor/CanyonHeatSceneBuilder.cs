@@ -1,6 +1,8 @@
 using System.IO;
+using System.Linq;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,6 +21,8 @@ namespace Sora.UI.EditorTools
         const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
         const string PilotPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
         const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
+        const string PilotPosePath = "Assets/_Project/UI/Models/AnimeGirl/Animations/FemaleStandingPose.fbx";
+        const string PilotPoseControllerPath = "Assets/_Project/UI/Models/AnimeGirl/Animations/MenuPilotPose.controller";
         const string DuskSkyTexPath = "Assets/_Project/UI/Art/Sky/DuskGradient.asset";
         const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
         const string DuskSkyMatPath = "Assets/_Project/UI/Materials/MenuDuskSky.mat";
@@ -47,6 +51,7 @@ namespace Sora.UI.EditorTools
             }
 
             FitTo(pilot, 2.4f, true, new Vector3(-0.15f, 0f, -8.4f), 180f, 0f);
+            AttachPilotPose(pilot);
             SetPilotSpot("Pilot Key", new Vector3(-3.2f, 3.8f, -12f),
                 new Vector3(-0.15f, 1.2f, -8.4f));
             SetPilotSpot("Pilot Fill", new Vector3(1.8f, 2.8f, -12.2f),
@@ -118,6 +123,7 @@ namespace Sora.UI.EditorTools
             pilot.name = "Akari";
             ApplyPilotMaterials(pilot);
             FitTo(pilot, 2.4f, true, new Vector3(-0.15f, 0f, -8.4f), 180f, 0f);
+            AttachPilotPose(pilot);
             pilot.AddComponent<MenuPilotIdle>();
 
             // The owner's mountain is the hero backdrop. Keep its double-sided rock
@@ -750,6 +756,47 @@ namespace Sora.UI.EditorTools
                 center.x - bounds.center.x,
                 center.y - bounds.min.y,
                 center.z - bounds.center.z);
+        }
+
+        static void AttachPilotPose(GameObject pilot)
+        {
+            var animator = pilot.GetComponent<Animator>();
+            if (animator == null) animator = pilot.AddComponent<Animator>();
+            animator.runtimeAnimatorController = EnsurePilotPoseController();
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+
+        static RuntimeAnimatorController EnsurePilotPoseController()
+        {
+            var clip = AssetDatabase.LoadAllAssetsAtPath(PilotPosePath)
+                .OfType<AnimationClip>()
+                .Where(c => !c.name.StartsWith("__preview__"))
+                .OrderBy(c => c.length)
+                .FirstOrDefault();
+            if (clip == null)
+            {
+                Debug.LogWarning("[CanyonHeat] Mixamo standing pose clip not found.");
+                return null;
+            }
+
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(
+                PilotPoseControllerPath);
+            if (controller == null)
+                controller = AnimatorController.CreateAnimatorControllerAtPath(
+                    PilotPoseControllerPath);
+
+            var stateMachine = controller.layers[0].stateMachine;
+            var state = stateMachine.states
+                .Select(s => s.state)
+                .FirstOrDefault(s => s.name == "Pose");
+            if (state == null) state = stateMachine.AddState("Pose");
+            state.motion = clip;
+            stateMachine.defaultState = state;
+
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            return controller;
         }
 
         static void ApplyPilotMaterials(GameObject model)

@@ -65,7 +65,12 @@ The Pilot Overview hero is now a rigged 3D anime girl, not the 2D standee.
   pairing is pinned to AKARI/KESTREL-07. A dedicated warm key, cool fill, cool rim and
   floor pool light her; the existing URP Lit materials and MenuPost grade do the rest.
   `MenuPilotIdle` drives arms-down, breathing, hair and blink; `ApplyForCapture` poses her
-  for the edit-mode capture. Captures: `docs/mocks/mainmenu-1080.png` / `-720.png`.
+  for the edit-mode capture. The Akari FBX is imported Humanoid and the supplied Mixamo
+  **Female Standing Pose** is retargeted via `MenuPilotPose.controller` (clip
+  `mixamo.com`, single-frame pose). `MenuPilotIdle` is pose-driven: the Animator owns the
+  body, while the script layers only small breath, hair and blink offsets. The supplied
+  clip reads as a walking/standing stance; for the reference rail lean, supply a leaning
+  idle clip. Captures: `docs/mocks/mainmenu-1080.png` / `-720.png`.
 - **Remaining screens:** Settings, Friend Lobby, Garage/Aircraft Select.
 
 ---
@@ -284,7 +289,8 @@ Current target screen:
 | Goegap HDRI | `Game/Assets/_Project/UI/Art/Sky/goegap_4k.hdr` | CC0 | Retained as a fallback; the current menu uses `UI/Art/Sky/DuskGradient.asset` + `MenuDuskSky.mat`. |
 | Innerscene F-15 / hangar | `UI/Models/F15Eagle.glb`, `AircraftHangar.glb` | CC0 | Imported fallbacks; not in the current scene. |
 | Akari standee | `UI/Art/AkariStandee.png`; cropped `UI/Resources/AkariPortrait.png` | Owner-supplied reference | Used as the Results portrait and the Pilot Overview 2D fallback. Confirm authorship/rights before release. |
-| Akari 3D model | `UI/Models/AnimeGirl/AnimeGirlKawaii.fbx` + `Textures/` | CGTrader Royalty Free (no AI), KaosVS | Rigged FBX, 148 bones, blend shapes; used for the baked Pilot Overview portrait and the Main Menu hangar character. Recoloured textures `HairAkari.png`, `ClothesAkari.png`; materials in `Models/AnimeGirl/Materials`. Credit in `CREDITS.md`. |
+| Akari 3D model | `UI/Models/AnimeGirl/AnimeGirlKawaii.fbx` + `Textures/` | CGTrader Royalty Free (no AI), KaosVS | Rigged FBX, now imported as Unity Humanoid, 148 bones, blend shapes; used for the baked Pilot Overview portrait and the Main Menu hangar character. Recoloured textures `HairAkari.png`, `ClothesAkari.png`; materials in `Models/AnimeGirl/Materials`. Credit in `CREDITS.md`. |
+| Akari standing pose | `UI/Models/AnimeGirl/Animations/FemaleStandingPose.fbx` + `MenuPilotPose.controller` | Mixamo / Adobe terms | Animation-only Mixamo pose retargeted to Akari's Humanoid avatar; assigned to the Main Menu Animator. Credit in `CREDITS.md`. |
 | Akari portrait sheet | `UI/Resources/PilotPortrait.png` | Original render derivative | 4×2 sheet, 696×1320 cells: 6 idle + 2 blink. Baked from the rigged model. |
 | SORA logo | `UI/Resources/SoraLogoLight.png` | Owner-supplied | Used as the top-left wordmark; dark wordmark recolored to paper white for the dark UI. |
 | Canyon key art | `UI/Resources/CanyonPreview.jpg` | Owner-supplied | Used as the bottom-right season-card preview. |

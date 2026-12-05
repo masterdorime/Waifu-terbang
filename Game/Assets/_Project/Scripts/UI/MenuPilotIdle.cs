@@ -18,6 +18,8 @@ namespace Sora.UI
         [SerializeField, Range(0f, 1.5f)] private float _hairSway = 0.8f;
 
         private bool _initialized;
+        private bool _poseDriven;
+        private Animator _animator;
 
         private Transform _spine2;
         private Transform _spine3;
@@ -62,6 +64,14 @@ namespace Sora.UI
         public void ApplyForCapture()
         {
             EnsureInitialized();
+
+            if (_poseDriven && _animator != null)
+            {
+                _animator.Rebind();
+                _animator.Play(Animator.StringToHash("Base Layer.Pose"), 0, 0f);
+                _animator.Update(0f);
+            }
+
             SetBlinkWeight(0f);
             ApplyPose(1.15f);
         }
@@ -70,6 +80,9 @@ namespace Sora.UI
         {
             if (_initialized) return;
             _initialized = true;
+
+            _animator = GetComponent<Animator>();
+            _poseDriven = _animator != null && _animator.runtimeAnimatorController != null;
 
             var all = GetComponentsInChildren<Transform>(true);
             _spine2 = FindExact(all, "spine.002");
@@ -177,25 +190,45 @@ namespace Sora.UI
             float breath = Mathf.Sin(time * _breathRate);
             float micro = Mathf.Sin(time * 0.29f + 0.6f);
 
-            if (_spine2 != null)
-                _spine2.localRotation = _spine2Base *
-                    Quaternion.Euler(breath * 0.42f, 0f, micro * 0.07f);
+            if (_poseDriven)
+            {
+                // The humanoid Animator owns the body pose. Layer only a tiny breath
+                // and head drift on top of its current rotations.
+                if (_spine2 != null)
+                    _spine2.localRotation = _spine2.localRotation *
+                        Quaternion.Euler(breath * 0.10f, 0f, micro * 0.02f);
+                if (_spine3 != null)
+                    _spine3.localRotation = _spine3.localRotation *
+                        Quaternion.Euler(breath * 0.06f, 0f, micro * 0.015f);
+                if (_neck != null)
+                    _neck.localRotation = _neck.localRotation *
+                        Quaternion.Euler(micro * 0.05f, 0f, 0f);
+                if (_head != null)
+                    _head.localRotation = _head.localRotation *
+                        Quaternion.Euler(micro * 0.06f, micro * 0.10f, micro * 0.03f);
+            }
+            else
+            {
+                if (_spine2 != null)
+                    _spine2.localRotation = _spine2Base *
+                        Quaternion.Euler(breath * 0.42f, 0f, micro * 0.07f);
 
-            if (_spine3 != null)
-                _spine3.localRotation = _spine3Base *
-                    Quaternion.Euler(breath * 0.26f, 0f, micro * 0.12f);
+                if (_spine3 != null)
+                    _spine3.localRotation = _spine3Base *
+                        Quaternion.Euler(breath * 0.26f, 0f, micro * 0.12f);
 
-            if (_neck != null)
-                _neck.localRotation = _neckBase * Quaternion.Euler(micro * 0.24f, 0f, micro * 0.14f);
+                if (_neck != null)
+                    _neck.localRotation = _neckBase * Quaternion.Euler(micro * 0.24f, 0f, micro * 0.14f);
 
-            if (_head != null)
-                _head.localRotation = _headBase *
-                    Quaternion.Euler(micro * 0.32f, micro * 0.55f, micro * 0.2f);
+                if (_head != null)
+                    _head.localRotation = _headBase *
+                        Quaternion.Euler(micro * 0.32f, micro * 0.55f, micro * 0.2f);
 
-            // Akari's hangar instance faces the camera (yaw 180), so the world-forward
-            // arm rotation has the opposite sign from the CharacterSelect stage.
-            ApplyArm(_upperArmL, _upperArmLBase, -_armDownAngle);
-            ApplyArm(_upperArmR, _upperArmRBase, _armDownAngle);
+                // Akari's hangar instance faces the camera (yaw 180), so the world-forward
+                // arm rotation has the opposite sign from the CharacterSelect stage.
+                ApplyArm(_upperArmL, _upperArmLBase, -_armDownAngle);
+                ApplyArm(_upperArmR, _upperArmRBase, _armDownAngle);
+            }
 
             for (int i = 0; i < _hairBones.Length; i++)
             {

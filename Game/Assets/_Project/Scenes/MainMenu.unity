@@ -3794,6 +3794,18 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: c58425b57f73fad42b5b14472b69bd55, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 126305d506e7eb547ab43e5b80d937f4, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 60921099501f25e4b8911c3343bae869, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 126305d506e7eb547ab43e5b80d937f4, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 126305d506e7eb547ab43e5b80d937f4, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
