@@ -84,11 +84,13 @@ namespace Sora.Gameplay
             transform.position = Vector3.Lerp(transform.position, desired,
                 1f - Mathf.Exp(-positionDamping * Time.deltaTime));
 
-            // Never let the camera drop through the canyon floor or rise past the rim.
-            float rim = course != null ? course.wallHeight - 8f : 62f;
+            // Never let the camera drop through the canyon floor or rise past the rim. Both
+            // are relative to the floor here, which now climbs and falls with the circuit.
+            float floorY = course != null ? course.FloorHeightAt(s.position) : 0f;
+            float rim = floorY + (course != null ? course.wallHeight - 8f : 62f);
             transform.position = new Vector3(
                 transform.position.x,
-                Mathf.Clamp(transform.position.y, 3f, rim),
+                Mathf.Clamp(transform.position.y, floorY + 3f, rim),
                 transform.position.z);
 
             // If the camera ever finds itself far from the aircraft — first frame, a reset,

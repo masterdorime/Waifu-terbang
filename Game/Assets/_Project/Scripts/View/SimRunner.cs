@@ -102,11 +102,24 @@ namespace Sora.Gameplay
                 _previous = _current;
 
                 // RacingAssist converts steer/pitch into aircraft attitude so that one input
-                // produces one result, like every other racer.
+                // produces one result, like every other racer. The climb-rate target comes
+                // from the floor ahead, so altitude hold tracks the circuit instead of
+                // pinning the aircraft to sea level.
+                float targetClimb = 0f;
+                if (course != null)
+                {
+                    Vector3 fwd = _current.orientation * Vector3.forward;
+                    float here = course.FloorHeightAt(_current.position);
+                    float ahead = course.FloorHeightAt(_current.position + fwd * 70f);
+                    float horizontal = new Vector3(_current.velocity.x, 0f, _current.velocity.z).magnitude;
+                    targetClimb = (ahead - here) / 70f * horizontal;
+                }
+
                 FlightInput input = RacingAssist.Apply(raw, _current,
                                                        profile.assistMaxBankDeg,
                                                        profile.assistSteerGain,
-                                                       profile.assistPitchGain);
+                                                       profile.assistPitchGain,
+                                                       targetClimb);
 
                 float cornerFactor = course != null ? course.CornerFactorAt(_current.position) : 1f;
                 FlightSim.Step(ref _current, input, profile, FlightSim.FixedDelta, cornerFactor);

@@ -13,6 +13,7 @@ namespace Sora.Gameplay
     {
         public SimRunner runner;
         public RaceProgress race;
+        public CorridorCourse course;
 
         static readonly Color Cyan = new Color(0.25f, 0.85f, 0.88f);
         static readonly Color Amber = new Color(0.94f, 0.63f, 0.13f);
@@ -37,7 +38,7 @@ namespace Sora.Gameplay
         // Rebuilt at 10 Hz, not per OnGUI call: interpolation in OnGUI allocates and
         // produced a regular GC stutter.
         float _hudTimer;
-        string _lSpeed = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "", _lRace = "", _lPattern = "";
+        string _lSpeed = "", _lAlt = "", _lSlip = "", _lTier = "", _lFlow = "", _lBoost = "", _lUlt = "", _lMode = "", _lRace = "", _lPattern = "";
 
         /// <summary>D = drift, R = reversal, N = nitro. Newest action on the right.</summary>
         static string Pattern(int history)
@@ -57,6 +58,7 @@ namespace Sora.Gameplay
         {
             if (runner == null) runner = FindFirstObjectByType<SimRunner>();
             if (race == null) race = FindFirstObjectByType<RaceProgress>();
+            if (course == null) course = FindFirstObjectByType<CorridorCourse>();
         }
 
         void Update()
@@ -76,6 +78,12 @@ namespace Sora.Gameplay
             PlaneState s = runner.Current;
 
             _lSpeed = $"<b>SPEED</b>   {s.Speed * 3.6f:0} km/h";
+
+            // Height above the local floor, not above sea level: the circuit climbs now, and
+            // an absolute altitude number would change meaning every corner.
+            float floorY = course != null ? course.FloorHeightAt(s.position) : 0f;
+            _lAlt = $"<b>ALT</b>     {Mathf.Max(0f, s.position.y - floorY):0} m";
+
             _lSlip = $"<b>SLIP</b>    {runner.SlipDeg:0}°";
             _lTier = $"<b>TIER</b>    {s.tier}";
             _lFlow = $"<b>FLOW</b>    {s.flow}  (peak {s.peakFlow})";
@@ -147,6 +155,7 @@ namespace Sora.Gameplay
 
             Line(_lRace);
             Line(_lSpeed);
+            Line(_lAlt);
             Line(_lSlip);
             Line(_lTier);
             Line(_lFlow);

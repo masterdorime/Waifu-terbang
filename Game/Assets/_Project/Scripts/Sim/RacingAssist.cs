@@ -20,7 +20,8 @@ namespace Sora.Sim
         /// <param name="pitchAssistGain">0 disables altitude hold; 1 is aggressive.</param>
         public static FlightInput Apply(in FlightInput raw, in PlaneState s,
                                         float maxBankDeg, float steerGain,
-                                        float pitchAssistGain = 0.55f)
+                                        float pitchAssistGain = 0.55f,
+                                        float targetClimbRate = 0f)
         {
             Vector3 forward = s.orientation * Vector3.forward;
             Vector3 up = s.orientation * Vector3.up;
@@ -32,11 +33,12 @@ namespace Sora.Sim
             float desiredBank = -raw.roll * maxBankDeg;
             float rollCommand = Mathf.Clamp((bankDeg - desiredBank) * steerGain, -1f, 1f);
 
-            // Altitude hold: with no pitch input, cancel the vertical velocity so the
-            // aircraft tracks the canyon instead of slowly sinking into it.
+            // Altitude hold: with no pitch input, drive the vertical velocity toward the
+            // terrain's own climb rate. Cancelling it outright (target 0) only works on a
+            // flat circuit — on a hill it fights the climb and drags the plane into the rock.
             float pitch = raw.pitch;
             if (Mathf.Abs(pitch) < 0.1f)
-                pitch = Mathf.Clamp(-s.velocity.y / 25f, -0.6f, 0.6f) * pitchAssistGain;
+                pitch = Mathf.Clamp((targetClimbRate - s.velocity.y) / 25f, -0.6f, 0.6f) * pitchAssistGain;
 
             return new FlightInput
             {

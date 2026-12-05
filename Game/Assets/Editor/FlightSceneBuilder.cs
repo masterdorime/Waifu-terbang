@@ -32,13 +32,13 @@ public static class FlightSceneBuilder
     [MenuItem("Sora/Build/Circuit (long track)")]
     public static void BuildCircuit() =>
         Build(CircuitPath, CourseShape.Circuit, radius: 600f, straight: 0f,
-              halfWidth: 55f, wallHeight: 140f, circuit: Waypoints);
+              halfWidth: 55f, wallHeight: 140f, circuit: Waypoints, heights: Heights);
 
     /// <summary>
     /// Autodromo di Tarnow layout, taken from a Lapwerks track definition (42 nodes),
     /// scaled x1.152 to land at ~7000 m (63 s a lap at 400 km/h) and rotated so the loop
-    /// begins on the original start node. Elevation is recorded in comments but the
-    /// corridor is still planar; supporting height is the next step.
+    /// begins on the original start node. Heights are the same nodes' elevations at the
+    /// same scale, so the circuit climbs and falls ~91 m instead of running dead flat.
     /// </summary>
     static readonly Vector2[] Waypoints =
     {
@@ -86,6 +86,21 @@ public static class FlightSceneBuilder
         new Vector2(882.4f, 1179.8f)    // elev 27.1
     };
 
+    /// <summary>
+    /// Source elevations x1.152, parallel to <see cref="Waypoints"/>. Range -12 m to +79 m.
+    /// This is the single place to exaggerate if the circuit needs more drama: multiply the
+    /// whole array by a constant and the lap gains or loses verticality without changing shape.
+    /// </summary>
+    static readonly float[] Heights =
+    {
+          3.6f,  25.9f,  52.9f,  79.1f,  59.3f,  73.5f,  71.3f,
+         46.4f,  16.2f, -12.1f,  16.9f,  47.3f,  71.3f,  58.8f,
+         51.5f,  30.8f,  16.2f,   8.9f,  30.3f,  56.2f,  49.1f,
+         48.8f,  46.2f,  41.5f,  37.9f,  41.6f,  43.3f,  43.8f,
+         63.6f,  47.7f,  23.5f,   0.0f,  -5.6f,  15.1f,  35.0f,
+         15.7f,  13.9f,  16.2f,  20.4f,  20.9f,  47.6f,  31.2f
+    };
+
     [MenuItem("Sora/Build/Flight Test Scene (ring)")]
     public static void BuildRing() =>
         Build(RingPath, CourseShape.Circle, radius: 600f, straight: 0f,
@@ -97,7 +112,8 @@ public static class FlightSceneBuilder
               halfWidth: 30f, wallHeight: 140f);
 
     static void Build(string scenePath, CourseShape shape, float radius, float straight,
-                      float halfWidth, float wallHeight, Vector2[] circuit = null)
+                      float halfWidth, float wallHeight, Vector2[] circuit = null,
+                      float[] heights = null)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -147,6 +163,7 @@ public static class FlightSceneBuilder
             _ => 320
         };
         if (circuit != null) course.waypoints = circuit;
+        if (heights != null) course.waypointHeights = heights;
 
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene
         // shows nothing but sky until Play, which reads as "the game is broken".
@@ -210,6 +227,17 @@ public static class FlightSceneBuilder
         AssetDatabase.SaveAssets();
         Debug.Log($"[Sora] Scene built: {scenePath}  ({course.Perimeter:0} m loop, " +
                   $"{course.Perimeter / 111f:0} s per lap at 400 km/h)");
+    }
+
+    /// <summary>
+    /// Rebuilds Circuit.unity from code, then builds the Windows player. BuildPlayer alone
+    /// reuses whatever the scene already has serialized, so layout changes (new waypoints,
+    /// heights) need this entry point or they never reach the executable.
+    /// </summary>
+    public static void RebuildCircuitAndPlayer()
+    {
+        BuildCircuit();
+        BuildPlayer();
     }
 
     /// <summary>

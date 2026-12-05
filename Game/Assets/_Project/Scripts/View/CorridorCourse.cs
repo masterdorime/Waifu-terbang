@@ -29,6 +29,10 @@ namespace Sora.Gameplay
         [Tooltip("Closed loop of XZ waypoints. Used by CourseShape.Circuit: the corridor, " +
                  "gates, curvature and collision are all compiled from these points.")]
         public Vector2[] waypoints = System.Array.Empty<Vector2>();
+
+        [Tooltip("Per-waypoint height in metres, parallel to waypoints. Empty keeps the " +
+                 "circuit flat. The cross-section stays vertical, so collision is unchanged.")]
+        public float[] waypointHeights = System.Array.Empty<float>();
         [Tooltip("Dense samples per waypoint segment when building the spline.")]
         public int splineResolution = 24;
         public float halfWidth = 55f;
@@ -277,6 +281,14 @@ namespace Sora.Gameplay
 
         static Vector3 ToWorld(Vector2 v) => new Vector3(v.x, 0f, v.y);
 
+        Vector3 WaypointAt(int i)
+        {
+            Vector3 p = ToWorld(waypoints[i]);
+            if (waypointHeights != null && i < waypointHeights.Length)
+                p.y = waypointHeights[i];
+            return p;
+        }
+
         static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
         {
             float t2 = t * t;
@@ -303,10 +315,10 @@ namespace Sora.Gameplay
 
                 for (int i = 0; i < n; i++)
                 {
-                    Vector3 p0 = ToWorld(waypoints[(i - 1 + n) % n]);
-                    Vector3 p1 = ToWorld(waypoints[i]);
-                    Vector3 p2 = ToWorld(waypoints[(i + 1) % n]);
-                    Vector3 p3 = ToWorld(waypoints[(i + 2) % n]);
+                    Vector3 p0 = WaypointAt((i - 1 + n) % n);
+                    Vector3 p1 = WaypointAt(i);
+                    Vector3 p2 = WaypointAt((i + 1) % n);
+                    Vector3 p3 = WaypointAt((i + 2) % n);
 
                     for (int k = 0; k < splineResolution; k++)
                         dense.Add(CatmullRom(p0, p1, p2, p3, k / (float)splineResolution));
@@ -375,16 +387,44 @@ namespace Sora.Gameplay
 
         int NearestIndex(Vector3 worldPosition)
         {
-            var flat = new Vector3(worldPosition.x, 0f, worldPosition.z);
             int best = 0;
             float bestSq = float.MaxValue;
 
             for (int i = 0; i < _samples.Length; i++)
             {
-                float sq = (_samples[i].position - flat).sqrMagnitude;
+                // XZ only: the samples now carry height, so a flat plane must not be matched
+                // by its vertical offset.
+                float dx = _samples[i].position.x - worldPosition.x;
+                float dz = _samples[i].position.z - worldPosition.z;
+                float sq = dx * dx + dz * dz;
                 if (sq < bestSq) { bestSq = sq; best = i; }
             }
             return best;
+        }
+
+        /// <summary>
+        /// Floor height at a world position, interpolated along the segment so it is continuous
+        /// rather than stepping once per sample. Used by collision and by the chase camera.
+        /// </summary>
+        public float FloorHeightAt(Vector3 worldPosition)
+        {
+            if (_samples == null || _samples.Length == 0) return 0f;
+
+            int i = NearestIndex(worldPosition);
+            int j = (i + 1) % _samples.Length;
+
+            Vector3 a = _samples[i].position;
+            Vector3 b = _samples[j].position;
+
+            float dx = b.x - a.x;
+            float dz = b.z - a.z;
+            float lenSq = dx * dx + dz * dz;
+
+            if (lenSq < 1e-4f) return a.y;
+
+            float f = Mathf.Clamp01(((worldPosition.x - a.x) * dx +
+                                     (worldPosition.z - a.z) * dz) / lenSq);
+            return Mathf.Lerp(a.y, b.y, f);
         }
 
         // ---- Collision --------------------------------------------------------
@@ -396,10 +436,13 @@ namespace Sora.Gameplay
             Sample sm = _samples[NearestIndex(s.position)];
             float lateral = Vector3.Dot(s.position - sm.position, sm.lateral);
 
+            // The floor climbs and falls with the circuit; the ceiling rides above it.
+            float floorY = FloorHeightAt(s.position);
+
             // Collide against the FLOOR edge, not the outer profile edge — the wall bases
             // start at FloorHalf, so using halfWidth would let the plane inside the rock.
             FlightSim.ResolveCorridor(ref s, halfWidth * FloorHalf, lateral, sm.lateral,
-                                      floorY: 0f, ceilingY: wallHeight, p: p);
+                                      floorY, floorY + wallHeight, p);
         }
 
         // ---- Mesh -------------------------------------------------------------

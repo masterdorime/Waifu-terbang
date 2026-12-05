@@ -1016,6 +1016,30 @@ namespace Sora.Sim.Tests
             Assert.IsTrue(t.Finished);
         }
 
+        // ---------------------------------------------------------------------
+        // Terrain following — the circuit is no longer flat, so altitude hold
+        // must track the climb rather than cancel vertical velocity outright.
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void RacingAssist_ClimbsWithTheTerrain()
+        {
+            var p = P();
+            var s = FlightSim.CreateAt(Vector3.zero, Quaternion.identity, 100f, p);
+            var raw = new FlightInput { throttle = 1f };
+
+            for (int t = 0; t < 120; t++)
+            {
+                var input = RacingAssist.Apply(raw, s, p.assistMaxBankDeg,
+                                               p.assistSteerGain, p.assistPitchGain,
+                                               targetClimbRate: 12f);
+                FlightSim.Step(ref s, input, p, Dt, 1f);
+            }
+
+            Assert.Greater(s.velocity.y, 3f,
+                $"the assist ignored the terrain's climb rate (vy {s.velocity.y:0.0} m/s)");
+        }
+
         static void DriftToTier(ref PlaneState s, PlaneProfile p, ref int tick, int tier)
         {
             int guard = 0;
