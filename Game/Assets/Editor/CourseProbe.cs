@@ -16,11 +16,17 @@ using Sora.Gameplay;
 public static class CourseProbe
 {
     const string ScenePath = "Assets/_Project/Scenes/Circuit.unity";
+    const string BrazilScenePath = "Assets/_Project/Scenes/Brazil.unity";
 
     [MenuItem("Sora/Debug/Probe Circuit")]
-    public static void Run()
+    public static void Run() => Probe(ScenePath);
+
+    [MenuItem("Sora/Debug/Probe Brazil")]
+    public static void RunBrazil() => Probe(BrazilScenePath);
+
+    static void Probe(string scenePath)
     {
-        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
 
         var course = UnityEngine.Object.FindFirstObjectByType<CorridorCourse>();
         if (course == null)

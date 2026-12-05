@@ -16,6 +16,7 @@ public static class FlightSceneBuilder
     const string HairpinPath = "Assets/_Project/Scenes/HairpinTest.unity";
 
     const string CircuitPath = "Assets/_Project/Scenes/Circuit.unity";
+    const string BrazilPath = "Assets/_Project/Scenes/Brazil.unity";
 
     [MenuItem("Sora/Build/All Test Scenes")]
     public static void BuildAll()
@@ -36,6 +37,33 @@ public static class FlightSceneBuilder
               circuit: Scaled(Waypoints, LayoutScale),
               heights: Scaled(Heights, LayoutScale),
               sections: Sections);
+
+    /// <summary>
+    /// Second circuit: the Brazillian Grand Prix layout, ~12.5 km. Same compiler and theme as
+    /// the canyon for now; the theme split comes after the layout is verified.
+    /// </summary>
+    [MenuItem("Sora/Build/Brazil GP Scene")]
+    public static void BuildBrazil() =>
+        Build(BrazilPath, CourseShape.Circuit, radius: 600f, straight: 0f,
+              halfWidth: 60f, wallHeight: 140f,
+              circuit: BrazilLayout.Waypoints, heights: BrazilLayout.Heights,
+              sections: BrazilSections,
+              // The source nodes are dense and uneven, so a cusp survives a narrow blur.
+              // The drift budget scales with the layout, or a longer track cannot be smoothed.
+              relaxWindow: 12, relaxRounds: 120, relaxMaxDrift: 260f, relaxTargetRadius: 150f);
+
+    /// <summary>
+    /// Section rhythm for the 12.5 km lap. Percentages are of this circuit's perimeter.
+    /// </summary>
+    static readonly CourseSection[] BrazilSections =
+    {
+        new CourseSection { start = 0.00f, end = 0.06f, halfWidth = 130f, wallHeight = 70f },
+        new CourseSection { start = 0.30f, end = 0.40f, halfWidth = 150f, wallHeight = 62f },
+        new CourseSection { start = 0.55f, end = 0.61f, halfWidth = 34f,  wallHeight = 200f },
+        new CourseSection { start = 0.68f, end = 0.74f, halfWidth = 55f,  wallHeight = 62f, roof = true },
+        new CourseSection { start = 0.78f, end = 0.86f, halfWidth = 38f,  wallHeight = 180f },
+        new CourseSection { start = 0.90f, end = 0.97f, halfWidth = 125f, wallHeight = 72f }
+    };
 
     /// <summary>
     /// Uniform scale on the authored layout. Scaling the circuit up is the cheapest way to buy
@@ -155,7 +183,9 @@ public static class FlightSceneBuilder
 
     static void Build(string scenePath, CourseShape shape, float radius, float straight,
                       float halfWidth, float wallHeight, Vector2[] circuit = null,
-                      float[] heights = null, CourseSection[] sections = null)
+                      float[] heights = null, CourseSection[] sections = null,
+                      int relaxWindow = 4, int relaxRounds = 80,
+                      float relaxMaxDrift = 120f, float relaxTargetRadius = 150f)
     {
         // Normal maps must be imported as normal maps, not as colour. Resource textures are
         // plain JPGs, so this is the one import setting the generated scene depends on.
@@ -231,6 +261,11 @@ public static class FlightSceneBuilder
         if (circuit != null) course.waypoints = circuit;
         if (heights != null) course.waypointHeights = heights;
         if (sections != null) course.sections = sections;
+
+        course.relaxWindow = relaxWindow;
+        course.relaxRounds = relaxRounds;
+        course.relaxMaxDrift = relaxMaxDrift;
+        course.relaxTargetRadius = relaxTargetRadius;
 
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene
         // shows nothing but sky until Play, which reads as "the game is broken".
@@ -312,14 +347,21 @@ public static class FlightSceneBuilder
     /// editor, for sharing a playable build, and required at ship time anyway.
     ///   Unity.exe -batchmode -quit -projectPath Game -executeMethod FlightSceneBuilder.BuildPlayer
     /// </summary>
-    [MenuItem("Sora/Build/Windows Player")]
-    public static void BuildPlayer()
+    /// <summary>Rebuilds the Brazil scene from code, then builds its player.</summary>
+    public static void RebuildBrazilAndPlayer()
     {
-        const string outPath = "Builds/SoraCircuitGP.exe";
+        BuildBrazil();
+        BuildPlayerFor(BrazilPath, "Builds/BrazilGP.exe");
+    }
 
+    [MenuItem("Sora/Build/Windows Player")]
+    public static void BuildPlayer() => BuildPlayerFor(CircuitPath, "Builds/SoraCircuitGP.exe");
+
+    static void BuildPlayerFor(string scenePath, string outPath)
+    {
         var options = new BuildPlayerOptions
         {
-            scenes = new[] { CircuitPath },
+            scenes = new[] { scenePath },
             locationPathName = outPath,
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None

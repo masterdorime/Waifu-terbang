@@ -22,7 +22,6 @@ namespace Sora.Gameplay
 
         [Tooltip("Wall height above the local floor.")]
         public float wallHeight;
-
         [Tooltip("Roof the corridor along this stretch — a tunnel.")]
         public bool roof;
     }
@@ -58,6 +57,20 @@ namespace Sora.Gameplay
         [Tooltip("Authored sections along the lap. Anything not covered uses halfWidth and " +
                  "wallHeight above.")]
         public CourseSection[] sections = System.Array.Empty<CourseSection>();
+
+        [Header("Path relaxation")]
+        [Tooltip("Corner radius the relaxed path aims for, in metres.")]
+        public float relaxTargetRadius = 150f;
+
+        [Tooltip("Samples either side of each point in one blur pass. It has to span the " +
+                 "widest cusp you want removed: 4 suits clean nodes, 12 suits messy ones.")]
+        public int relaxWindow = 4;
+
+        [Tooltip("Blur passes. Stops early once the target radius is met.")]
+        public int relaxRounds = 80;
+
+        [Tooltip("How far the path may move from the source before a pass is undone.")]
+        public float relaxMaxDrift = 120f;
         [Tooltip("Dense samples per waypoint segment when building the spline.")]
         public int splineResolution = 24;
         public float halfWidth = 55f;
@@ -360,8 +373,9 @@ namespace Sora.Gameplay
                 // almost no radius. Sweeping a 100 m corridor round a 1 m kink folds the mesh
                 // inside out and buries the road in its own walls, so the path is relaxed
                 // until every corner can actually be flown.
-                RelaxPath(dense, targetRadius: 150f, window: 4, maxRounds: 80,
-                          maxDrift: 120f, out float minRadius, out float drift);
+                RelaxPath(dense, targetRadius: relaxTargetRadius, window: relaxWindow,
+                          maxRounds: relaxRounds, maxDrift: relaxMaxDrift,
+                          out float minRadius, out float drift);
 
                 Debug.Log($"[Sora] path relaxed: min radius {minRadius:0} m, " +
                           $"max drift from source {drift:0} m");
@@ -766,7 +780,7 @@ namespace Sora.Gameplay
             // each rim and stop short of any other stretch of lap, so they can never cover a
             // road, then drop off a cliff so the world ends in a drop rather than a line.
             {
-                const float cap = 1300f;
+                float cap = Mathf.Max(1300f, CircuitRadius() * 1.5f);
                 const float step = 60f;
                 const int arcGap = 15;
                 const float margin = 30f;
@@ -1072,6 +1086,30 @@ namespace Sora.Gameplay
             return mat;
         }
 
+        /// <summary>
+        /// How far the sampled path reaches from its own centre. Everything outside the circuit
+        /// — mesas, the plateau's outward reach — is sized from this, so a longer track does
+        /// not end up with scenery landing on the road.
+        /// </summary>
+        float CircuitRadius()
+        {
+            if (_samples == null || _samples.Length == 0) return 600f;
+
+            Vector3 centre = Vector3.zero;
+            for (int i = 0; i < _samples.Length; i++) centre += _samples[i].position;
+            centre /= _samples.Length;
+
+            float radius = 0f;
+            for (int i = 0; i < _samples.Length; i++)
+            {
+                float dx = _samples[i].position.x - centre.x;
+                float dz = _samples[i].position.z - centre.z;
+                radius = Mathf.Max(radius, Mathf.Sqrt(dx * dx + dz * dz));
+            }
+
+            return Mathf.Max(radius, 200f);
+        }
+
         static Material MakeMaterial(Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit")
@@ -1255,7 +1293,7 @@ namespace Sora.Gameplay
             for (int m = 0; m < mesaCount; m++)
             {
                 float angle = (m + 0.5f) / mesaCount * Mathf.PI * 2f;
-                float distance = 1500f + 1100f * Hash01(m * 17 + 3);
+                float distance = CircuitRadius() + 350f + 900f * Hash01(m * 17 + 3);
 
                 var c = new Vector3(centre.x + Mathf.Cos(angle) * distance, 0f,
                                     centre.z + Mathf.Sin(angle) * distance);
