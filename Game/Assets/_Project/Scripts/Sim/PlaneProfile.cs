@@ -58,6 +58,9 @@ namespace Sora.Sim
         public float assistSteerGain = 0.05f;
         [Tooltip("Altitude hold strength when no pitch input is given.")]
         public float assistPitchGain = 0.55f;
+        [Tooltip("Metres per second of climb commanded per metre away from the target " +
+                 "altitude. 0 leaves the aircraft free to drift down into the fence line.")]
+        public float assistAltitudeGain = 0.5f;
 
         // -- Barrel roll -------------------------------------------------------
         [Header("Barrel roll")]

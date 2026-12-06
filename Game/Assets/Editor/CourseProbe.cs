@@ -5,13 +5,17 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Sora.Gameplay;
+using Sora.Sim;
 
 /// <summary>
 /// Compiles the circuit and reports whether the corridor can ever overlap itself, then dumps
 /// the footprint so it can be plotted from above.
-/// <para>   Unity.exe -batchmode -quit -projectPath Game -executeMethod CourseProbe.Run</para>
+/// <para>   Unity.exe -batchmode -quit -projectPath Game -executeMethod CourseProbe.RunBrazil</para>
 /// <para>Two failures are checked: a sweep wider than its corner radius (the mesh folds), and
 /// two separate stretches of lap whose corridors intersect (the road is buried in walls).</para>
+/// <para>The fillet corridor adds the acceptance checks that make the map raceable: the road
+/// width, the narrowest side, the corner radius floor, that nothing solid stands inside the
+/// flyable corridor, and the gap between separate stretches.</para>
 /// </summary>
 public static class CourseProbe
 {
@@ -24,7 +28,21 @@ public static class CourseProbe
     [MenuItem("Sora/Debug/Probe Brazil")]
     public static void RunBrazil() => Probe(BrazilScenePath);
 
-    static void Probe(string scenePath)
+    /// <summary>
+    /// Probes Brazil and fails the run if the corridor misses an acceptance check. In batch
+    /// mode this exits non-zero, so a build pipeline stops before it ships a broken map.
+    /// </summary>
+    [MenuItem("Sora/Debug/Assert Brazil")]
+    public static void AssertBrazil()
+    {
+        if (Probe(BrazilScenePath)) return;
+
+        Debug.LogError("[Sora] probe: Brazil failed its acceptance checks");
+        if (Application.isBatchMode) EditorApplication.Exit(1);
+    }
+
+    /// <summary>True when every check passed.</summary>
+    public static bool Probe(string scenePath)
     {
         EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
 
@@ -32,7 +50,7 @@ public static class CourseProbe
         if (course == null)
         {
             Debug.LogError("[Sora] probe: no CorridorCourse in the scene");
-            return;
+            return false;
         }
 
         course.Build();
@@ -41,12 +59,17 @@ public static class CourseProbe
         if (n == 0)
         {
             Debug.LogError("[Sora] probe: course did not compile");
-            return;
+            return false;
         }
+
+        bool ok = true;
 
         // ---- Footprint dump ---------------------------------------------------
         var sb = new StringBuilder();
-        sb.AppendLine("index,latX,latZ,px,pz,halfWidth,wallHeight");
+        sb.AppendLine("index,latX,latZ,px,pz,left,right,halfWidth,wallHeight");
+
+        var positions = new Vector3[n];
+        var tangents = new Vector3[n];
 
         for (int i = 0; i < n; i++)
         {
@@ -55,11 +78,16 @@ public static class CourseProbe
             Vector3 tangent = (q - p).normalized;
             Vector3 lateral = Vector3.Cross(Vector3.up, tangent).normalized;
 
+            positions[i] = p;
+            tangents[i] = tangent;
+
             sb.Append(i.ToString(CultureInfo.InvariantCulture)).Append(',')
               .Append(lateral.x.ToString("0.0000", CultureInfo.InvariantCulture)).Append(',')
               .Append(lateral.z.ToString("0.0000", CultureInfo.InvariantCulture)).Append(',')
               .Append(p.x.ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
               .Append(p.z.ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
+              .Append(course.SampleLeftEdge(i).ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
+              .Append(course.SampleRightEdge(i).ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
               .Append(course.SampleHalfWidth(i).ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
               .Append(course.SampleWallHeight(i).ToString("0.00", CultureInfo.InvariantCulture))
               .AppendLine();
@@ -72,44 +100,38 @@ public static class CourseProbe
         Directory.CreateDirectory(Path.GetDirectoryName(outPath));
         File.WriteAllText(outPath, sb.ToString());
 
+        Debug.Log($"[Sora] probe: {n} samples, perimeter {course.Perimeter:0} m");
+
         // ---- Overlap check ----------------------------------------------------
-        // Separate stretches of lap: at least 400 m apart along the track. Pairs closer than
-        // that are the two sides of one corner, which the width-versus-radius clamp already
-        // handles — testing them here just flags every bend on the circuit.
-        int arcGap = Mathf.Max(2, Mathf.RoundToInt(400f / (course.Perimeter / n)));
-
-        int overlaps = 0;
-        float worst = float.MaxValue;
-        int worstI = -1, worstJ = -1;
-
+        var left = new float[n];
+        var right = new float[n];
         for (int i = 0; i < n; i++)
         {
-            Vector3 a = course.SamplePosition(i);
-            float wa = course.SampleHalfWidth(i);
-
-            for (int j = i + 1; j < n; j++)
-            {
-                int gap = j - i;
-                if (Mathf.Min(gap, n - gap) < arcGap) continue;
-
-                Vector3 b = course.SamplePosition(j);
-                float wb = course.SampleHalfWidth(j);
-
-                float d = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
-                float clearance = d - (wa + wb);
-
-                if (clearance < worst)
-                {
-                    worst = clearance;
-                    worstI = i;
-                    worstJ = j;
-                }
-
-                if (clearance < 0f) overlaps++;
-            }
+            left[i] = course.SampleLeftEdge(i);
+            right[i] = course.SampleRightEdge(i);
         }
 
-        Debug.Log($"[Sora] probe: {n} samples, perimeter {course.Perimeter:0} m");
+        // Separate stretches of lap: at least 400 m apart along the track. Pairs closer than
+        // that are the two sides of one corner, which the inside-edge cap already handles.
+        float clearance = CourseClearance.Worst(positions, tangents, left, right,
+                                                course.Perimeter, 400f, out int worstI, out int worstJ);
+
+        Debug.Log($"[Sora] probe: tightest clearance {clearance:0} m " +
+                  $"(samples {worstI} / {worstJ})");
+
+        if (clearance < 0f)
+        {
+            Debug.LogError($"[Sora] probe: two stretches of lap overlap by {-clearance:0} m");
+            ok = false;
+        }
+
+        // A wide corridor needs a stricter test: two stretches 250 m apart along the lap can
+        // still be side by side, and with 120 m of road between them that is a collision.
+        float nearClearance = CourseClearance.Worst(positions, tangents, left, right,
+                                                    course.Perimeter, 250f,
+                                                    out int nearI, out int nearJ);
+        Debug.Log($"[Sora] probe: tightest clearance at 250 m of lap " +
+                  $"{nearClearance:0} m (samples {nearI} / {nearJ})");
 
         // Tightest corner, so a section can be launched there with -start <fraction>.
         float minRadius = float.MaxValue;
@@ -133,8 +155,69 @@ public static class CourseProbe
 
         Debug.Log($"[Sora] probe: tightest corner {minRadius:0} m at lap " +
                   $"{(float)minIndex / n:0.000} (-start {(float)minIndex / n:0.00})");
-        Debug.Log($"[Sora] probe: overlapping pairs {overlaps}, " +
-                  $"tightest clearance {worst:0} m (samples {worstI} / {worstJ})");
         Debug.Log($"[Sora] probe: footprint -> {outPath}");
+
+        if (!course.UsesFilletPath) return ok;
+
+        // ---- Fillet corridor acceptance ---------------------------------------
+        float minWidth = float.MaxValue;
+        float minSide = float.MaxValue;
+
+        for (int i = 0; i < n; i++)
+        {
+            minWidth = Mathf.Min(minWidth, left[i] + right[i]);
+            minSide = Mathf.Min(minSide, Mathf.Min(left[i], right[i]));
+        }
+
+        Debug.Log($"[Sora] probe: road width min {minWidth:0.0} m, " +
+                  $"narrowest side {minSide:0.0} m, " +
+                  $"min corner radius {course.MinFilletRadius:0.0} m, " +
+                  $"{course.TooTightCorners.Length} corners under the floor, " +
+                  $"{course.GeometryViolations} geometry violations");
+
+        if (minWidth < course.roadWidth - 0.5f)
+        {
+            Debug.LogError($"[Sora] probe: the road narrows to {minWidth:0.0} m, " +
+                           $"under its {course.roadWidth:0} m width");
+            ok = false;
+        }
+
+        if (minSide < course.minSide - 0.5f)
+        {
+            Debug.LogError($"[Sora] probe: one side drops to {minSide:0.0} m, " +
+                           $"under the {course.minSide:0} m floor");
+            ok = false;
+        }
+
+        if (course.TooTightCorners.Length > 0)
+        {
+            Debug.LogError($"[Sora] probe: {course.TooTightCorners.Length} corners cannot " +
+                           $"reach the {course.filletMinRadius:0} m radius floor — re-author " +
+                           "the layout");
+            ok = false;
+        }
+
+        if (course.MinFilletRadius < course.filletMinRadius - 0.5f)
+        {
+            Debug.LogError($"[Sora] probe: the tightest corner is {course.MinFilletRadius:0.0} m, " +
+                           $"under the {course.filletMinRadius:0} m floor");
+            ok = false;
+        }
+
+        if (course.GeometryViolations > 0)
+        {
+            Debug.LogError($"[Sora] probe: {course.GeometryViolations} posts or rails stand " +
+                           "inside the flyable corridor");
+            ok = false;
+        }
+
+        if (clearance < FlightSceneBuilder.BrazilClearanceMargin)
+        {
+            Debug.LogError($"[Sora] probe: two stretches come within {clearance:0} m of each " +
+                           $"other, under the {FlightSceneBuilder.BrazilClearanceMargin:0} m margin");
+            ok = false;
+        }
+
+        return ok;
     }
 }

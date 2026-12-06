@@ -18,10 +18,17 @@ namespace Sora.Sim
         /// </summary>
         /// <param name="raw">roll = steer (-1 left, +1 right), pitch = climb (-1 dive, +1 climb)</param>
         /// <param name="pitchAssistGain">0 disables altitude hold; 1 is aggressive.</param>
+        /// <param name="targetClimbRate">Climb rate the floor ahead asks for, m/s.</param>
+        /// <param name="altitudeError">Metres from the altitude the aircraft should be at;
+        /// positive means it is too low.</param>
+        /// <param name="altitudeGain">Metres per second of climb commanded per metre of error.
+        /// 0 leaves the old behaviour, which only cancels vertical speed.</param>
         public static FlightInput Apply(in FlightInput raw, in PlaneState s,
                                         float maxBankDeg, float steerGain,
                                         float pitchAssistGain = 0.55f,
-                                        float targetClimbRate = 0f)
+                                        float targetClimbRate = 0f,
+                                        float altitudeError = 0f,
+                                        float altitudeGain = 0f)
         {
             Vector3 forward = s.orientation * Vector3.forward;
             Vector3 up = s.orientation * Vector3.up;
@@ -34,12 +41,16 @@ namespace Sora.Sim
             float desiredBank = -raw.roll * maxBankDeg;
             float rollCommand = Mathf.Clamp((bankDeg - desiredBank) * steerGain, -1f, 1f);
 
-            // Altitude hold: with no pitch input, drive the vertical velocity toward the
-            // terrain's own climb rate. Cancelling it outright (target 0) only works on a
-            // flat circuit — on a hill it fights the climb and drags the plane into the rock.
+            // Altitude hold: the climb rate the floor asks for, plus a correction for how far
+            // the aircraft is from the band it should be flying in. Cancelling vertical
+            // velocity alone (target 0) only stops the drift — it never brings the aircraft
+            // back up, which is why it used to settle into the fence line.
             float pitch = raw.pitch;
             if (Mathf.Abs(pitch) < 0.1f)
-                pitch = Mathf.Clamp((targetClimbRate - s.velocity.y) / 25f, -0.6f, 0.6f) * pitchAssistGain;
+            {
+                float desiredClimb = targetClimbRate + altitudeError * altitudeGain;
+                pitch = Mathf.Clamp((desiredClimb - s.velocity.y) / 25f, -0.6f, 0.6f) * pitchAssistGain;
+            }
 
             return new FlightInput
             {

@@ -322,9 +322,19 @@ namespace Sora.Sim
         /// </summary>
         public static bool ResolveCorridor(ref PlaneState s, float halfWidth, float lateral,
                                            Vector3 lateralAxis, float floorY, float ceilingY,
+                                           PlaneProfile p) =>
+            ResolveCorridor(ref s, halfWidth, halfWidth, lateral, lateralAxis, floorY, ceilingY, p);
+
+        /// <summary>
+        /// Corridor containment with a different limit on each side. A corner pulls its inside
+        /// edge in and gives the width to the outside, so the two edges are no longer mirror
+        /// images and cannot be collapsed into one half-width.
+        /// </summary>
+        public static bool ResolveCorridor(ref PlaneState s, float left, float right, float lateral,
+                                           Vector3 lateralAxis, float floorY, float ceilingY,
                                            PlaneProfile p)
         {
-            bool hit = ResolveWall(ref s, halfWidth, lateral, lateralAxis, p);
+            bool hit = ResolveWall(ref s, left, right, lateral, lateralAxis, p);
 
             float floorLimit = floorY + p.planeRadius;
             if (s.position.y < floorLimit)
@@ -352,9 +362,18 @@ namespace Sora.Sim
         /// wall at this arc-length, kill the normal component, break the chain.
         /// </summary>
         public static bool ResolveWall(ref PlaneState s, float halfWidth, float lateral,
+                                       Vector3 lateralAxis, PlaneProfile p) =>
+            ResolveWall(ref s, halfWidth, halfWidth, lateral, lateralAxis, p);
+
+        /// <summary>
+        /// Analytic wall collision against two independent edges. No mesh, no PhysX: clamp the
+        /// lateral offset against the edge on the side the aircraft is on, kill the normal
+        /// component, break the chain.
+        /// </summary>
+        public static bool ResolveWall(ref PlaneState s, float left, float right, float lateral,
                                        Vector3 lateralAxis, PlaneProfile p)
         {
-            float limit = halfWidth - p.planeRadius;
+            float limit = (lateral >= 0f ? right : left) - p.planeRadius;
             if (Mathf.Abs(lateral) <= limit) return false;
 
             float clamped = Mathf.Sign(lateral) * limit;

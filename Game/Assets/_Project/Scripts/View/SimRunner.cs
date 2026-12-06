@@ -123,7 +123,7 @@ namespace Sora.Gameplay
             float arc = fraction * (course != null ? course.Perimeter : 0f);
 
             Vector3 start = course != null
-                ? course.PointAt(arc) + Vector3.up * 34f
+                ? course.PointAt(arc) + Vector3.up * course.SpawnAltitude
                 : new Vector3(0f, 34f, -40f);
             Quaternion rot = course != null ? course.RotationAt(arc) : Quaternion.identity;
 
@@ -201,8 +201,10 @@ namespace Sora.Gameplay
                 // RacingAssist converts steer/pitch into aircraft attitude so that one input
                 // produces one result, like every other racer. The climb-rate target comes
                 // from the floor ahead, so altitude hold tracks the circuit instead of
-                // pinning the aircraft to sea level.
+                // pinning the aircraft to sea level, and the altitude error pulls it back to
+                // the band when it has drifted out of it.
                 float targetClimb = 0f;
+                float altitudeError = 0f;
                 if (course != null)
                 {
                     Vector3 fwd = _current.orientation * Vector3.forward;
@@ -210,13 +212,16 @@ namespace Sora.Gameplay
                     float ahead = course.FloorHeightAt(_current.position + fwd * 70f);
                     float horizontal = new Vector3(_current.velocity.x, 0f, _current.velocity.z).magnitude;
                     targetClimb = (ahead - here) / 70f * horizontal;
+                    altitudeError = here + course.SpawnAltitude - _current.position.y;
                 }
 
                 FlightInput input = RacingAssist.Apply(raw, _current,
                                                        profile.assistMaxBankDeg,
                                                        profile.assistSteerGain,
                                                        profile.assistPitchGain,
-                                                       targetClimb);
+                                                       targetClimb,
+                                                       altitudeError,
+                                                       profile.assistAltitudeGain);
 
                 float cornerFactor = course != null ? course.CornerFactorAt(_current.position) : 1f;
                 FlightSim.Step(ref _current, input, profile, FlightSim.FixedDelta, cornerFactor);

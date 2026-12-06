@@ -68,6 +68,52 @@ namespace Sora.Gameplay
                  "wallHeight above.")]
         public CourseSection[] sections = System.Array.Empty<CourseSection>();
 
+        [Header("Fillet path")]
+        [Tooltip("Build the path from a control polygon with a circular fillet at every " +
+                 "corner, and hold the road at a fixed total width split by the corner. " +
+                 "Off keeps the spline-and-blur path the canyon circuit uses.")]
+        public bool filletPath = false;
+
+        [Tooltip("Radius per waypoint. An entry of 0 or less uses filletMaxRadius.")]
+        public float[] cornerRadii = System.Array.Empty<float>();
+
+        [Tooltip("Corner radius every corner must reach. A corner that cannot is reported " +
+                 "and fails the probe rather than narrowing the road.")]
+        public float filletMinRadius = 45f;
+
+        [Tooltip("Radius used for corners with no explicit one.")]
+        public float filletMaxRadius = 150f;
+
+        [Tooltip("Metres between path samples. Wide roads on tight corners need a fine table.")]
+        public float sampleSpacing = 10f;
+
+        [Header("Road width (fillet path)")]
+        [Tooltip("Collision edge to collision edge. This never narrows.")]
+        public float roadWidth = 120f;
+
+        [Tooltip("Metres kept between the inside edge and the centre of curvature.")]
+        public float innerClearance = 20f;
+
+        [Tooltip("The narrowest either side of the road may ever get.")]
+        public float minSide = 25f;
+
+        [Tooltip("Distance over which an edge ramps into a corner.")]
+        public float edgeSmoothing = 80f;
+
+        [Header("Altitude band")]
+        [Tooltip("Height of the flyable floor above the road. The road is scenery; the " +
+                 "aircraft is contained in a band above it.")]
+        public float flyFloor = 15f;
+
+        [Tooltip("Height of the ceiling above the road.")]
+        public float ceilingHeight = 80f;
+
+        [Tooltip("Altitude above the road the assist holds when there is no pitch input.")]
+        public float targetAltitude = 40f;
+
+        [Tooltip("Metres between fence posts along the boundary.")]
+        public float fenceSpacing = 150f;
+
         [Header("Path relaxation")]
         [Tooltip("Corner radius the relaxed path aims for, in metres.")]
         public float relaxTargetRadius = 150f;
@@ -230,6 +276,14 @@ namespace Sora.Gameplay
         float[] _halfWidth = System.Array.Empty<float>();
         float[] _wallHeight = System.Array.Empty<float>();
         float[] _roof = System.Array.Empty<float>();
+
+        // Fillet path only: the two collision edges in metres from the centreline, and what
+        // the builder found wrong with them.
+        float[] _edgeLeft = System.Array.Empty<float>();
+        float[] _edgeRight = System.Array.Empty<float>();
+        float _filletMinRadius;
+        CoursePath.TightCorner[] _tooTight = System.Array.Empty<CoursePath.TightCorner>();
+        int _geometryViolations;
 
         public float Perimeter => _perimeter;
         public float[] GateArcLengths => _gateArc;
@@ -733,7 +787,33 @@ namespace Sora.Gameplay
         public float SampleHalfWidth(int i) => _halfWidth.Length > i ? _halfWidth[i] : halfWidth;
         public float SampleWallHeight(int i) => _wallHeight.Length > i ? _wallHeight[i] : wallHeight;
 
-        public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * 34f;
+        /// <summary>Metres from the centreline to the left collision edge (fillet path).</summary>
+        public float SampleLeftEdge(int i) =>
+            _edgeLeft.Length > i ? _edgeLeft[i] : SampleCollisionEdge(i);
+
+        /// <summary>Metres from the centreline to the right collision edge (fillet path).</summary>
+        public float SampleRightEdge(int i) =>
+            _edgeRight.Length > i ? _edgeRight[i] : SampleCollisionEdge(i);
+
+        /// <summary>The spline path's collision edge: the profile's floor, not its rim.</summary>
+        float SampleCollisionEdge(int i) =>
+            _halfWidth.Length > i ? _halfWidth[i] * FloorHalf : halfWidth;
+
+        /// <summary>Collision edge to collision edge at a sample.</summary>
+        public float RoadWidthAt(int i) => SampleLeftEdge(i) + SampleRightEdge(i);
+
+        public bool UsesFilletPath => filletPath;
+        public float MinFilletRadius => _filletMinRadius;
+        public CoursePath.TightCorner[] TooTightCorners => _tooTight;
+
+        /// <summary>Emitted geometry that landed inside the flyable corridor. Must be zero.</summary>
+        public int GeometryViolations => _geometryViolations;
+
+        public Vector3 SpawnPoint => PointAt(0f) + Vector3.up * (filletPath ? targetAltitude : 34f);
+
+        /// <summary>Height above the local road the aircraft starts at, and the altitude the
+        /// assist holds when the player gives no pitch input.</summary>
+        public float SpawnAltitude => filletPath ? targetAltitude : 34f;
 
         public float CornerFactorAt(Vector3 worldPosition)
         {
@@ -789,8 +869,44 @@ namespace Sora.Gameplay
         /// <summary>Local wall height at a world position, for the camera clamp.</summary>
         public float WallHeightAt(Vector3 worldPosition)
         {
+            if (filletPath) return ceilingHeight;
             if (_wallHeight == null || _wallHeight.Length == 0) return wallHeight;
             return _wallHeight[NearestIndex(worldPosition)];
+        }
+
+        /// <summary>
+        /// True when a world point sits inside the flyable corridor, plus a margin. This is the
+        /// check that keeps posts, rails and scenery out of the space the aircraft occupies —
+        /// the corridor's collision edge is the boundary, not the visible bank.
+        /// </summary>
+        public bool InsideCorridor(Vector3 p, float margin)
+        {
+            if (_samples == null || _samples.Length == 0) return false;
+
+            int i = NearestIndex(p);
+            Sample s = _samples[i];
+            float lat = Vector3.Dot(p - s.position, s.lateral);
+            float floorY = FloorHeightAt(p);
+
+            float left, right, bottom, top;
+
+            if (filletPath && _edgeLeft.Length > i)
+            {
+                left = _edgeLeft[i];
+                right = _edgeRight[i];
+                bottom = floorY + flyFloor;
+                top = floorY + ceilingHeight;
+            }
+            else
+            {
+                float edge = _halfWidth.Length > i ? _halfWidth[i] * FloorHalf : halfWidth;
+                left = right = edge;
+                bottom = floorY;
+                top = floorY + (_wallHeight.Length > i ? _wallHeight[i] : wallHeight);
+            }
+
+            return Mathf.Abs(lat) < (lat >= 0f ? right : left) + margin &&
+                   p.y >= bottom - 0.5f && p.y <= top + 0.5f;
         }
 
         // ---- Collision --------------------------------------------------------
@@ -806,6 +922,15 @@ namespace Sora.Gameplay
             // The floor climbs and falls with the circuit; the ceiling rides above it.
             float floorY = FloorHeightAt(s.position);
 
+            if (filletPath)
+            {
+                // The two edges are not mirror images, and the aircraft flies in a band above
+                // the road rather than on it.
+                FlightSim.ResolveCorridor(ref s, _edgeLeft[i], _edgeRight[i], lateral, sm.lateral,
+                                          floorY + flyFloor, floorY + ceilingHeight, p);
+                return;
+            }
+
             // Collide against the FLOOR edge, not the outer profile edge — the wall bases
             // start at FloorHalf, so using halfWidth would let the plane inside the rock.
             FlightSim.ResolveCorridor(ref s, _halfWidth[i] * FloorHalf, lateral, sm.lateral,
@@ -816,6 +941,12 @@ namespace Sora.Gameplay
 
         public void Build()
         {
+            if (filletPath)
+            {
+                BuildFillet();
+                return;
+            }
+
             int segs = Mathf.Max(48, segments);
             BuildSamples(segs);
             BuildSections(segs);
@@ -1143,6 +1274,288 @@ namespace Sora.Gameplay
                 BuildFloatingIslands(verts, subs);
             }
 
+            CommitMesh(verts, subs);
+        }
+
+        /// <summary>
+        /// The fillet corridor: an exact-arc path, a fixed road width split by the corner, and
+        /// a band of sky the aircraft is contained in.
+        /// <para>Nothing here narrows the road to fit a corner. A corner that cannot hold the
+        /// width is reported in <see cref="TooTightCorners"/>, and any emitted geometry that
+        /// lands inside the flyable corridor is counted in <see cref="GeometryViolations"/>,
+        /// so the probe can fail the build instead of shipping a map that looks wide and
+        /// flies narrow.</para>
+        /// </summary>
+        void BuildFillet()
+        {
+            _geometryViolations = 0;
+
+            CoursePath.Path path = CoursePath.Build(waypoints, waypointHeights, cornerRadii,
+                                                    filletMinRadius, filletMaxRadius, sampleSpacing);
+
+            int segs = path.positions.Length;
+            if (segs == 0)
+            {
+                Debug.LogError("[Sora] fillet path: needs at least three waypoints");
+                return;
+            }
+
+            _samples = new Sample[segs];
+            for (int i = 0; i < segs; i++)
+            {
+                Vector3 t = path.tangents[i];
+                _samples[i] = new Sample
+                {
+                    position = path.positions[i],
+                    tangent = t,
+                    lateral = Vector3.Cross(Vector3.up, t).normalized,
+                    curvature = path.curvature[i]
+                };
+            }
+
+            _perimeter = path.perimeter;
+            _filletMinRadius = path.minRadius;
+            _tooTight = path.tooTight;
+
+            CourseEdges.Build(path.curvature, roadWidth, innerClearance, minSide,
+                              edgeSmoothing, path.spacing, out _edgeLeft, out _edgeRight);
+
+            SmoothProfile();
+
+            // Kept meaningful for tooling that still reads the old tables.
+            _halfWidth = new float[segs];
+            _wallHeight = new float[segs];
+            _roof = new float[segs];
+            for (int i = 0; i < segs; i++)
+            {
+                _halfWidth[i] = roadWidth * 0.5f;
+                _wallHeight[i] = ceilingHeight;
+            }
+
+            var verts = new List<Vector3>(segs * 16);
+            var subs = new List<int>[SubCount];
+            for (int i = 0; i < SubCount; i++) subs[i] = new List<int>(segs * 6);
+
+            BuildFilletRoad(verts, subs);
+            BuildFilletGates(verts, subs);
+            BuildFilletFences(verts, subs);
+            BuildCloudSea(verts, subs);
+            BuildFloatingIslands(verts, subs);
+
+            CommitMesh(verts, subs);
+
+            Debug.Log($"[Sora] fillet course: {segs} samples, perimeter {_perimeter:0} m, " +
+                      $"road {roadWidth:0} m, min corner radius {_filletMinRadius:0.0} m, " +
+                      $"{_tooTight.Length} corners under the {filletMinRadius:0} m floor, " +
+                      $"{_geometryViolations} geometry violations");
+
+            for (int i = 0; i < _tooTight.Length; i++)
+                Debug.LogWarning($"[Sora] corner {_tooTight[i].node} cannot reach " +
+                                 $"{filletMinRadius:0} m: it got {_tooTight[i].radius:0.0} m " +
+                                 $"on a {_tooTight[i].turnDeg:0} degree turn");
+        }
+
+        /// <summary>
+        /// Rounds the vertical profile. Node heights are interpolated linearly along the path,
+        /// which leaves a crease at every node; two wide box passes turn that into a road.
+        /// </summary>
+        void SmoothProfile()
+        {
+            int n = _samples.Length;
+            if (n < 8) return;
+
+            int radius = Mathf.Max(1, Mathf.RoundToInt(120f / Mathf.Max(_perimeter / n, 0.01f) * 0.5f));
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var y = new float[n];
+                for (int i = 0; i < n; i++) y[i] = _samples[i].position.y;
+
+                for (int i = 0; i < n; i++)
+                {
+                    float sum = 0f;
+                    for (int k = -radius; k <= radius; k++)
+                        sum += y[((i + k) % n + n) % n];
+
+                    Vector3 p = _samples[i].position;
+                    p.y = sum / (2 * radius + 1);
+                    _samples[i].position = p;
+                }
+            }
+        }
+
+        void BuildFilletRoad(List<Vector3> verts, List<int>[] subs)
+        {
+            int segs = _samples.Length;
+            const float bankRun = 14f;
+            const float lipRun = 6f;
+            float bank = skyBankHeight;
+            const float kerbWidth = 5f;
+            const int kerbRun = 6;
+
+            Vector3 P(int si, float lateral, float height)
+            {
+                Sample s = _samples[si];
+                return s.position + s.lateral * lateral + Vector3.up * height;
+            }
+
+            for (int i = 0; i < segs; i++)
+            {
+                int j = (i + 1) % segs;
+                float li = _edgeLeft[i], ri = _edgeRight[i];
+                float lj = _edgeLeft[j], rj = _edgeRight[j];
+
+                // The road itself: one quad edge to edge, so the floor can never be narrower
+                // than the collision edges say it is.
+                AddQuadFlat(verts, subs[SubFloor],
+                            P(i, -li, 0f), P(i, ri, 0f), P(j, rj, 0f), P(j, -lj, 0f),
+                            Vector3.up);
+
+                // Banks rise outward from the edges, so nothing solid stands inside them.
+                AddQuadFlat(verts, subs[SubWall],
+                            P(i, -li, 0f), P(j, -lj, 0f),
+                            P(j, -(lj + bankRun), bank), P(i, -(li + bankRun), bank),
+                            Vector3.up);
+                AddQuadFlat(verts, subs[SubWall],
+                            P(i, ri, 0f), P(j, rj, 0f),
+                            P(j, rj + bankRun, bank), P(i, ri + bankRun, bank),
+                            Vector3.up);
+
+                // A lip on top of each bank, so the boundary reads as ground and not as a
+                // paper edge against the sky.
+                AddQuadFlat(verts, subs[SubWallBand],
+                            P(i, -(li + bankRun), bank), P(j, -(lj + bankRun), bank),
+                            P(j, -(lj + bankRun + lipRun), bank), P(i, -(li + bankRun + lipRun), bank),
+                            Vector3.up);
+                AddQuadFlat(verts, subs[SubWallBand],
+                            P(i, ri + bankRun, bank), P(j, rj + bankRun, bank),
+                            P(j, rj + bankRun + lipRun, bank), P(i, ri + bankRun + lipRun, bank),
+                            Vector3.up);
+
+                bool white = (i / kerbRun) % 2 == 0;
+                AddQuadFlat(verts, subs[white ? SubKerbWhite : SubKerbRed],
+                            P(i, -li, 0.09f), P(i, -li + kerbWidth, 0.09f),
+                            P(j, -lj + kerbWidth, 0.09f), P(j, -lj, 0.09f),
+                            Vector3.up);
+                AddQuadFlat(verts, subs[white ? SubKerbWhite : SubKerbRed],
+                            P(i, ri - kerbWidth, 0.09f), P(i, ri, 0.09f),
+                            P(j, rj, 0.09f), P(j, rj - kerbWidth, 0.09f),
+                            Vector3.up);
+
+                if ((i / 4) % 2 == 0)
+                {
+                    int s0 = verts.Count;
+                    verts.Add(P(i, -1.4f, 0.08f));
+                    verts.Add(P(i, 1.4f, 0.08f));
+                    verts.Add(P(j, -1.4f, 0.08f));
+                    verts.Add(P(j, 1.4f, 0.08f));
+                    subs[SubStripe].AddRange(new[] { s0 + 0, s0 + 2, s0 + 3, s0 + 0, s0 + 3, s0 + 1 });
+                }
+            }
+        }
+
+        void BuildFilletGates(List<Vector3> verts, List<int>[] subs)
+        {
+            int segs = _samples.Length;
+            if (segs == 0) return;
+
+            int gateCount = Mathf.Max(2, Mathf.RoundToInt(_perimeter / Mathf.Max(50f, gateSpacing)));
+            _gateArc = new float[gateCount];
+            for (int g = 0; g < gateCount; g++)
+                _gateArc[g] = _perimeter * (g + 1) / gateCount;
+
+            const float postMargin = 8f;
+            float postTop = ceilingHeight + 6f;
+
+            for (int g = 0; g < gateCount; g++)
+            {
+                int idx = Mathf.RoundToInt((float)(g + 1) / gateCount * segs) % segs;
+                Sample sm = _samples[idx];
+
+                float left = _edgeLeft[idx] + postMargin;
+                float right = _edgeRight[idx] + postMargin;
+
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    float offset = sign < 0f ? left : right;
+                    Vector3 post = sm.position + sm.lateral * sign * offset +
+                                   Vector3.up * (postTop * 0.5f);
+
+                    AddBox(verts, subs[SubGatePost], post,
+                           sm.lateral * 7f, Vector3.up * postTop, sm.tangent * 7f);
+
+                    if (InsideCorridor(post, 0f)) _geometryViolations++;
+                }
+
+                // The beam rides above the ceiling, so the aircraft passes under it and it can
+                // never cross the chase view.
+                Vector3 beam = sm.position +
+                               sm.lateral * ((right - left) * 0.5f) +
+                               Vector3.up * (postTop + 3f);
+
+                AddBox(verts, subs[SubGateBeam], beam,
+                       sm.lateral * (left + right), Vector3.up * 6f, sm.tangent * 7f);
+            }
+        }
+
+        void BuildFilletFences(List<Vector3> verts, List<int>[] subs)
+        {
+            int segs = _samples.Length;
+            if (segs == 0) return;
+
+            const float margin = 6f;
+            float top = ceilingHeight + 6f;
+            float step = _perimeter / segs;
+
+            int postStride = Mathf.Max(1, Mathf.RoundToInt(fenceSpacing / step));
+            int railStride = Mathf.Max(1, Mathf.RoundToInt(30f / step));
+
+            for (int i = 0; i < segs; i += postStride)
+            {
+                Sample s = _samples[i];
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    float offset = (sign < 0f ? _edgeLeft[i] : _edgeRight[i]) + margin;
+                    Vector3 foot = s.position + s.lateral * sign * offset;
+
+                    AddBox(verts, subs[SubGateBeam], foot + Vector3.up * (top * 0.5f),
+                           s.tangent * 1.2f, Vector3.up * top, s.lateral * 1.2f);
+
+                    if (InsideCorridor(foot + Vector3.up * (top * 0.5f), 0f))
+                        _geometryViolations++;
+                }
+            }
+
+            // Rails are laid in short chords rather than post to post: a long chord across the
+            // outside of a corner cuts back inside the collision edge.
+            foreach (float rail in new[] { skyBankHeight, top })
+            {
+                for (int i = 0; i < segs; i += railStride)
+                {
+                    int j = (i + railStride) % segs;
+                    Sample a = _samples[i];
+                    Sample b = _samples[j];
+
+                    foreach (float sign in new[] { -1f, 1f })
+                    {
+                        float oa = (sign < 0f ? _edgeLeft[i] : _edgeRight[i]) + margin;
+                        float ob = (sign < 0f ? _edgeLeft[j] : _edgeRight[j]) + margin;
+
+                        Vector3 ra = a.position + a.lateral * sign * oa + Vector3.up * rail;
+                        Vector3 rb = b.position + b.lateral * sign * ob + Vector3.up * rail;
+
+                        AddBox(verts, subs[SubChevron], (ra + rb) * 0.5f,
+                               rb - ra, Vector3.up * 0.7f, a.lateral * 0.45f);
+
+                        if (InsideCorridor((ra + rb) * 0.5f, 0f)) _geometryViolations++;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Uploads the generated geometry and gives every submesh its material.</summary>
+        void CommitMesh(List<Vector3> verts, List<int>[] subs)
+        {
             var mesh = new Mesh { name = "GrayboxCorridor" };
             // Unshared vertices made this exceed 65k on the long circuit.
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -1355,6 +1768,21 @@ namespace Sora.Gameplay
                 float d = 90f + 130f * Hash01(i * 37 + 13);
                 float top = c.y + 26f + 34f * Hash01(i * 41 + 3);
                 float bottom = c.y - 130f - 170f * Hash01(i * 43 + 9);
+
+                // Islands are scattered by angle around the centre, and the circuit is not a
+                // circle, so some of them used to hang straight over the road. Probe the
+                // island's volume and drop any that reaches into the flyable corridor.
+                bool blocked = false;
+                for (int gx = -1; gx <= 1 && !blocked; gx++)
+                    for (int gz = -1; gz <= 1 && !blocked; gz++)
+                        for (int gy = 0; gy < 3 && !blocked; gy++)
+                        {
+                            float y = gy == 0 ? bottom : (gy == 1 ? c.y : top);
+                            if (InsideCorridor(new Vector3(c.x + gx * w, y, c.z + gz * d), 25f))
+                                blocked = true;
+                        }
+
+                if (blocked) continue;
 
                 AddMesa(verts, subs[SubMesa], c, w, d, w * 0.9f, d * 0.9f, c.y, top);
                 AddMesa(verts, subs[SubMesa], c, w, d, w * 0.16f, d * 0.16f, c.y, bottom);

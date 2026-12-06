@@ -44,36 +44,51 @@ public static class FlightSceneBuilder
               relaxWindow: 4, relaxRounds: 120, relaxMaxDrift: 120f, relaxTargetRadius: 80f);
 
     /// <summary>
-    /// Second circuit: the Brazillian Grand Prix layout, ~12.5 km. Same compiler and theme as
-    /// the canyon for now; the theme split comes after the layout is verified.
+    /// The Brazil corridor's numbers, in one place so the fitter, the builder and the probe
+    /// cannot drift apart.
+    /// </summary>
+    public const float BrazilMinRadius = 45f;
+    public const float BrazilMaxRadius = 150f;
+    public const float BrazilSampleSpacing = 10f;
+    public const float BrazilRoadWidth = 120f;
+    public const float BrazilInnerClearance = 20f;
+    public const float BrazilMinSide = 25f;
+    public const float BrazilEdgeSmoothing = 80f;
+    public const float BrazilClearanceMargin = 15f;
+
+    /// <summary>Lap length the fitter scales the polygon to. Fillets shorten the lap, so the
+    /// source trace is scaled up to land here instead of shrinking.</summary>
+    public const float BrazilTargetLap = 28000f;
+    public const float BrazilFlyFloor = 15f;
+    public const float BrazilCeiling = 80f;
+    public const float BrazilTargetAltitude = 40f;
+    public const float BrazilFenceSpacing = 150f;
+
+    /// <summary>A real Su-57 is 20 m long; the canyon circuit's 34 m jet stays as it is.</summary>
+    public const float BrazilJetLength = 20f;
+    public const float BrazilCameraDistance = 20f;
+    public const float BrazilCameraHeight = 7f;
+
+    /// <summary>
+    /// Second circuit: the Brazillian Grand Prix, as a sky archipelago — low banks, visible
+    /// fences, floating islands and a cloud sea instead of rock walls and a plateau.
+    /// <para>The corridor is a fixed 120 m of road split by the corner, so the map is roughly
+    /// eight wingspans wide everywhere, hairpins included. The control polygon comes from
+    /// BrazilLayoutFitted, which the authoring fitter generates from the source trace.</para>
     /// </summary>
     [MenuItem("Sora/Build/Brazil GP Scene")]
     public static void BuildBrazil() =>
         Build(BrazilPath, CourseShape.Circuit, radius: 600f, straight: 0f,
               halfWidth: 30f, wallHeight: 42f,
-              circuit: BrazilLayout.Waypoints, heights: BrazilLayout.Heights,
-              sections: BrazilSections,
-              // The Brazilian circuit is the sky archipelago: low banks, visible fences,
-              // floating islands and a cloud sea instead of rock walls and a plateau.
+              circuit: BrazilLayoutFitted.Waypoints, heights: BrazilLayoutFitted.Heights,
+              sections: null,
               theme: CourseTheme.Sky,
-              // Round ONLY the corners below 55 m; leave every wider corner exactly where the
-              // author put it, so the turn count survives (the editor labels 99).
-              relaxWindow: 6, relaxRounds: 200, relaxMaxDrift: 60f, relaxTargetRadius: 18f,
-              // 27 km is one lap of about four minutes; two or three would be an endurance race.
-              laps: 1);
-
-    /// <summary>
-    /// Section rhythm for the 12.5 km lap. Percentages are of this circuit's perimeter.
-    /// </summary>
-    static readonly CourseSection[] BrazilSections =
-    {
-        new CourseSection { start = 0.00f, end = 0.06f, halfWidth = 55f, wallHeight = 42f },
-        new CourseSection { start = 0.30f, end = 0.40f, halfWidth = 60f, wallHeight = 42f },
-        new CourseSection { start = 0.55f, end = 0.61f, halfWidth = 22f, wallHeight = 42f },
-        new CourseSection { start = 0.68f, end = 0.74f, halfWidth = 26f, wallHeight = 42f },
-        new CourseSection { start = 0.78f, end = 0.86f, halfWidth = 24f, wallHeight = 42f },
-        new CourseSection { start = 0.90f, end = 0.97f, halfWidth = 50f, wallHeight = 42f }
-    };
+              // One lap of about four minutes; two or three would be an endurance race.
+              laps: 1,
+              fillet: true,
+              jetLength: BrazilJetLength,
+              cameraDistance: BrazilCameraDistance,
+              cameraHeight: BrazilCameraHeight);
 
     /// <summary>
     /// Uniform scale on the authored layout. Scaling the circuit up is the cheapest way to buy
@@ -200,10 +215,8 @@ public static class FlightSceneBuilder
     /// so the reported size and the drawn size disagree by about 2.6x. Baking removes the rig,
     /// and the scale below is calibrated against the drawn size, not the bounds.</para>
     /// </summary>
-    static bool TryAddJetModel(Transform parent)
+    static bool TryAddJetModel(Transform parent, float targetLength)
     {
-        const float targetLength = 34f;
-
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
         if (prefab == null)
         {
@@ -357,7 +370,9 @@ public static class FlightSceneBuilder
                       float[] heights = null, CourseSection[] sections = null,
                       int relaxWindow = 4, int relaxRounds = 80,
                       float relaxMaxDrift = 120f, float relaxTargetRadius = 150f,
-                      CourseTheme theme = CourseTheme.Canyon, int laps = 3)
+                      CourseTheme theme = CourseTheme.Canyon, int laps = 3,
+                      bool fillet = false, float jetLength = 34f,
+                      float cameraDistance = 30f, float cameraHeight = 10f)
     {
         // Normal maps must be imported as normal maps, not as colour. Resource textures are
         // plain JPGs, so this is the one import setting the generated scene depends on.
@@ -464,6 +479,22 @@ public static class FlightSceneBuilder
         course.relaxTargetRadius = relaxTargetRadius;
         course.theme = theme;
 
+        if (fillet)
+        {
+            course.filletPath = true;
+            course.filletMinRadius = BrazilMinRadius;
+            course.filletMaxRadius = BrazilMaxRadius;
+            course.sampleSpacing = BrazilSampleSpacing;
+            course.roadWidth = BrazilRoadWidth;
+            course.innerClearance = BrazilInnerClearance;
+            course.minSide = BrazilMinSide;
+            course.edgeSmoothing = BrazilEdgeSmoothing;
+            course.flyFloor = BrazilFlyFloor;
+            course.ceilingHeight = BrazilCeiling;
+            course.targetAltitude = BrazilTargetAltitude;
+            course.fenceSpacing = BrazilFenceSpacing;
+        }
+
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene
         // shows nothing but sky until Play, which reads as "the game is broken".
         course.Build();
@@ -473,7 +504,7 @@ public static class FlightSceneBuilder
         planeRoot.transform.position = course.SpawnPoint;
         planeRoot.transform.rotation = course.RotationAt(0f);
 
-        if (TryAddJetModel(planeRoot.transform))
+        if (TryAddJetModel(planeRoot.transform, jetLength))
         {
             // The Su-57 is a 17 m aircraft, so the chase camera has to sit further back than
             // the 9 m box placeholder needed.
@@ -518,8 +549,8 @@ public static class FlightSceneBuilder
         chase.course = course;
         // Framing for the 48 m mesh (roughly a 14 m aircraft once the invisible groups are
         // discounted): far enough back to see the road, high enough to look over the tail.
-        chase.distance = 30f;
-        chase.height = 10f;
+        chase.distance = cameraDistance;
+        chase.height = cameraHeight;
 
         var race = camGo.AddComponent<RaceProgress>();
         race.runner = runner;
@@ -566,6 +597,17 @@ public static class FlightSceneBuilder
     public static void RebuildBrazilAndPlayer()
     {
         BuildBrazil();
+
+        // Never ship a corridor that fails its own acceptance checks: the road width, the
+        // radius floor, nothing solid inside the flyable corridor, and the gap between
+        // separate stretches all have to hold before a player is worth building.
+        if (!CourseProbe.Probe(BrazilPath))
+        {
+            Debug.LogError("[Sora] Brazil failed its acceptance checks — player not built");
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            return;
+        }
+
         BuildPlayerFor(BrazilPath, "Builds/BrazilGP.exe");
     }
 
