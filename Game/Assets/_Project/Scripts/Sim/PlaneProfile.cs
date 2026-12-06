@@ -174,7 +174,7 @@ namespace Sora.Sim
 
         // -- Collision / handling ---------------------------------------------
         [Header("Collision")]
-        public float planeRadius = 3f;
+        public float planeRadius = 5f;
         public float wallFriction = 0.85f;
 
         // -- Reference --------------------------------------------------------

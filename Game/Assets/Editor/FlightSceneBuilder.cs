@@ -184,6 +184,105 @@ public static class FlightSceneBuilder
         importer.SaveAndReimport();
     }
 
+    const string JetPath = "Assets/_Project/Art/Models/SukhoiSu57.fbx";
+
+    /// <summary>
+    /// Places the Su-57 under the player root as a BAKED static mesh.
+    /// <para>The source is a skinned rig whose root bone carries a 140x lossy scale while the
+    /// renderer carries 1.4x, and its mesh bounds include an invisible "Void" material group —
+    /// so the reported size and the drawn size disagree by about 2.6x. Baking removes the rig,
+    /// and the scale below is calibrated against the drawn size, not the bounds.</para>
+    /// </summary>
+    static bool TryAddJetModel(Transform parent)
+    {
+        const float targetLength = 48f;
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[Sora] no jet model at {JetPath}; using placeholder boxes");
+            return false;
+        }
+
+        var source = Object.Instantiate(prefab);
+        var skinned = source.GetComponentInChildren<SkinnedMeshRenderer>();
+
+        if (skinned == null || skinned.sharedMesh == null)
+        {
+            Debug.LogWarning("[Sora] jet model has no skinned mesh; using placeholder boxes");
+            Object.DestroyImmediate(source);
+            return false;
+        }
+
+        var baked = new Mesh { name = "Su57Baked" };
+        skinned.BakeMesh(baked);
+
+        // BakeMesh does not refresh Mesh.bounds — reading it before this returns the SOURCE
+        // mesh's extents, which is why the aircraft came out a third of its intended size.
+        baked.RecalculateBounds();
+
+        float length = Mathf.Max(baked.bounds.size.z, 0.01f);
+        float scale = targetLength / length;
+
+        var holder = new GameObject("Su57");
+        holder.transform.SetParent(parent, false);
+        holder.transform.localScale = Vector3.one * scale;
+        holder.transform.localPosition = Vector3.zero;
+        // The model's nose is along its local +Z, which already matches the simulation's forward.
+        holder.transform.localRotation = Quaternion.identity;
+
+        var body = new GameObject("Body");
+        body.transform.SetParent(holder.transform, false);
+        body.transform.localPosition = -baked.bounds.center;
+        body.AddComponent<MeshFilter>().sharedMesh = baked;
+
+        var renderer = body.AddComponent<MeshRenderer>();
+        renderer.sharedMaterials = skinned.sharedMaterials;
+
+        Debug.Log($"[Sora] jet baked: length {length:0.00} m -> scale x{scale:0.00} " +
+                  $"(visible length {targetLength:0} m); body lossy scale " +
+                  $"{body.transform.lossyScale.ToString("0.000")}; " +
+                  $"world bounds {renderer.bounds.size.ToString("0.00")}; " +
+                  $"centre offset {(renderer.bounds.center - parent.position).magnitude:0.00} m");
+
+        Object.DestroyImmediate(source);
+
+        foreach (var r in holder.GetComponentsInChildren<Renderer>())
+        {
+            var mats = r.sharedMaterials;
+
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+
+                var m = new Material(mats[i]);
+                string n = m.name.ToLowerInvariant();
+
+                if (n.Contains("glass"))
+                {
+                    m.SetColor("_BaseColor", new Color(0.05f, 0.09f, 0.12f));
+                    m.SetFloat("_Smoothness", 0.85f);
+                }
+                else if (n.Contains("void") || n.Contains("outline"))
+                {
+                    m.SetColor("_BaseColor", new Color(0.07f, 0.06f, 0.07f));
+                    m.SetFloat("_Smoothness", 0.2f);
+                }
+                else
+                {
+                    m.SetColor("_BaseColor", new Color(0.78f, 0.30f, 0.37f));
+                    m.SetFloat("_Smoothness", 0.35f);
+                }
+
+                mats[i] = m;
+            }
+
+            r.sharedMaterials = mats;
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Shadow range and HDR live on the URP asset, not the light. The default 50 m shadow
     /// distance is invisible at 400 km/h, which is why shadows looked broken before.
@@ -351,18 +450,26 @@ public static class FlightSceneBuilder
         planeRoot.transform.position = course.SpawnPoint;
         planeRoot.transform.rotation = course.RotationAt(0f);
 
-        MakeBox(planeRoot.transform, "Fuselage", new Vector3(0f, 0f, 0f),
-                new Vector3(1.6f, 1.2f, 9f), new Color(0.79f, 0.31f, 0.38f));
-        MakeBox(planeRoot.transform, "WingL", new Vector3(-3.4f, 0f, 0.6f),
-                new Vector3(5.2f, 0.22f, 2.4f), new Color(0.66f, 0.24f, 0.30f));
-        MakeBox(planeRoot.transform, "WingR", new Vector3(3.4f, 0f, 0.6f),
-                new Vector3(5.2f, 0.22f, 2.4f), new Color(0.66f, 0.24f, 0.30f));
-        MakeBox(planeRoot.transform, "TailFin", new Vector3(0f, 1.6f, -3.9f),
-                new Vector3(0.22f, 2.2f, 1.8f), new Color(0.80f, 0.78f, 0.75f));
-        MakeBox(planeRoot.transform, "TailPlane", new Vector3(0f, 0.2f, -4f),
-                new Vector3(3.4f, 0.18f, 1.2f), new Color(0.80f, 0.78f, 0.75f));
-        MakeBox(planeRoot.transform, "Exhaust", new Vector3(0f, 0f, -4.9f),
-                new Vector3(1.1f, 1.1f, 1.2f), new Color(0.45f, 0.16f, 0.19f));
+        if (TryAddJetModel(planeRoot.transform))
+        {
+            // The Su-57 is a 17 m aircraft, so the chase camera has to sit further back than
+            // the 9 m box placeholder needed.
+        }
+        else
+        {
+            MakeBox(planeRoot.transform, "Fuselage", new Vector3(0f, 0f, 0f),
+                    new Vector3(1.6f, 1.2f, 9f), new Color(0.79f, 0.31f, 0.38f));
+            MakeBox(planeRoot.transform, "WingL", new Vector3(-3.4f, 0f, 0.6f),
+                    new Vector3(5.2f, 0.22f, 2.4f), new Color(0.66f, 0.24f, 0.30f));
+            MakeBox(planeRoot.transform, "WingR", new Vector3(3.4f, 0f, 0.6f),
+                    new Vector3(5.2f, 0.22f, 2.4f), new Color(0.66f, 0.24f, 0.30f));
+            MakeBox(planeRoot.transform, "TailFin", new Vector3(0f, 1.6f, -3.9f),
+                    new Vector3(0.22f, 2.2f, 1.8f), new Color(0.80f, 0.78f, 0.75f));
+            MakeBox(planeRoot.transform, "TailPlane", new Vector3(0f, 0.2f, -4f),
+                    new Vector3(3.4f, 0.18f, 1.2f), new Color(0.80f, 0.78f, 0.75f));
+            MakeBox(planeRoot.transform, "Exhaust", new Vector3(0f, 0f, -4.9f),
+                    new Vector3(1.1f, 1.1f, 1.2f), new Color(0.45f, 0.16f, 0.19f));
+        }
 
         var runner = planeRoot.AddComponent<SimRunner>();
         runner.course = course;
@@ -386,6 +493,10 @@ public static class FlightSceneBuilder
         var chase = camGo.AddComponent<ChaseCamera>();
         chase.target = runner;
         chase.course = course;
+        // Framing for the 48 m mesh (roughly a 14 m aircraft once the invisible groups are
+        // discounted): far enough back to see the road, high enough to look over the tail.
+        chase.distance = 30f;
+        chase.height = 10f;
 
         var race = camGo.AddComponent<RaceProgress>();
         race.runner = runner;

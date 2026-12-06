@@ -72,19 +72,16 @@ namespace Sora.Gameplay
 
             var s = target.Interpolated;
 
-            // One-shot evidence for the interpolation fix: how far the old camera target (the
-            // raw 60 Hz state) sat from the aircraft that is actually drawn, against the
-            // target the camera uses now.
+            // One-shot: what the camera is actually doing, so framing problems are measured.
             if (!_diagLogged)
             {
                 _diagTimer += Time.deltaTime;
                 if (_diagTimer > 3f)
                 {
                     _diagLogged = true;
-                    float rawGap = (target.Current.position - target.transform.position).magnitude;
-                    float interpolatedGap = (s.position - target.transform.position).magnitude;
-                    Debug.Log($"[Sora] camera target offset — raw state {rawGap:0.000} m, " +
-                              $"interpolated {interpolatedGap:0.000} m");
+                    Debug.Log($"[Sora] cam: fov {_cam.fieldOfView:0.0}, " +
+                              $"distance {Vector3.Distance(transform.position, s.position):0.0} m, " +
+                              $"aspect {_cam.aspect:0.00}, speed {s.Speed:0.0}");
                 }
             }
 
