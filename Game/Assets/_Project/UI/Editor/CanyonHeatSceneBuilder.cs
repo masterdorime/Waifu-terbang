@@ -21,6 +21,7 @@ namespace Sora.UI.EditorTools
         const string JetPath = "Assets/_Project/UI/Models/MiG35.glb";
         const string PilotPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
         const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
+        const string RailingPath = "Assets/_Project/UI/Models/Railing/Railing.glb";
         const string PilotPosePath = "Assets/_Project/UI/Models/AnimeGirl/Animations/FemaleStandingPose.fbx";
         const string PilotPoseControllerPath = "Assets/_Project/UI/Models/AnimeGirl/Animations/MenuPilotPose.controller";
         const string DuskSkyTexPath = "Assets/_Project/UI/Art/Sky/DuskGradient.asset";
@@ -54,7 +55,6 @@ namespace Sora.UI.EditorTools
             }
 
             FitTo(pilot, 4.2f, true, new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
-            pilot.transform.rotation = Quaternion.Euler(3f, 180f, 0f);
             pilot.transform.position += Vector3.down * 0.35f;
             AttachPilotPose(pilot);
             if (pilot.GetComponent<MenuPilotIdle>() == null)
@@ -113,9 +113,9 @@ namespace Sora.UI.EditorTools
         }
 
         /// <summary>
-        /// Foreground catwalk from the owner's reference: deck, posts, top/mid rails,
-        /// diagonal braces, hazard base and a warm rail glint. It sits between the menu
-        /// camera and Akari and is rebuilt in place so the saved scene stays the source.
+        /// The owner's railing model plus a platform under Akari. The character is
+        /// deliberately standing on the platform, not leaning on the rail; the existing
+        /// Mixamo standing pose is used unchanged.
         /// </summary>
         static void ApplyMenuCatwalk(GameObject pilot)
         {
@@ -124,102 +124,100 @@ namespace Sora.UI.EditorTools
             if (previous != null) Object.DestroyImmediate(previous);
 
             var root = new GameObject("Menu Catwalk");
-            var steel = MakeMaterial("CatwalkSteel",
-                new Color(0.15f, 0.16f, 0.17f), 0.58f, 0.58f);
-            var edge = MakeMaterial("CatwalkEdge",
-                new Color(0.42f, 0.43f, 0.44f), 0.68f, 0.6f);
-            var deck = MakeMaterial("CatwalkDeck",
-                new Color(0.028f, 0.033f, 0.038f), 0.46f, 0.55f);
-            var hazardDark = MakeMaterial("CatwalkHazardDark",
+            var steel = MakeMaterial("RailingSteel",
+                new Color(0.30f, 0.31f, 0.32f), 0.60f, 0.58f);
+            var trim = MakeMaterial("PilotPlatformTrim",
+                new Color(0.32f, 0.33f, 0.34f), 0.55f, 0.5f);
+            var deck = MakeMaterial("PilotPlatform",
+                new Color(0.028f, 0.033f, 0.038f), 0.42f, 0.45f);
+            var seam = MakeMaterial("PilotPlatformSeam",
+                new Color(0.012f, 0.014f, 0.016f), 0.25f, 0.2f);
+            var hazardDark = MakeMaterial("PlatformHazardDark",
                 new Color(0.018f, 0.02f, 0.022f), 0.18f, 0.2f);
-            var hazardYellow = MakeUnlit("CatwalkHazardYellow",
+            var hazardYellow = MakeUnlit("PlatformHazardYellow",
                 new Color(0.92f, 0.70f, 0.10f));
 
-            const float railZ = -8.72f;
-            const float halfWidth = 7.2f;
-            const float topY = 2.10f;
-            const float midY = 1.30f;
+            // Standing platform under Akari; the railing sits at its forward edge.
+            const float platformZ = -8.55f;
+            const float platformWidth = 5.4f;
+            const float platformDepth = 3.5f;
+            var platform = AddBox("Pilot Platform",
+                new Vector3(0f, 0.035f, platformZ),
+                new Vector3(platformWidth, 0.08f, platformDepth), deck);
+            platform.transform.SetParent(root.transform, true);
 
-            // Low wet deck in front of the character; the rail sits on its far edge.
-            var deckGo = AddBox("Catwalk Deck", new Vector3(0f, 0.035f, -9.55f),
-                new Vector3(15.6f, 0.07f, 1.7f), deck);
-            deckGo.transform.SetParent(root.transform, true);
-            var deckLip = AddBox("Catwalk Deck Lip", new Vector3(0f, 0.10f, -10.40f),
-                new Vector3(15.6f, 0.20f, 0.10f), edge);
-            deckLip.transform.SetParent(root.transform, true);
+            AddBackdropBox(root, "Pilot Platform Front Trim",
+                new Vector3(0f, 0.08f, platformZ - platformDepth * 0.5f),
+                new Vector3(platformWidth, 0.12f, 0.10f), trim);
+            AddBackdropBox(root, "Pilot Platform Back Trim",
+                new Vector3(0f, 0.08f, platformZ + platformDepth * 0.5f),
+                new Vector3(platformWidth, 0.12f, 0.10f), trim);
+            AddBackdropBox(root, "Pilot Platform Left Trim",
+                new Vector3(-platformWidth * 0.5f, 0.08f, platformZ),
+                new Vector3(0.10f, 0.12f, platformDepth), trim);
+            AddBackdropBox(root, "Pilot Platform Right Trim",
+                new Vector3(platformWidth * 0.5f, 0.08f, platformZ),
+                new Vector3(0.10f, 0.12f, platformDepth), trim);
 
-            AddCatwalkCylinder(root, "Catwalk Top Rail",
-                new Vector3(0f, topY, railZ),
-                new Vector3(0.055f, halfWidth, 0.055f),
-                Quaternion.Euler(0f, 0f, 90f), edge);
-            var topHighlight = AddBox("Catwalk Top Highlight",
-                new Vector3(0f, topY + 0.058f, railZ - 0.025f),
-                new Vector3(halfWidth * 2f, 0.012f, 0.012f),
-                MakeUnlit("CatwalkTopHighlight", new Color(0.72f, 0.70f, 0.64f)));
-            topHighlight.transform.SetParent(root.transform, true);
-            AddCatwalkCylinder(root, "Catwalk Mid Rail",
-                new Vector3(0f, midY, railZ),
-                new Vector3(0.045f, halfWidth, 0.045f),
-                Quaternion.Euler(0f, 0f, 90f), steel);
-
-            // Keep the kick/hazard at the forward deck edge, not between the camera
-            // and Akari's feet, so the whole figure reads.
-            AddBackdropBox(root, "Catwalk Kick Plate",
-                new Vector3(0f, 0.20f, -10.42f),
-                new Vector3(15.4f, 0.30f, 0.06f), steel);
-
-            for (float x = -halfWidth; x <= halfWidth + 0.01f; x += 2.4f)
+            // Subtle plate seams and a front hazard strip.
+            for (int i = -2; i <= 2; i++)
             {
-                AddCatwalkCylinder(root, "Catwalk Post",
-                    new Vector3(x, topY * 0.5f, railZ),
-                    new Vector3(0.065f, topY * 0.5f, 0.065f),
-                    Quaternion.identity, steel);
+                AddBackdropBox(root, "Pilot Platform Seam",
+                    new Vector3(i * 1.05f, 0.077f, platformZ),
+                    new Vector3(0.018f, 0.006f, platformDepth - 0.12f), seam);
             }
-
-            // Alternating hazard blocks along the base.
-            const int hazardSegments = 24;
-            const float segmentWidth = (halfWidth * 2f) / hazardSegments;
+            const int hazardSegments = 12;
+            const float segmentWidth = platformWidth / hazardSegments;
             for (int i = 0; i < hazardSegments; i++)
             {
-                AddBackdropBox(root, "Catwalk Hazard",
-                    new Vector3(-halfWidth + segmentWidth * (i + 0.5f), 0.31f,
-                        -10.36f),
-                    new Vector3(segmentWidth, 0.11f, 0.04f),
+                AddBackdropBox(root, "Pilot Platform Hazard",
+                    new Vector3(-platformWidth * 0.5f + segmentWidth * (i + 0.5f),
+                        0.115f, platformZ - platformDepth * 0.5f + 0.04f),
+                    new Vector3(segmentWidth, 0.10f, 0.04f),
                     i % 2 == 0 ? hazardYellow : hazardDark);
             }
 
-            // A narrow warm glint on the top rail; no shadow cost.
-            AddNamedSpot("Catwalk Rail Spot", new Vector3(-2.6f, 3.1f, -11.2f),
-                new Vector3(-0.4f, 1.9f, railZ),
-                new Color(1f, 0.80f, 0.58f), 5f, 10f, 52f);
-            AddPoint("Catwalk Rail Glint", new Vector3(-1.8f, 2.2f, -10.4f),
+            // Owner-supplied railing model. Uniformly fitted to the reference rail
+            // height; its 2.1 m depth places the rail just in front of the platform.
+            var railingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RailingPath);
+            if (railingPrefab != null)
+            {
+                var railing = (GameObject)PrefabUtility.InstantiatePrefab(railingPrefab);
+                railing.name = "Railing";
+                railing.transform.SetParent(root.transform, true);
+                FitTo(railing, 1.8f, true, new Vector3(0f, 0f, -10.1f), 0f, 0f);
+                ApplyRailingMaterials(railing, steel);
+            }
+            else
+            {
+                Debug.LogWarning("[CanyonHeat] Railing model missing: " + RailingPath);
+            }
+
+            AddNamedSpot("Catwalk Rail Spot", new Vector3(-2.6f, 2.9f, -11.6f),
+                new Vector3(-0.4f, 1.3f, -10.1f),
+                new Color(1f, 0.80f, 0.58f), 7f, 12f, 55f);
+            AddPoint("Catwalk Rail Glint", new Vector3(-1.8f, 1.7f, -9.2f),
                 new Color(1f, 0.84f, 0.62f), 1.4f, 6f);
 
             var idle = pilot != null ? pilot.GetComponent<MenuPilotIdle>() : null;
             if (idle != null)
             {
-                idle.ConfigureRailLean(true,
-                    new Vector3(-0.95f, topY + 0.18f, railZ + 0.02f),
+                idle.ConfigureStandingFeet(
+                    new Vector3(-0.68f, 0.06f, -8.22f),
                     new Vector3(-0.32f, 0.06f, -8.60f),
-                    new Vector3(-0.68f, 0.08f, -8.22f),
-                    new Vector3(-1.6f, 2.55f, -8.85f),
-                    new Vector3(-0.42f, 1.02f, -8.95f),
                     new Vector3(0.10f, 1.02f, -8.62f),
-                    7.5f, 3.0f);
+                    new Vector3(-0.42f, 1.02f, -8.95f));
             }
         }
 
-        static void AddCatwalkCylinder(GameObject root, string name, Vector3 position,
-            Vector3 scale, Quaternion rotation, Material material)
+        static void ApplyRailingMaterials(GameObject railing, Material steel)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = name;
-            go.transform.position = position;
-            go.transform.localScale = scale;
-            go.transform.rotation = rotation;
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.SetParent(root.transform, true);
+            foreach (var renderer in railing.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.sharedMaterial = steel;
+                var collider = renderer.GetComponent<Collider>();
+                if (collider != null) Object.DestroyImmediate(collider);
+            }
         }
 
         static void ApplyHangarBackdrop()
@@ -552,8 +550,7 @@ namespace Sora.UI.EditorTools
                 new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
             if (hangarInterior)
             {
-                pilot.transform.rotation = Quaternion.Euler(3f, 180f, 0f);
-                pilot.transform.position += Vector3.down * 0.35f;
+                    pilot.transform.position += Vector3.down * 0.35f;
             }
             AttachPilotPose(pilot);
             pilot.AddComponent<MenuPilotIdle>();
@@ -794,9 +791,10 @@ namespace Sora.UI.EditorTools
             if (akari == null) return "Akari missing";
             if (GetBounds(akari).size.y < 3.2f)
                 return "Akari is not scaled for the reference framing";
-            var idle = akari.GetComponent<MenuPilotIdle>();
-            if (idle == null || !idle.HasRailLean)
-                return "Akari rail lean is not configured";
+            if (GameObject.Find("Railing") == null)
+                return "railing model missing";
+            if (GameObject.Find("Pilot Platform") == null)
+                return "pilot standing platform missing";
 
             if (Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Length > 60)
                 return "too many lights; stale generated lights have accumulated";

@@ -6,9 +6,10 @@
 **Unity:** 6000.3.29f1 (Unity 6.3 LTS) — do not change  
 **Current commit:** the commit that contains this file (`git log -1 --oneline`). The previous
 milestones were `2a3fd14` (hangar backdrop) and `4bd08e9` (Mixamo pose retarget).  
-**Status:** Main Menu background **and reference-composition pass are implemented**:
-foreground catwalk, reference-scale Akari, rail-lean IK, connected hand, cleaned stale
-lights. The three missing screens (Settings, Friend Lobby, Garage/Aircraft Select) remain.
+**Status:** Main Menu background, reference composition and owner-railing pass are
+implemented: imported `Railing.glb`, a standing platform under Akari, the existing
+`FemaleStandingPose` planted on the platform, **no rail lean**, and cleaned stale lights.
+The three missing screens (Settings, Friend Lobby, Garage/Aircraft Select) remain.
 
 Read in this order:
 
@@ -60,12 +61,12 @@ half is not**. This document is the handoff.
 - The current 1080/720 captures are:
   - `docs/mocks/mainmenu-1080.png`
   - `docs/mocks/mainmenu-720.png`
-- **Reference pass 2026-12-06:** a procedural **Menu Catwalk** now sits between the
-  camera and Akari: deck, posts, top/mid rails, kick plate, hazard base, rail glint and a
-  thin top-rail highlight. Akari is scaled to **4.2 m** (about 75% of the 1080 frame) and
-  settled into the pose; her right hand is solved out onto the top rail with a two-bone IK
-  target, the feet are crossed in X/Z, and the torso has a world-space lean. The head is
-  turned to camera.
+- **Owner railing/standing pass 2026-12-06:** the procedural catwalk was replaced with
+  the owner-supplied **`railing.glb`** (`UI/Models/Railing/Railing.glb`, 236 renderers)
+  at the platform edge, with project steel materials. A **standing platform** was added
+  under Akari at `z ≈ -8.55` with edge trim, plate seams and a hazard strip. Akari is
+  scaled to **4.2 m**; the existing Mixamo **FemaleStandingPose** is used with foot-only
+  planting. There is **no rail lean and no hand IK**. The head is not force-turned.
 - The **blue specular orb is fixed**: stale generated `Hangar Wall Wash Cool` lights were
   being left in the scene by repeated tunes. `RemoveByName` now clears generated wall
   lights before rebuilding; the wall lamps/floor fill are re-added once, and wall/catwalk
@@ -139,10 +140,11 @@ half is not**. This document is the handoff.
 
 ## 3. Priority task queue
 
-### P0 — Foreground catwalk / railing + reference framing — DONE 2026-12-06
+### P0 — Foreground catwalk / railing + reference framing — SUPERSEDED 2026-12-06
 
-Implemented in `CanyonHeatSceneBuilder.ApplyMenuCatwalk`; applied with `TunePilot`.
-The notes below remain useful if the art direction changes.
+The procedural catwalk was replaced by the owner's `railing.glb` plus a standing platform
+in `CanyonHeatSceneBuilder.ApplyMenuCatwalk`; applied with `TunePilot`. The notes below
+describe the earlier procedural version and are retained only as fallback context.
 
 Build the missing foreground structure in `CanyonHeatSceneBuilder`, preferably in a new
 `ApplyMenuCatwalk()` / `TuneCatwalk()` method that edits the saved `MainMenu.unity` (do not
@@ -168,11 +170,11 @@ Then match the framing:
 - The character's feet should not be cut by the bottom bar.
 - Re-capture and compare against the reference side by side.
 
-### P1 — Leaning pose + hand-on-rail alignment — DONE 2026-12-06 (hand-pose + IK)
+### P1 — Leaning pose + hand-on-rail alignment — NOT USED 2026-12-06
 
-No leaning clip was downloaded; the existing Humanoid pose is overridden with the
-two-bone solver in `MenuPilotIdle` and the targets supplied by `ApplyMenuCatwalk`.
-The notes below are the fallback/upgrade path.
+The owner explicitly said the character does **not** need to lean on the railing. The
+existing `FemaleStandingPose` is used, with `MenuPilotIdle.ConfigureStandingFeet` planting
+the feet on the platform. The rail-lean IK code remains as an unused fallback.
 
 The current clip is the wrong pose. Options, best first:
 
@@ -396,18 +398,17 @@ saved scene; only rebuild if you have memory headroom.
 
 ## 8. Definition of done for the next pass
 
-- [x] Foreground catwalk/rail is in `MainMenu.unity`, with posts, top/mid rails, kick
-      plate, hazard base, deck and a top-rail highlight.
-- [x] Akari is reference-scale (≈75% of the 1080 frame), centre-left, with her right hand
-      on the top rail; head/feet in frame; no clipping.
-- [x] The pose is a hand-pose + two-bone IK lean; breath/hair/blink still run and
-      `ApplyForCapture` still poses the capture.
+- [x] The owner `railing.glb` is in `MainMenu.unity` at the standing-platform edge.
+- [x] A standing platform with trim, seams and hazard strip is under Akari.
+- [x] Akari is reference-scale (≈75% of the 1080 frame), centre-left, standing with the
+      existing `FemaleStandingPose`; feet planted; no rail lean.
+- [x] Breath/hair/blink still run and `ApplyForCapture` still poses the capture.
 - [x] The enclosed wall/door is a lit hangar surface; the blue orb is fixed. Door darkness
       and the floor band are documented as polish.
 - [x] UI unchanged, sharp and unobstructed at 1920×1080; 720 is captured.
 - [x] `docs/mocks/mainmenu-1080.png` and `-720.png` recaptured.
 - [ ] `VerifyMainMenu`/menu smoke/EditMode rerun on a stable host (commands in §6; the
-      assertion now checks the catwalk and Akari height).
+      assertion now checks the railing model, standing platform and Akari height).
 - [x] New assets credited; no `Game.slnx`/font SDF noise committed.
 - [x] Focused commit on `ui/menu-shell` (not pushed/merged unless asked).
 
@@ -417,9 +418,9 @@ saved scene; only rebuild if you have memory headroom.
 
 > You are continuing the Sora Circuit GP menu shell on `ui/menu-shell`. Read
 > `docs/NEXT_AGENT_TASK.md` first, then `docs/HANDOFF.md`, `docs/UI_AGENT_BRIEF.md` and
-> `docs/UI_DIRECTION.md`. The Main Menu reference pass is now implemented: concrete
-> hangar wall, foreground catwalk/rail, reference-scale Akari, hand-on-rail IK, world-space
-> lean and a cleaned light set. The owner's reference is at
+> `docs/UI_DIRECTION.md`. The Main Menu pass is now implemented: concrete hangar wall,
+> the owner's `Railing.glb`, a standing platform under Akari, the existing standing pose
+> with planted feet, no rail lean, and a cleaned light set. The owner's reference is at
 > `docs/reference/main-menu-owner.png`; the current capture is
 > `docs/mocks/mainmenu-1080.png`. **Next: build Settings, Friend Lobby and Garage/Aircraft
 > Select.** Then rerun `VerifyMainMenu`, menu smoke and EditMode tests on a stable host.

@@ -25,6 +25,7 @@ namespace Sora.UI
         [SerializeField] private Vector3 _rightElbowHint = new Vector3(-2.2f, 2.1f, -9.0f);
         [SerializeField] private Vector3 _rightKneeHint = new Vector3(-0.6f, 1.0f, -8.9f);
         [SerializeField] private Vector3 _leftKneeHint = new Vector3(0.6f, 1.0f, -8.9f);
+        [SerializeField] private bool _standFeet;
         [SerializeField, Range(0f, 1f)] private float _handIkWeight = 1f;
         [SerializeField, Range(0f, 1f)] private float _footIkWeight = 1f;
         [SerializeField, Range(-8f, 8f)] private float _leanBack = -2f;
@@ -98,6 +99,27 @@ namespace Sora.UI
         }
 
         public bool HasRailLean => _railLean;
+
+        public void ClearRailLean()
+        {
+            _railLean = false;
+            _standFeet = false;
+        }
+
+        /// <summary>
+        /// Keeps the imported standing pose but plants both feet on the platform.
+        /// No hand IK and no torso lean; used for the no-lean Main Menu stance.
+        /// </summary>
+        public void ConfigureStandingFeet(Vector3 leftFoot, Vector3 rightFoot,
+            Vector3 leftKnee, Vector3 rightKnee)
+        {
+            _railLean = false;
+            _standFeet = true;
+            _leftFootTarget = leftFoot;
+            _rightFootTarget = rightFoot;
+            _leftKneeHint = leftKnee;
+            _rightKneeHint = rightKnee;
+        }
 
         /// <summary>
         /// Configures the foreground-rail lean. Called by the scene builder after the
@@ -296,6 +318,19 @@ namespace Sora.UI
                 ApplyTorsoLean();
                 ApplyRailLean();
             }
+            else if (_standFeet)
+            {
+                ApplyStandingFeet();
+            }
+        }
+
+        private void ApplyStandingFeet()
+        {
+            if (_footIkWeight <= 0f) return;
+            SolveTwoBone(_thighR, _shinR, _footR,
+                _rightFootTarget, _rightKneeHint, _footIkWeight);
+            SolveTwoBone(_thighL, _shinL, _footL,
+                _leftFootTarget, _leftKneeHint, _footIkWeight);
         }
 
         private void ApplyTorsoLean()

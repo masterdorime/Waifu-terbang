@@ -60,6 +60,21 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
   `docs/NEXT_AGENT_TASK.md` when convenient.
 - Remaining screens: Settings, Friend Lobby, Garage/Aircraft Select.
 
+## 0.0.2 Owner railing + standing platform (2026-12-06)
+
+- The procedural catwalk was replaced with the owner-supplied **`railing.glb`**
+  (`UI/Models/Railing/Railing.glb`, 236 renderers). Project steel materials replace the
+  imported materials; the model sits at the standing-platform edge.
+- Added a **standing platform** under Akari (`Pilot Platform`) with edge trim, plate seams
+  and a hazard strip.
+- The owner explicitly did not want a rail lean. Akari uses the existing
+  **`FemaleStandingPose`** with `MenuPilotIdle.ConfigureStandingFeet` planting her feet on
+  the platform; the rail-lean IK is off.
+- The rail model is credited as user-supplied in `CREDITS.md`; licence/author still needs
+  confirmation before release.
+- Captures: `docs/mocks/mainmenu-1080.png` / `-720.png`.
+- Remaining screens: Settings, Friend Lobby, Garage/Aircraft Select.
+
 ---
 
 ## 0. Latest — 3D Akari portrait (2026-12-05)
