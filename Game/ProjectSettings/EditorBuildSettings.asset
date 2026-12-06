@@ -21,6 +21,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Results.unity
     guid: fe5651cf5b7e94f41b88d4cd8a73f42b
   - enabled: 1
+    path: Assets/_Project/Scenes/Settings.unity
+    guid: 7545518860e75f74197b21fc39cbeeea
+  - enabled: 1
     path: Assets/_Project/Scenes/PauseMenu.unity
     guid: 5bc4e67ce56e5e049b976b4eaf4e9743
   - enabled: 1

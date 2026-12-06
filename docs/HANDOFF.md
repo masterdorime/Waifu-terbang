@@ -58,7 +58,18 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
   committed scene. The EditMode test runner exited without a result XML on the unstable
   host retry; the last completed run was 28/28. Rerun the command in
   `docs/NEXT_AGENT_TASK.md` when convenient.
-- Remaining screens: Settings, Friend Lobby, Garage/Aircraft Select.
+- Remaining screens: Friend Lobby, Garage/Aircraft Select.
+
+## 0.0.4 Settings screen wired (2026-12-06)
+
+- Added `SettingsScreen` / `Settings.unity` in the existing `MenuScreen` grammar:
+  five tabs, focusable value rows with `< >` cycling, PlayerPrefs persistence, Apply and
+  Back. It does not modify ProjectSettings at runtime.
+- Added `MenuNav.Settings`, `MenuSession.ReturnScene`, and `Settings.unity` to Build
+  Settings (after Results). Main Menu SETTINGS now routes to it instead of a toast.
+- `MenuSmokeTest` now includes Settings; EditMode smoke passes.
+- Capture: `docs/mocks/settings-1080.png` / `-720.png`.
+- Friend Lobby remains deferred and still shows its not-wired toast.
 
 ## 0.0.3 Cinematic rendering pass (2026-12-06)
 

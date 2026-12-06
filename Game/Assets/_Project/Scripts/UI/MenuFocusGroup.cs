@@ -23,6 +23,14 @@ namespace Sora.UI
             button.SetFocused(_buttons.Count - 1 == _index);
         }
 
+        public void Clear()
+        {
+            for (int i = 0; i < _buttons.Count; i++)
+                if (_buttons[i] != null) _buttons[i].SetFocused(false);
+            _buttons.Clear();
+            _index = 0;
+        }
+
         public void SetIndex(int index)
         {
             if (_buttons.Count == 0) return;

@@ -6,12 +6,12 @@
 **Unity:** 6000.3.29f1 (Unity 6.3 LTS) — do not change  
 **Current commit:** the commit that contains this file (`git log -1 --oneline`). The previous
 milestones were `2a3fd14` (hangar backdrop) and `4bd08e9` (Mixamo pose retarget).  
-**Status:** Main Menu background, reference composition, owner-railing and cinematic
-rendering passes are implemented. The cinematic pass adds a `MenuAtmospherePreset`, PBR
-concrete/metal materials, SSAO/shadow tuning, light probes/reflection, a depth-aware
-volumetric-beam approximation, dust/fog and a revised grade. Details and URP limitations:
-`docs/CINEMATIC_PASS.md`. The three missing screens (Settings, Friend Lobby,
-Garage/Aircraft Select) remain.
+**Status:** Main Menu background, reference composition, owner-railing, cinematic
+rendering and Settings passes are implemented. The cinematic pass adds a
+`MenuAtmospherePreset`, PBR concrete/metal materials, SSAO/shadow tuning, light
+probes/reflection, a depth-aware volumetric-beam approximation, dust/fog and a revised
+grade. Details and URP limitations: `docs/CINEMATIC_PASS.md`. Settings is wired and in
+Build Settings. The two missing screens (Friend Lobby, Garage/Aircraft Select) remain.
 
 Read in this order:
 
@@ -96,7 +96,8 @@ half is not**. This document is the handoff.
 ### Other screens
 
 - Game Mode Select, Pause, Results: built and captured.
-- **Still missing:** Settings, Friend Lobby, Garage / Aircraft Select (the existing
+- **Settings** is built and wired (Build Settings + Main Menu route).
+- **Still missing:** Friend Lobby and Garage / Aircraft Select (the existing
   `Garage.unity` is the older layout, not the owner reference).
 
 ### Tests / verification (2026-12-06)
@@ -239,12 +240,10 @@ hangar frame, jet and UI. Do not use Endfield art, logos or text.
 
 Build in the existing grammar and re-use `MenuSceneBuilder` patterns:
 
-1. **Settings** — left tabs GRAPHICS / AUDIO / CONTROLS / GAMEPLAY / ACCESSIBILITY; right
-   rows with `< >` arrows; `Esc BACK`, `APPLY`; PlayerPrefs only; do not touch
-   `ProjectSettings` at runtime.
-2. **Friend Lobby** — room name/code, player list with ready states, course card
-   (`CANYON CIRCUIT`, 3 LAPS), invite/start.
-3. **Garage / Aircraft Select** — aircraft hero in a dark hangar, left thumbnail strip,
+1. **Settings — DONE 2026-12-06**: `SettingsScreen` / `Settings.unity`, five tabs,
+   focusable value rows, PlayerPrefs, Apply/Back; in Build Settings; Main Menu route wired.
+2. **Friend Lobby** — deferred; currently a not-wired toast.
+3. **Garage / Aircraft Select** - aircraft hero in a dark hangar, left thumbnail strip,
    Akari portrait crop at right, `KESTREL-07 /// INTERCEPTOR`, speed/handling/drift,
    livery swatches, `Esc BACK` / `SELECT`.
 
@@ -426,8 +425,9 @@ saved scene; only rebuild if you have memory headroom.
 > the owner's `Railing.glb`, a standing platform under Akari, the existing standing pose
 > with planted feet, no rail lean, and a cleaned light set. The owner's reference is at
 > `docs/reference/main-menu-owner.png`; the current capture is
-> `docs/mocks/mainmenu-1080.png`. **Next: build Settings, Friend Lobby and Garage/Aircraft
-> Select.** Then rerun `VerifyMainMenu`, menu smoke and EditMode tests on a stable host.
+> `docs/mocks/mainmenu-1080.png`. Settings is wired and in Build Settings. **Next: build
+> Friend Lobby and Garage/Aircraft Select.** Then rerun `VerifyMainMenu`, menu smoke and
+> EditMode tests on a stable host.
 > Do not rebuild the full Main Menu if the host is memory-tight; use
 > `CanyonHeatSceneBuilder.TuneBackground` / `TunePilot`. No Endfield assets, no RPG stats,
 > no new hues; keep the UI sharp and unchanged. Commit only intentional files.

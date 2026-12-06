@@ -10,6 +10,7 @@ namespace Sora.UI
         public const string CharacterSelect = "CharacterSelect";
         public const string Garage = "Garage";
         public const string Results = "Results";
+        public const string Settings = "Settings";
         public const string Race = "FlightTest";
 
         public static bool CanLoad(string sceneName)

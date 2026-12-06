@@ -175,7 +175,7 @@ namespace Sora.UI
                 ("GARAGE", MenuNav.Garage),
                 ("CHARACTERS", MenuNav.CharacterSelect),
                 ("RESULTS", MenuNav.Results),
-                ("SETTINGS", (string)null),
+                ("SETTINGS", MenuNav.Settings),
                 ("QUIT", (string)null)
             };
 

@@ -13,6 +13,9 @@ namespace Sora.UI
         static RosterDefinition _roster;
         static int _selected = -1;
 
+        /// <summary>Scene to return to when leaving a secondary menu such as Settings.</summary>
+        public static string ReturnScene = MenuNav.MainMenu;
+
         public static RosterDefinition Roster
         {
             get

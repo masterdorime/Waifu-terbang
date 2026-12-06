@@ -30,6 +30,7 @@ namespace Sora.UI.EditorTools
         const string CharacterSelectPath = ScenesDir + "/CharacterSelect.unity";
         const string GaragePath = ScenesDir + "/Garage.unity";
         const string ResultsPath = ScenesDir + "/Results.unity";
+        const string SettingsPath = ScenesDir + "/Settings.unity";
         const string PilotModelPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
         const string PilotTextureDir = "Assets/_Project/UI/Models/AnimeGirl/Textures";
         const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
@@ -57,6 +58,7 @@ namespace Sora.UI.EditorTools
             BuildCharacterSelect();
             BuildGarage();
             BuildResults();
+            BuildSettings();
             RebuildBuildSettings();
 
             AssetDatabase.SaveAssets();
@@ -154,6 +156,23 @@ namespace Sora.UI.EditorTools
             Debug.Log("[Sora] PauseMenu built.");
         }
 
+        [MenuItem("Sora/Build/UI Settings Only")]
+        public static void BuildSettingsOnly()
+        {
+            if (!EnsureTmpEssentials())
+            {
+                Debug.LogError("[Sora] TMP Essential Resources are missing. Settings was not built.");
+                return;
+            }
+            EnsureFolders();
+            EnsureFonts();
+            BuildSettings();
+            RebuildBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Sora] Settings built.");
+        }
+
         [MenuItem("Sora/Build/UI Main Menu Only")]
         public static void BuildMainMenuOnly()
         {
@@ -171,6 +190,7 @@ namespace Sora.UI.EditorTools
             BuildCharacterSelect();
             BuildGarage();
             BuildResults();
+            BuildSettings();
             RebuildBuildSettings();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -694,6 +714,9 @@ namespace Sora.UI.EditorTools
         static void BuildGarage() =>
             BuildScene<GarageScreen>(GaragePath, MenuBackdrop.BackdropMode.Hangar);
 
+        static void BuildSettings() =>
+            BuildOverlayScene<SettingsScreen>(SettingsPath);
+
         static void BuildResults() =>
             BuildOverlayScene<ResultsScreen>(ResultsPath);
 
@@ -744,6 +767,7 @@ namespace Sora.UI.EditorTools
                 CharacterSelectPath,
                 GaragePath,
                 ResultsPath,
+                SettingsPath,
                 PauseMenuPath
             };
 

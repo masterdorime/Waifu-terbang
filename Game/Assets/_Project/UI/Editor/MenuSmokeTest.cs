@@ -24,7 +24,8 @@ namespace Sora.UI.EditorTools
             "Assets/_Project/Scenes/PauseMenu.unity",
             "Assets/_Project/Scenes/CharacterSelect.unity",
             "Assets/_Project/Scenes/Garage.unity",
-            "Assets/_Project/Scenes/Results.unity"
+            "Assets/_Project/Scenes/Results.unity",
+            "Assets/_Project/Scenes/Settings.unity"
         };
 
         [MenuItem("Sora/UI/EditMode Build Smoke")]
