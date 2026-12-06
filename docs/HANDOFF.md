@@ -45,18 +45,19 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
 
 - Added `Menu Catwalk`: deck, posts, top/mid rails, kick plate, hazard base, rail glint and
   a thin top-rail highlight, built in `CanyonHeatSceneBuilder.ApplyMenuCatwalk`.
-- Akari is now **4.0 m**, settled into the pose, with her right hand solved onto the top
-  rail and her left foot raised/crossed. `MenuPilotIdle` owns a two-bone IK solver and a
-  world-space torso lean; breath, hair and blink still run; `ApplyForCapture` still poses
-  the edit-mode capture.
+- Akari is now **4.2 m** (about 75% of the 1080 frame), settled into the pose, with her
+  right hand solved onto the top rail and her left foot raised/crossed. `MenuPilotIdle`
+  owns a two-bone IK solver and a world-space torso lean; breath, hair and blink still
+  run; `ApplyForCapture` still poses the edit-mode capture.
 - Fixed the blue orb by deleting stale generated wall lights and naming regenerated
   wall/catwalk spots so they do not accumulate on repeated tunes.
 - The 1080/720 captures are updated in `docs/mocks/`.
 - Remaining Main Menu polish: bay door still dark; residual floor shadow band; red pylon
   artifact under the MiG (asset issue); MiG-35 vs `KESTREL-07` naming.
-- Verification note: this pass compiled and captured, but the host/server restarted while
-  opening the scene for `VerifyMainMenu`; rerun the commands in
-  `docs/NEXT_AGENT_TASK.md` on a stable host.
+- Verification: `VerifyMainMenu` passed and `MenuSmokeTest.EditModeBuild` passed on the
+  committed scene. The EditMode test runner exited without a result XML on the unstable
+  host retry; the last completed run was 28/28. Rerun the command in
+  `docs/NEXT_AGENT_TASK.md` when convenient.
 - Remaining screens: Settings, Friend Lobby, Garage/Aircraft Select.
 
 ---

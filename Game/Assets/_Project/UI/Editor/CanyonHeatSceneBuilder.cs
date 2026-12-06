@@ -53,7 +53,7 @@ namespace Sora.UI.EditorTools
                 return;
             }
 
-            FitTo(pilot, 4.0f, true, new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
+            FitTo(pilot, 4.2f, true, new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
             pilot.transform.rotation = Quaternion.Euler(3f, 180f, 0f);
             pilot.transform.position += Vector3.down * 0.35f;
             AttachPilotPose(pilot);
@@ -537,7 +537,7 @@ namespace Sora.UI.EditorTools
             var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
             pilot.name = "Akari";
             ApplyPilotMaterials(pilot);
-            FitTo(pilot, hangarInterior ? 4.0f : 2.4f, true,
+            FitTo(pilot, hangarInterior ? 4.2f : 2.4f, true,
                 new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
             if (hangarInterior)
             {

@@ -61,9 +61,10 @@ half is not**. This document is the handoff.
   - `docs/mocks/mainmenu-720.png`
 - **Reference pass 2026-12-06:** a procedural **Menu Catwalk** now sits between the
   camera and Akari: deck, posts, top/mid rails, kick plate, hazard base, rail glint and a
-  thin top-rail highlight. Akari is scaled to **4.0 m** and settled into the pose; her
-  right hand is solved onto the top rail with a two-bone IK target, the left foot is
-  raised/crossed, and the torso has a world-space lean. The head is turned to camera.
+  thin top-rail highlight. Akari is scaled to **4.2 m** (about 75% of the 1080 frame) and
+  settled into the pose; her right hand is solved onto the top rail with a two-bone IK
+  target, the left foot is raised/crossed, and the torso has a world-space lean. The head
+  is turned to camera.
 - The **blue specular orb is fixed**: stale generated `Hangar Wall Wash Cool` lights were
   being left in the scene by repeated tunes. `RemoveByName` now clears generated wall
   lights before rebuilding; the wall lamps/floor fill are re-added once, and wall/catwalk
@@ -94,12 +95,11 @@ half is not**. This document is the handoff.
 
 ### Tests / verification (2026-12-06)
 
-- Before this reference pass: EditMode **28/28 passed**, `VerifyMainMenu` passed,
-  `MenuSmokeTest.EditModeBuild` passed.
-- This pass compiled and produced the 1080/720 captures. The verification process was
-  interrupted by a host/server restart while opening the scene; rerun the commands below
-  on a stable host. `VerifyMainMenu` now asserts the `Menu Catwalk` (≥20 renderers) and
-  Akari's world height (≥3.2 m), so it is a real gate for this pass.
+- `CanyonHeatSceneBuilder.VerifyMainMenu`: **passed** on the committed scene (asserts the
+  `Menu Catwalk` with ≥20 renderers and Akari world height ≥3.2 m).
+- `MenuSmokeTest.EditModeBuild`: **passed** (`EDITMODE PASS fonts=True pilots=4`).
+- EditMode suite: last completed run was **28/28** before this pass; the runner exited
+  without producing a result XML during the unstable-host retry. Rerun the command below.
 - UI has no NUnit assembly; use `MenuSmokeTest.EditModeBuild` and
   `CanyonHeatSceneBuilder.VerifyMainMenu`.
 - A full `BuildMainMenu` previously hit host OOM. The saved scene was tuned in place
@@ -397,7 +397,7 @@ saved scene; only rebuild if you have memory headroom.
 
 - [x] Foreground catwalk/rail is in `MainMenu.unity`, with posts, top/mid rails, kick
       plate, hazard base, deck and a top-rail highlight.
-- [x] Akari is reference-scale (≈71% of the 1080 frame), centre-left, with her right hand
+- [x] Akari is reference-scale (≈75% of the 1080 frame), centre-left, with her right hand
       on the top rail; head/feet in frame; no clipping.
 - [x] The pose is a hand-pose + two-bone IK lean; breath/hair/blink still run and
       `ApplyForCapture` still poses the capture.
