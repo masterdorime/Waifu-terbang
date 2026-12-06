@@ -36,10 +36,12 @@ public static class FlightSceneBuilder
     [MenuItem("Sora/Build/Circuit (long track)")]
     public static void BuildCircuit() =>
         Build(CircuitPath, CourseShape.Circuit, radius: 600f, straight: 0f,
-              halfWidth: 55f, wallHeight: 140f,
+              halfWidth: 30f, wallHeight: 140f,
               circuit: Scaled(Waypoints, LayoutScale),
               heights: Scaled(Heights, LayoutScale),
-              sections: Sections);
+              sections: Sections,
+              // Tarnow is already flyable; keep its corners as they are.
+              relaxWindow: 4, relaxRounds: 120, relaxMaxDrift: 120f, relaxTargetRadius: 80f);
 
     /// <summary>
     /// Second circuit: the Brazillian Grand Prix layout, ~12.5 km. Same compiler and theme as
@@ -48,27 +50,28 @@ public static class FlightSceneBuilder
     [MenuItem("Sora/Build/Brazil GP Scene")]
     public static void BuildBrazil() =>
         Build(BrazilPath, CourseShape.Circuit, radius: 600f, straight: 0f,
-              halfWidth: 60f, wallHeight: 140f,
+              halfWidth: 30f, wallHeight: 42f,
               circuit: BrazilLayout.Waypoints, heights: BrazilLayout.Heights,
               sections: BrazilSections,
               // The Brazilian circuit is the sky archipelago: low banks, visible fences,
               // floating islands and a cloud sea instead of rock walls and a plateau.
               theme: CourseTheme.Sky,
-              // The source nodes are dense and uneven, so a cusp survives a narrow blur.
-              // The drift budget scales with the layout, or a longer track cannot be smoothed.
-              relaxWindow: 12, relaxRounds: 120, relaxMaxDrift: 260f, relaxTargetRadius: 150f);
+              // Only fix true cusps. Every flyable corner is left where the author drew it and
+              // the corridor narrows to fit instead — 99 turns survive, and the hairpins are
+              // genuinely tight rather than widened into sweeps.
+              relaxWindow: 6, relaxRounds: 200, relaxMaxDrift: 60f, relaxTargetRadius: 18f);
 
     /// <summary>
     /// Section rhythm for the 12.5 km lap. Percentages are of this circuit's perimeter.
     /// </summary>
     static readonly CourseSection[] BrazilSections =
     {
-        new CourseSection { start = 0.00f, end = 0.06f, halfWidth = 130f, wallHeight = 70f },
-        new CourseSection { start = 0.30f, end = 0.40f, halfWidth = 150f, wallHeight = 62f },
-        new CourseSection { start = 0.55f, end = 0.61f, halfWidth = 34f,  wallHeight = 200f },
-        new CourseSection { start = 0.68f, end = 0.74f, halfWidth = 55f,  wallHeight = 62f, roof = true },
-        new CourseSection { start = 0.78f, end = 0.86f, halfWidth = 38f,  wallHeight = 180f },
-        new CourseSection { start = 0.90f, end = 0.97f, halfWidth = 125f, wallHeight = 72f }
+        new CourseSection { start = 0.00f, end = 0.06f, halfWidth = 55f, wallHeight = 42f },
+        new CourseSection { start = 0.30f, end = 0.40f, halfWidth = 60f, wallHeight = 42f },
+        new CourseSection { start = 0.55f, end = 0.61f, halfWidth = 22f, wallHeight = 42f },
+        new CourseSection { start = 0.68f, end = 0.74f, halfWidth = 26f, wallHeight = 42f },
+        new CourseSection { start = 0.78f, end = 0.86f, halfWidth = 24f, wallHeight = 42f },
+        new CourseSection { start = 0.90f, end = 0.97f, halfWidth = 50f, wallHeight = 42f }
     };
 
     /// <summary>

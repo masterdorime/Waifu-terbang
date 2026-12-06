@@ -485,7 +485,7 @@ namespace Sora.Gameplay
             // then smooth the cap so the track narrows into tight corners instead of snapping.
             float[] radius = WindowRadius(_samples, 6);
             for (int i = 0; i < segs; i++)
-                _halfWidth[i] = Mathf.Min(_halfWidth[i], Mathf.Max(radius[i] * 0.7f, 38f));
+                _halfWidth[i] = Mathf.Min(_halfWidth[i], Mathf.Max(radius[i] * 0.7f, 8f));
 
             SmoothCircular(_halfWidth, 6);
             SmoothCircular(_halfWidth, 6);
@@ -525,46 +525,160 @@ namespace Sora.Gameplay
             var original = new Vector3[n];
             for (int i = 0; i < n; i++) original[i] = dense[i];
 
-            var tmp = new Vector3[n];
+            var next = new Vector3[n];
             var prev = new Vector3[n];
+            int k = Mathf.Clamp(window, 1, 8);
 
             for (int round = 0; round < maxRounds; round++)
             {
                 for (int i = 0; i < n; i++) prev[i] = dense[i];
 
+                bool movedAny = false;
+
                 for (int i = 0; i < n; i++)
                 {
+                    int a = ((i - k) % n + n) % n;
+                    int c = (i + k) % n;
+
+                    // Wide enough already: leave it exactly where the author put it. This is
+                    // the whole difference from a blur — untouched corners keep the turn count.
+                    if (CornerRadius(dense[a], dense[i], dense[c]) >= targetRadius)
+                    {
+                        next[i] = dense[i];
+                        continue;
+                    }
+
+                    int p = ((i - 1) % n + n) % n;
+                    int q = (i + 1) % n;
+
+                    // A wide local average: corner cutting toward the immediate neighbours
+                    // cannot bridge a 4 m cusp at 2.4 m sample spacing, it just stalls. The
+                    // kernel is only applied where the radius is too small, so wide corners
+                    // keep their exact authored shape.
+                    int w = Mathf.Clamp(k * 2, 2, 16);
                     Vector3 sum = Vector3.zero;
-                    for (int k = -window; k <= window; k++)
-                        sum += dense[((i + k) % n + n) % n];
-                    tmp[i] = sum / (2 * window + 1);
+                    for (int j = -w; j <= w; j++)
+                        sum += dense[((i + j) % n + n) % n];
+
+                    Vector3 smoothed = sum / (2 * w + 1);
+                    next[i] = Vector3.Lerp(dense[i], smoothed, 0.6f);
+                    movedAny = true;
                 }
 
-                for (int i = 0; i < n; i++) dense[i] = tmp[i];
+                for (int i = 0; i < n; i++) dense[i] = next[i];
 
                 float moved = 0f;
                 for (int i = 0; i < n; i++)
                     moved = Mathf.Max(moved, Vector3.Distance(original[i], dense[i]));
 
-                // Rounding a corner pulls its apex inward by roughly 0.4 of the new radius.
-                // Past the drift budget the blur has stopped rounding corners and started
-                // shrinking the circuit, so the pass is undone and the loop stops. Without
-                // this the lap collapsed from 7.1 km to 4.5 km and still had 46 m corners.
+                // Past the drift budget it has stopped rounding corners and started redrawing
+                // the circuit: undo the pass and stop.
                 if (moved > maxDrift)
                 {
                     for (int i = 0; i < n; i++) dense[i] = prev[i];
                     break;
                 }
 
-                if (MinRadius(dense, 6) >= targetRadius) break;
+                if (!movedAny) break;
             }
 
             drift = 0f;
             for (int i = 0; i < n; i++)
                 drift = Mathf.Max(drift, Vector3.Distance(original[i], dense[i]));
 
-            minRadius = MinRadius(dense, 6);
+            minRadius = 99999f;
+            for (int i = 0; i < n; i++)
+            {
+                int a = ((i - k) % n + n) % n;
+                int c = (i + k) % n;
+                minRadius = Mathf.Min(minRadius, CornerRadius(dense[a], dense[i], dense[c]));
+            }
+
             dense[n] = dense[0];
+        }
+
+        /// <summary>
+        /// Corner radius from the turn angle between two segments. The circumradius formula
+        /// fails here: a 180 degree reversal and a straight line both have zero triangle area,
+        /// so a cusp reads as infinitely wide and is never rounded.
+        /// </summary>
+        static float CornerRadius(Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 v1 = b - a;
+            Vector3 v2 = c - b;
+
+            float l1 = v1.magnitude;
+            float l2 = v2.magnitude;
+            if (l1 < 1e-4f || l2 < 1e-4f) return 99999f;
+
+            float angle = Vector3.Angle(v1, v2) * Mathf.Deg2Rad;
+            if (angle < 1e-4f) return 99999f;
+
+            return (0.5f * (l1 + l2)) / angle;
+        }
+
+        /// <summary>
+        /// Counts distinct corners on the baked path, measured the same way as the hand count:
+        /// a run of turning samples (gaps of two allowed) whose total turn reaches 20 degrees.
+        /// Printed in the build log so "how many turns" is never a guess.
+        /// </summary>
+        static int CountTurns(Sample[] samples, out float tightest)
+        {
+            int n = samples == null ? 0 : samples.Length;
+            tightest = 99999f;
+            if (n < 8) return 0;
+
+            int corners = 0;
+            int i = 0;
+            const float turnThreshold = 1.9f;   // deg per 10 m ~= a 300 m radius
+
+            while (i < n)
+            {
+                if (Mathf.Abs(TurnRate(samples, i)) < turnThreshold) { i++; continue; }
+
+                float sum = 0f;
+                int gap = 0;
+                int j = i;
+
+                while (j < n)
+                {
+                    float rate = TurnRate(samples, j);
+
+                    if (Mathf.Abs(rate) >= turnThreshold)
+                    {
+                        gap = 0;
+                        sum += rate;
+                        float radius = 10f / (Mathf.Abs(rate) * Mathf.Deg2Rad);
+                        if (radius < tightest) tightest = radius;
+                    }
+                    else if (++gap > 2) break;
+
+                    j++;
+                }
+
+                if (Mathf.Abs(sum) >= 20f) corners++;
+                i = Mathf.Max(j, i + 1);
+            }
+
+            return corners;
+        }
+
+        static float TurnRate(Sample[] s, int i)
+        {
+            int n = s.Length;
+            Vector3 a = s[(i - 1 + n) % n].position;
+            Vector3 b = s[i].position;
+            Vector3 c = s[(i + 1) % n].position;
+
+            Vector3 v1 = b - a;
+            Vector3 v2 = c - b;
+
+            float cross = v1.x * v2.z - v1.z * v2.x;
+            float dot = v1.x * v2.x + v1.z * v2.z;
+            float angle = Mathf.Atan2(cross, dot) * Mathf.Rad2Deg;
+
+            float segment = 0.5f * (v1.magnitude + v2.magnitude);
+            return angle * (10f / Mathf.Max(segment, 0.01f));
         }
 
         /// <summary>Smallest corner radius anywhere on a closed polyline, measured over a window.</summary>
@@ -607,12 +721,7 @@ namespace Sora.Gameplay
                 Vector3 b = samples[i].position;
                 Vector3 c = samples[((i + k) % n + n) % n].position;
 
-                float la = Vector3.Distance(a, b);
-                float lb = Vector3.Distance(b, c);
-                float lc = Vector3.Distance(a, c);
-
-                float area2 = Mathf.Abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
-                radii[i] = area2 < 1e-3f ? 99999f : (la * lb * lc) / (2f * area2);
+                radii[i] = CornerRadius(a, b, c);
             }
 
             return radii;
@@ -710,6 +819,10 @@ namespace Sora.Gameplay
             int segs = Mathf.Max(48, segments);
             BuildSamples(segs);
             BuildSections(segs);
+
+            float tightestTurn;
+            int turns = CountTurns(_samples, out tightestTurn);
+            Debug.Log($"[Sora] layout: {turns} turns, tightest radius {tightestTurn:0} m");
 
             var verts = new List<Vector3>(segs * 16);
             var colors = new List<Color>(segs * 16);
@@ -1160,7 +1273,7 @@ namespace Sora.Gameplay
             int n = _samples.Length;
             if (n == 0) return;
 
-            int stride = Mathf.Max(4, n / 140);
+            int stride = Mathf.Max(6, n / 70);
             const float postHeight = 48f;
 
             for (int i = 0; i < n; i += stride)
@@ -1178,15 +1291,17 @@ namespace Sora.Gameplay
                     Vector3 b = t.position + t.lateral * (sign * edgeB);
 
                     AddBox(verts, subs[SubGateBeam], a + Vector3.up * (postHeight * 0.5f),
-                           s.tangent * 1.8f, Vector3.up * postHeight, s.lateral * 1.8f);
+                           s.tangent * 1.2f, Vector3.up * postHeight, s.lateral * 1.2f);
 
-                    foreach (float rail in new[] { 14f, 28f, 42f })
+                    // Only two rails: one on the bank top and one overhead. Beams at eye level
+                    // (14/28/42 m) cut straight across the chase view.
+                    foreach (float rail in new[] { 8f, 44f })
                     {
                         Vector3 ra = a + Vector3.up * rail;
                         Vector3 rb = b + Vector3.up * rail;
 
                         AddBox(verts, subs[SubChevron], (ra + rb) * 0.5f,
-                               rb - ra, Vector3.up * 1.1f, s.lateral * 0.7f);
+                               rb - ra, Vector3.up * 0.7f, s.lateral * 0.45f);
                     }
                 }
             }
