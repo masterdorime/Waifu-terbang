@@ -31,6 +31,7 @@ namespace Sora.UI.EditorTools
         const string GaragePath = ScenesDir + "/Garage.unity";
         const string ResultsPath = ScenesDir + "/Results.unity";
         const string SettingsPath = ScenesDir + "/Settings.unity";
+        const string MusicPath = ScenesDir + "/Music.unity";
         const string PilotModelPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
         const string PilotTextureDir = "Assets/_Project/UI/Models/AnimeGirl/Textures";
         const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
@@ -59,6 +60,7 @@ namespace Sora.UI.EditorTools
             BuildGarage();
             BuildResults();
             BuildSettings();
+            BuildMusic();
             RebuildBuildSettings();
 
             AssetDatabase.SaveAssets();
@@ -173,6 +175,23 @@ namespace Sora.UI.EditorTools
             Debug.Log("[Sora] Settings built.");
         }
 
+        [MenuItem("Sora/Build/UI Local Music Only")]
+        public static void BuildMusicOnly()
+        {
+            if (!EnsureTmpEssentials())
+            {
+                Debug.LogError("[Sora] TMP Essential Resources are missing. Music was not built.");
+                return;
+            }
+            EnsureFolders();
+            EnsureFonts();
+            BuildMusic();
+            RebuildBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Sora] Local Music built.");
+        }
+
         [MenuItem("Sora/Build/UI Main Menu Only")]
         public static void BuildMainMenuOnly()
         {
@@ -191,6 +210,7 @@ namespace Sora.UI.EditorTools
             BuildGarage();
             BuildResults();
             BuildSettings();
+            BuildMusic();
             RebuildBuildSettings();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -717,6 +737,9 @@ namespace Sora.UI.EditorTools
         static void BuildSettings() =>
             BuildOverlayScene<SettingsScreen>(SettingsPath);
 
+        static void BuildMusic() =>
+            BuildOverlayScene<MusicScreen>(MusicPath);
+
         static void BuildResults() =>
             BuildOverlayScene<ResultsScreen>(ResultsPath);
 
@@ -769,6 +792,7 @@ namespace Sora.UI.EditorTools
                 GaragePath,
                 ResultsPath,
                 SettingsPath,
+                MusicPath,
                 PauseMenuPath
             };
 

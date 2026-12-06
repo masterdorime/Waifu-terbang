@@ -28,5 +28,6 @@ namespace Sora.Audio
         public string id;
         public float startedAt;
         public bool protectedVoice;   // loops must not be stolen by one-shots
+        public AudioBus bus;
     }
 }

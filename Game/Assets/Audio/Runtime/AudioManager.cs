@@ -22,10 +22,14 @@ namespace Sora.Audio
         readonly Dictionary<AudioBus, AudioMixerGroup> _groups = new Dictionary<AudioBus, AudioMixerGroup>();
         readonly Dictionary<string, float> _lastPlayed = new Dictionary<string, float>();
         readonly Dictionary<AudioBus, float> _fallbackGain = new Dictionary<AudioBus, float>();
+        readonly HashSet<AudioBus> _warnedBuses = new HashSet<AudioBus>();
 
         public AudioEventLibrary Library => library;
         public AudioMixer Mixer => mixer;
         public bool HasMixer => mixer != null;
+
+        public AudioMixerGroup GroupFor(AudioBus bus)
+            => _groups.TryGetValue(bus, out var group) ? group : null;
 
         public void Initialize()
         {
@@ -80,13 +84,34 @@ namespace Sora.Audio
 
         public void SetBusVolume(AudioBus bus, float linear)
         {
-            _fallbackGain[bus] = Mathf.Clamp01(linear);
+            linear = Mathf.Clamp01(linear);
+            float old = _fallbackGain.TryGetValue(bus, out var g) ? g : 1f;
+
+            bool mixerOk = false;
             if (mixer != null)
-                mixer.SetFloat(bus + "Volume", AudioSettingsStore.LinearToDb(linear));
+                mixerOk = mixer.SetFloat(bus + "Volume", AudioSettingsStore.LinearToDb(linear));
+
+            _fallbackGain[bus] = mixerOk ? 1f : linear;
+
+            if (!mixerOk && _warnedBuses.Add(bus))
+                Debug.LogWarning("[SoraAudio] Mixer parameter " + bus + "Volume not writable; using source-gain fallback.");
+
+            if (!mixerOk && Mathf.Abs(old - linear) > 0.0001f)
+            {
+                float ratio = linear / Mathf.Max(old, 0.0001f);
+                for (int i = 0; i < _sources.Count; i++)
+                {
+                    var src = _sources[i];
+                    if (!src.isPlaying) continue;
+                    var v = src.GetComponent<AudioVoice>();
+                    if (v != null && v.bus == bus)
+                        src.volume = Mathf.Clamp01(src.volume * ratio);
+                }
+            }
         }
 
         float BusGain(AudioBus bus)
-            => HasMixer ? 1f : (_fallbackGain.TryGetValue(bus, out var g) ? g : 1f);
+            => _fallbackGain.TryGetValue(bus, out var g) ? g : 1f;
 
         public AudioHandle Play(string id, Vector3? position = null,
                                 float volumeScale = 1f, float pitchScale = 1f)
@@ -119,6 +144,7 @@ namespace Sora.Audio
             voice.id = id;
             voice.startedAt = now;
             voice.protectedVoice = e.loop;
+            voice.bus = e.bus;
 
             src.clip = e.clip;
             src.loop = e.loop;

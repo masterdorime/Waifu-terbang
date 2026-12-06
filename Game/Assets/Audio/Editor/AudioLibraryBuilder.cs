@@ -60,7 +60,6 @@ namespace Sora.Audio.EditorTools
             AddFolder(lib, "Assets/Audio/Racing", AudioBus.RacingSFX);
             AddFolder(lib, "Assets/Audio/UI", AudioBus.UI);
             AddFolder(lib, "Assets/Audio/Environment", AudioBus.Environment);
-            AddFolder(lib, "Assets/Audio/Music", AudioBus.Music);
 
             lib.entries.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
             lib.Rebuild();

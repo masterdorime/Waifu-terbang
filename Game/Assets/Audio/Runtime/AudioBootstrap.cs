@@ -19,8 +19,11 @@ namespace Sora.Audio
             go.AddComponent<AudioManager>();          // Awake initializes the pool
             go.AddComponent<EnvironmentAudioController>();
             go.AddComponent<MusicController>();
+            go.AddComponent<MusicOverlay>();
             go.AddComponent<RaceAudioController>();
             go.AddComponent<AudioSettingsController>();
+            go.AddComponent<AudioSettingsOverlay>();
+            go.AddComponent<SceneAudioBinder>();
 
             var runner = Object.FindFirstObjectByType<SimRunner>();
             if (runner != null)

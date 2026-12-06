@@ -16,6 +16,9 @@ namespace Sora.UI
         /// <summary>Scene to return to when leaving a secondary menu such as Settings.</summary>
         public static string ReturnScene = MenuNav.MainMenu;
 
+        /// <summary>Scene to return to after the Local Music screen.</summary>
+        public static string MusicReturnScene = MenuNav.MainMenu;
+
         public static RosterDefinition Roster
         {
             get

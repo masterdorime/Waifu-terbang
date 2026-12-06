@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Sora.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,6 +20,8 @@ namespace Sora.UI
             public int Index;
             public string Key;
             public TMP_Text ValueText;
+            public AudioBus? AudioBus;
+            public bool IsMute;
 
             public string Value => Values[Mathf.Clamp(Index, 0, Values.Length - 1)];
         }
@@ -31,7 +34,7 @@ namespace Sora.UI
         static readonly string[][] TabLabels =
         {
             new[] { "RESOLUTION", "QUALITY", "V-SYNC", "FPS LIMIT", "SHADOWS", "RENDER SCALE" },
-            new[] { "MASTER VOLUME", "MUSIC", "SFX", "VOICE", "MUTE ON FOCUS" },
+            new[] { "MASTER", "MUSIC", "UI", "RACING SFX", "ENVIRONMENT", "AIRCRAFT", "DRIFT & BOOST", "MUTE ALL" },
             new[] { "STEERING", "THROTTLE", "INVERT Y", "VIBRATION", "DEADZONE" },
             new[] { "DIFFICULTY", "ASSISTS", "RACING LINE", "LAPS", "GHOST" },
             new[] { "UI SCALE", "SUBTITLES", "COLORBLIND MODE", "REDUCED MOTION", "SCREEN SHAKE" }
@@ -50,10 +53,13 @@ namespace Sora.UI
             },
             new[]
             {
-                new[] { "0", "25", "50", "75", "100" },
-                new[] { "0", "25", "50", "75", "100" },
-                new[] { "0", "25", "50", "75", "100" },
-                new[] { "0", "25", "50", "75", "100" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+                new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
                 new[] { "OFF", "ON" }
             },
             new[]
@@ -88,16 +94,24 @@ namespace Sora.UI
         int _tabIndex;
         RectTransform _rowsRoot;
         MenuButton _apply;
+        MenuButton _musicButton;
         TMP_Text _sectionText;
 
         protected override void Build()
         {
+            AudioSettingsStore.Load();
             BuildBackground();
             BuildHeader();
             BuildTabs();
             BuildApply();
             BuildFooter();
             BuildFrame();
+        }
+
+        protected override void OnScreenReady()
+        {
+            AudioSettingsStore.Load();
+            AudioSettingsStore.Apply(AudioManager.Instance);
         }
 
         protected override void OnHorizontal(int direction)
@@ -119,6 +133,13 @@ namespace Sora.UI
                 ? MenuNav.MainMenu
                 : MenuSession.ReturnScene;
             Navigate(destination);
+        }
+
+        void OpenMusic()
+        {
+            MenuSession.MusicReturnScene = MenuSession.ReturnScene;
+            MenuSession.ReturnScene = MenuNav.Settings;
+            Navigate(MenuNav.Music);
         }
 
         void SetTab(int index)
@@ -236,6 +257,7 @@ namespace Sora.UI
 
             for (int i = 0; i < _tabButtons.Count; i++) Focus.Add(_tabButtons[i]);
             for (int i = 0; i < _rows.Count; i++) Focus.Add(_rowButtons[i]);
+            if (_musicButton != null) Focus.Add(_musicButton);
             if (_apply != null) Focus.Add(_apply);
             Focus.SetIndex(_tabButtons.Count);
         }
@@ -255,6 +277,31 @@ namespace Sora.UI
                 Index = Mathf.Clamp(PlayerPrefs.GetInt(key, 0), 0, values.Length - 1),
                 Key = key
             };
+
+            if (_tabIndex == 1)
+            {
+                if (index == 7)
+                {
+                    row.IsMute = true;
+                    row.Index = AudioSettingsStore.Muted ? 1 : 0;
+                }
+                else
+                {
+                    row.AudioBus = index switch
+                    {
+                        0 => AudioBus.Master,
+                        1 => AudioBus.Music,
+                        2 => AudioBus.UI,
+                        3 => AudioBus.RacingSFX,
+                        4 => AudioBus.Environment,
+                        5 => AudioBus.Aircraft,
+                        _ => AudioBus.DriftBoost
+                    };
+                    row.Index = Mathf.Clamp(
+                        Mathf.RoundToInt(AudioSettingsStore.Get(row.AudioBus.Value) * 10f),
+                        0, 10);
+                }
+            }
 
             float y = 716f - index * 64f;
             var rt = UiFactory.AddRect(_rowsRoot, "Row" + index, Vector2.zero, Vector2.zero,
@@ -292,20 +339,61 @@ namespace Sora.UI
             var row = _rows[index];
             row.Index = (row.Index + direction + row.Values.Length) % row.Values.Length;
             row.ValueText.text = row.Value;
+
+            if (row.AudioBus.HasValue)
+            {
+                float value = row.Index / 10f;
+                AudioSettingsStore.Set(row.AudioBus.Value, value);
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.SetBusVolume(row.AudioBus.Value, value);
+            }
+            else if (row.IsMute)
+            {
+                AudioSettingsStore.SetMuted(row.Index == 1);
+                AudioSettingsStore.Apply(AudioManager.Instance);
+            }
         }
 
         void BuildApply()
         {
+            _musicButton = AddFooterAction("LocalMusic", "LOCAL MUSIC",
+                new Vector2(1320f, 120f), new Vector2(280f, 56f), OpenMusic);
+            Focus.Add(_musicButton);
+
             _apply = MenuButtonFactory.Primary(transform, "Apply", "APPLY",
                 "06 // SYSTEM", "SAVE", new Vector2(1640f, 120f), new Vector2(220f, 64f),
                 Save);
             Focus.Add(_apply);
         }
 
+        MenuButton AddFooterAction(string name, string label, Vector2 position,
+            Vector2 size, System.Action action)
+        {
+            var rt = UiFactory.AddRect(transform, name, Vector2.zero, Vector2.zero,
+                Vector2.zero, position, size);
+            var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f),
+                0f, 0f, 0f, 0f);
+            var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f),
+                0f, 0f, 3f, size.y);
+            var text = Txt(rt, "Label", label, MenuFonts.BodySemi, 18f,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
+                18f, 16f, size.x - 36f, 24f, 1f);
+            var underline = Img(rt, "Underline", MenuTheme.Alpha(MenuTheme.S2, 0f),
+                18f, 6f, size.x - 36f, 2f);
+            var button = rt.gameObject.AddComponent<MenuButton>();
+            button.Configure(rt, text, null, null, marker, underline, bg,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), MenuTheme.Alpha(MenuTheme.A6, 1f),
+                MenuTheme.Alpha(MenuTheme.S2, 1f), action);
+            return button;
+        }
+
         void Save()
         {
             for (int i = 0; i < _rows.Count; i++)
                 PlayerPrefs.SetInt(_rows[i].Key, _rows[i].Index);
+
+            AudioSettingsStore.Save();
+            AudioSettingsStore.Apply(AudioManager.Instance);
             PlayerPrefs.Save();
             ShowToast("SETTINGS SAVED");
         }

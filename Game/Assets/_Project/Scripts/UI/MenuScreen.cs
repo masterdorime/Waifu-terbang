@@ -1,4 +1,5 @@
 using System.Collections;
+using Sora.Audio;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -67,6 +68,7 @@ namespace Sora.UI
         protected virtual void Start()
         {
             OnScreenReady();
+            UIAudioController.Menu();
             StartCoroutine(FadeIn());
         }
 
@@ -79,29 +81,38 @@ namespace Sora.UI
             {
                 case MenuCommand.Up:
                     Focus.Move(-1);
+                    UIAudioController.Nav();
                     break;
                 case MenuCommand.Down:
                     Focus.Move(1);
+                    UIAudioController.Nav();
                     break;
                 case MenuCommand.Left:
                     OnHorizontal(-1);
+                    UIAudioController.Nav();
                     break;
                 case MenuCommand.Right:
                     OnHorizontal(1);
+                    UIAudioController.Nav();
                     break;
                 case MenuCommand.Confirm:
+                    UIAudioController.Confirm();
                     Focus.Activate();
                     break;
                 case MenuCommand.Back:
+                    UIAudioController.Back();
                     OnBack();
                     break;
             }
 
-            if (Input.MouseMoved)
-                Focus.FocusAt(Input.MousePosition);
+            if (Input.MouseMoved && Focus.FocusAt(Input.MousePosition))
+                UIAudioController.Hover();
 
             if (Input.MousePressed && Focus.FocusAt(Input.MousePosition))
+            {
+                UIAudioController.Confirm();
                 Focus.Activate();
+            }
 
             if (_toastTimer <= 0f) return;
 
@@ -119,6 +130,7 @@ namespace Sora.UI
 
         protected static void QuitGame()
         {
+            UIAudioController.Leave();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -131,6 +143,7 @@ namespace Sora.UI
             _toast.text = message;
             _toast.color = MenuTheme.Alpha(MenuTheme.A6, 1f);
             _toastTimer = 1.6f;
+            UIAudioController.Notify();
         }
 
         protected void Navigate(string sceneName)
@@ -139,10 +152,12 @@ namespace Sora.UI
 
             if (!MenuNav.CanLoad(sceneName))
             {
+                UIAudioController.Deny();
                 ShowToast("NOT YET WIRED  //  " + sceneName.ToUpperInvariant());
                 return;
             }
 
+            UIAudioController.Leave();
             StartCoroutine(LoadRoutine(sceneName));
         }
 

@@ -53,6 +53,18 @@ namespace Sora.Audio
 
         public static void Save() => PlayerPrefs.Save();
 
+        public static void ResetToDefaults()
+        {
+            for (int i = 0; i < Values.Length; i++)
+            {
+                Values[i] = Defaults[i];
+                PlayerPrefs.SetFloat(Prefix + ((AudioBus)i), Values[i]);
+            }
+            Muted = false;
+            PlayerPrefs.SetInt(Prefix + "muted", 0);
+            PlayerPrefs.Save();
+        }
+
         public static void Apply(AudioManager manager)
         {
             if (manager == null) return;

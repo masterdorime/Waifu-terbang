@@ -11,6 +11,7 @@ namespace Sora.UI
         public const string Garage = "Garage";
         public const string Results = "Results";
         public const string Settings = "Settings";
+        public const string Music = "Music";
         public const string Brazil = "Brazil";
         public const string Race = "FlightTest";
 

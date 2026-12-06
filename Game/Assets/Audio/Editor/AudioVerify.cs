@@ -2,6 +2,7 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Audio;
+using System.IO;
 
 namespace Sora.Audio.EditorTools
 {
@@ -15,6 +16,15 @@ namespace Sora.Audio.EditorTools
                 "Assets/Audio/Resources/SoraAudioMixer.mixer");
 
             Debug.Log("[SoraVerify] library=" + (lib != null) + " mixer=" + (mixer != null));
+            if (mixer != null)
+            {
+                bool setOk = mixer.SetFloat("MasterVolume", -6f);
+                bool getOk = mixer.GetFloat("MasterVolume", out float v);
+                bool bogusGet = mixer.GetFloat("DefinitelyNotAParam", out float bv);
+                bool bogusSet = mixer.SetFloat("DefinitelyNotAParam", 0f);
+                Debug.Log("[SoraVerify] mixer SetFloat=" + setOk + " GetFloat=" + getOk + " value=" + v
+                          + " | bogus Get=" + bogusGet + " Set=" + bogusSet);
+            }
             if (lib == null) return;
 
             int nullClips = 0, loops = 0;
@@ -46,6 +56,20 @@ namespace Sora.Audio.EditorTools
                 var engine = mgr.PlayLoop("engine_mid", 0f);
                 Debug.Log("[SoraVerify] loop engine_mid -> " + (engine != null)
                           + " loop=" + (engine != null && engine.source.loop));
+
+                // custom music: copy, resolve, persist, clear
+                string sample = Path.GetFullPath("Assets/Audio/UI/ui_confirm.wav");
+                bool stored = CustomMusicService.Set(MusicState.Menu, sample);
+                string resolved = CustomMusicService.PathFor(MusicState.Menu);
+                bool exists = !string.IsNullOrEmpty(resolved) && File.Exists(resolved);
+                Debug.Log("[SoraVerify] custom music set=" + stored + " exists=" + exists
+                          + " file=" + (exists ? Path.GetFileName(resolved) : "none"));
+                CustomMusicService.Clear(MusicState.Menu);
+                Debug.Log("[SoraVerify] custom music cleared=" + !CustomMusicService.Has(MusicState.Menu));
+
+                Debug.Log("[SoraVerify] state mapping Circuit=" + MusicController.StateFor("Circuit")
+                          + " MainMenu=" + MusicController.StateFor("MainMenu")
+                          + " Results=" + MusicController.StateFor("Results"));
             }
             finally
             {

@@ -58,10 +58,12 @@ namespace Sora.Audio
 
         static void Set(AudioBus bus, float v)
         {
+            v = Mathf.Clamp01(v);
+            if (Mathf.Approximately(AudioSettingsStore.Get(bus), v)) return;
+
             AudioSettingsStore.Set(bus, v);
             if (AudioManager.Instance != null)
                 AudioManager.Instance.SetBusVolume(bus, v);
-            AudioSettingsStore.Save();
         }
     }
 }
