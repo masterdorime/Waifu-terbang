@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using Sora.Gameplay;
 using Sora.Sim;
@@ -181,6 +184,68 @@ public static class FlightSceneBuilder
         importer.SaveAndReimport();
     }
 
+    /// <summary>
+    /// Shadow range and HDR live on the URP asset, not the light. The default 50 m shadow
+    /// distance is invisible at 400 km/h, which is why shadows looked broken before.
+    /// </summary>
+    static void ConfigurePipeline()
+    {
+        var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (urp == null)
+        {
+            Debug.LogWarning("[Sora] no URP asset; shadows and HDR left at defaults");
+            return;
+        }
+
+        urp.shadowDistance = 340f;
+        urp.shadowCascadeCount = 4;
+        urp.supportsHDR = true;
+
+        EditorUtility.SetDirty(urp);
+        AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>
+    /// One global volume: ACES tone mapping, bloom, colour grading and a vignette. Saved as an
+    /// asset so it survives scene rebuilds and can be tuned by hand afterwards.
+    /// </summary>
+    static void AddPostProcessing()
+    {
+        const string dir = "Assets/_Project/Settings";
+        const string path = dir + "/SoraPost.asset";
+
+        Directory.CreateDirectory(dir);
+        if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(path) != null)
+            AssetDatabase.DeleteAsset(path);
+
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(profile, path);
+
+        var tone = profile.Add<Tonemapping>(true);
+        tone.mode.Override(TonemappingMode.ACES);
+
+        var grade = profile.Add<ColorAdjustments>(true);
+        grade.postExposure.Override(0.15f);
+        grade.contrast.Override(14f);
+        grade.saturation.Override(10f);
+        grade.colorFilter.Override(new Color(1f, 0.97f, 0.93f));
+
+        var bloom = profile.Add<Bloom>(true);
+        bloom.intensity.Override(0.55f);
+        bloom.threshold.Override(1.05f);
+        bloom.scatter.Override(0.65f);
+
+        var vignette = profile.Add<Vignette>(true);
+        vignette.intensity.Override(0.28f);
+        vignette.smoothness.Override(0.45f);
+
+        var go = new GameObject("Post");
+        var volume = go.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 1f;
+        volume.profile = profile;
+    }
+
     static void Build(string scenePath, CourseShape shape, float radius, float straight,
                       float halfWidth, float wallHeight, Vector2[] circuit = null,
                       float[] heights = null, CourseSection[] sections = null,
@@ -199,9 +264,18 @@ public static class FlightSceneBuilder
         var sunGo = new GameObject("Sun");
         var sun = sunGo.AddComponent<Light>();
         sun.type = LightType.Directional;
-        sun.intensity = 1.15f;
-        sun.color = new Color(1f, 0.93f, 0.82f);
+        sun.intensity = 1.65f;
+        sun.color = new Color(1f, 0.92f, 0.80f);
         sunGo.transform.rotation = Quaternion.Euler(42f, 28f, 0f);
+
+        // Real shadows are the difference between "coloured box" and "place": the sheltered
+        // wall falls away and the floor picks up the wall line.
+        sun.shadows = LightShadows.Soft;
+        sun.shadowStrength = 0.85f;
+        sun.shadowBias = 0.05f;
+        sun.shadowNormalBias = 0.4f;
+
+        ConfigurePipeline();
 
         // Fill light from the opposite quarter. A single sun leaves the whole near wall in
         // shade, which reads as a flat brown slab no matter how good the geometry is.
@@ -214,7 +288,8 @@ public static class FlightSceneBuilder
         fillGo.transform.rotation = Quaternion.Euler(28f, 205f, 0f);
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.55f, 0.55f, 0.55f);
+        // Ambient is the light that removes all the shadow. Half of it, so the sun can read.
+        RenderSettings.ambientLight = new Color(0.30f, 0.31f, 0.34f);
 
         // Gradient sky instead of one flat clear colour: mint overhead, pale haze at the
         // horizon, warm dust below it. A skybox is drawn without fog, so the bands survive
@@ -302,6 +377,10 @@ public static class FlightSceneBuilder
         cam.clearFlags = hasSky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.66f, 0.82f, 0.82f);   // fallback if the sky shader is missing
         cam.fieldOfView = 70f;
+
+        // URP cameras ignore volumes unless post-processing is switched on per camera, and the
+        // URP default is off.
+        cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         camGo.transform.position = course.SpawnPoint + Vector3.up * 5f - Vector3.forward * 17f;
 
         var chase = camGo.AddComponent<ChaseCamera>();
@@ -316,6 +395,8 @@ public static class FlightSceneBuilder
         var hud = camGo.AddComponent<DebugHud>();
         hud.runner = runner;
         hud.race = race;
+
+        AddPostProcessing();
 
         // ---- Save -----------------------------------------------------------
         System.IO.Directory.CreateDirectory(Application.dataPath + "/_Project/Scenes");
