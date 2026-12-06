@@ -27,8 +27,8 @@ namespace Sora.UI
 
         static readonly string[] Blurbs =
         {
-            "Beat your record.",
-            "Race against your best run.",
+            "Brazil time trial.",
+            "Unavailable in this build.",
             "Create a room.",
             "Compete online."
         };
@@ -126,6 +126,10 @@ namespace Sora.UI
                 Txt(card, "Tag", "MODE 0" + (i + 1), MenuFonts.LabelCondensed, 9f,
                     MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
                     20f, 26f, 120f, 16f, 6f);
+                if (i == 1)
+                    Txt(card, "Unavailable", "UNAVAILABLE", MenuFonts.LabelCondensed, 9f,
+                        MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Right,
+                        250f, 26f, 146f, 16f, 5f);
 
                 UiFactory.Frame(card, "BaseFrame", MenuTheme.Alpha(MenuTheme.A3, 0.65f),
                     0f, 0f, CardWidth, CardHeight);
@@ -147,8 +151,18 @@ namespace Sora.UI
             switch (index)
             {
                 case 0:
+                    // Time Trial goes straight into the Brazil run. The UI branch
+                    // can be opened without Brazil until it is merged into the
+                    // gameplay project, so keep FlightTest as a safe fallback.
+                    return () =>
+                    {
+                        string scene = MenuNav.CanLoad(MenuNav.Brazil)
+                            ? MenuNav.Brazil
+                            : MenuNav.Race;
+                        Navigate(scene);
+                    };
                 case 1:
-                    return () => Navigate(MenuNav.CharacterSelect);
+                    return () => ShowToast("GHOST RACE  //  NOT AVAILABLE");
                 case 2:
                     return () => ShowToast("FRIEND LOBBY  //  NOT YET WIRED");
                 default:

@@ -760,7 +760,8 @@ namespace Sora.UI.EditorTools
 
         static void RebuildBuildSettings()
         {
-            var menuScenes = new[]
+            const string BrazilPath = "Assets/_Project/Scenes/Brazil.unity";
+            var menuScenes = new List<string>
             {
                 MainMenuPath,
                 GameModeSelectPath,
@@ -771,13 +772,20 @@ namespace Sora.UI.EditorTools
                 PauseMenuPath
             };
 
+            // The UI branch does not carry the gameplay Brazil scene. When this
+            // branch is merged into the gameplay project, include it automatically
+            // so Time Trial can route to Brazil.
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(BrazilPath) != null &&
+                !menuScenes.Contains(BrazilPath))
+                menuScenes.Add(BrazilPath);
+
             var scenes = new List<EditorBuildSettingsScene>();
             foreach (var path in menuScenes)
                 scenes.Add(new EditorBuildSettingsScene(path, true));
 
             foreach (var existing in EditorBuildSettings.scenes)
             {
-                if (System.Array.IndexOf(menuScenes, existing.path) >= 0) continue;
+                if (menuScenes.Contains(existing.path)) continue;
                 scenes.Add(existing);
             }
 
