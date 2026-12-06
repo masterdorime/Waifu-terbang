@@ -42,7 +42,17 @@ namespace Sora.Gameplay
 
         public void ResetProgress()
         {
-            _tracker = new LapTracker(totalLaps);
+            // A grid slot sits behind the line, so progress has to start negative: otherwise
+            // the lap is credited 25 m short of the line on every lap.
+            float startOffset = 0f;
+
+            if (runner != null && course != null && course.GateArcLengths.Length > 0)
+            {
+                float s = course.ArcLengthAt(runner.Current.position);
+                startOffset = s > course.Perimeter * 0.5f ? s - course.Perimeter : s;
+            }
+
+            _tracker = new LapTracker(totalLaps, startOffset);
             _laps.Clear();
             RaceTime = 0f;
             _lapStart = 0f;

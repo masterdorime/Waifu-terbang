@@ -114,6 +114,31 @@ namespace Sora.Gameplay
         [Tooltip("Metres between fence posts along the boundary.")]
         public float fenceSpacing = 150f;
 
+        [Header("Start grid")]
+        [Tooltip("How many grid slots the start line holds. Five abreast is what the 120 m " +
+                 "road is for, and this is where a multiplayer field is placed.")]
+        public int gridSlots = 5;
+
+        [Tooltip("Metres between lanes in a grid row.")]
+        public float gridLaneSpacing = 24f;
+
+        [Tooltip("Metres between the front and back grid rows.")]
+        public float gridRowSpacing = 35f;
+
+        [Tooltip("Metres behind the start line the front row sits.")]
+        public float gridFirstRowBack = 25f;
+
+        [Header("Boost rings")]
+        [Tooltip("Metres between speed rings. 0 disables them.")]
+        public float ringSpacing = 700f;
+
+        [Tooltip("Radius of the hoop. Clamped so it always fits inside the road.")]
+        public float ringRadius = 32f;
+
+        public float ringBoostSeconds = 1.2f;
+        public float ringBoostBonus = 0.25f;
+        public float ringBoostAccel = 55f;
+
         [Header("Path relaxation")]
         [Tooltip("Corner radius the relaxed path aims for, in metres.")]
         public float relaxTargetRadius = 150f;
@@ -284,6 +309,8 @@ namespace Sora.Gameplay
         float _filletMinRadius;
         CoursePath.TightCorner[] _tooTight = System.Array.Empty<CoursePath.TightCorner>();
         int _geometryViolations;
+        BoostRing[] _rings = System.Array.Empty<BoostRing>();
+        float _startStraightMetres;
 
         public float Perimeter => _perimeter;
         public float[] GateArcLengths => _gateArc;
@@ -806,6 +833,37 @@ namespace Sora.Gameplay
         public float MinFilletRadius => _filletMinRadius;
         public CoursePath.TightCorner[] TooTightCorners => _tooTight;
 
+        /// <summary>Speed gates on the course, in lap order.</summary>
+        public BoostRing[] Rings => _rings;
+
+        /// <summary>Length of the straight the start line was moved to.</summary>
+        public float StartStraightMetres => _startStraightMetres;
+
+        public int GridSlotCount => Mathf.Max(1, gridSlots);
+
+        /// <summary>
+        /// Where grid slot <paramref name="slot"/> sits, on the road behind the start line.
+        /// This is the hook a multiplayer field is placed through.
+        /// </summary>
+        public Vector3 GridSlotPosition(int slot)
+        {
+            StartGrid.SlotOffset(slot, gridSlots, gridLaneSpacing, gridRowSpacing, gridFirstRowBack,
+                                 out float lateral, out float back);
+
+            Sample s = Interpolate(-back);
+
+            // The grid sits in the air, at the altitude the race is flown at — not on the road.
+            return s.position + s.lateral * lateral + Vector3.up * SpawnAltitude;
+        }
+
+        public Quaternion GridSlotRotation(int slot)
+        {
+            StartGrid.SlotOffset(slot, gridSlots, gridLaneSpacing, gridRowSpacing, gridFirstRowBack,
+                                 out _, out float back);
+
+            return RotationAt(-back);
+        }
+
         /// <summary>Emitted geometry that landed inside the flyable corridor. Must be zero.</summary>
         public int GeometryViolations => _geometryViolations;
 
@@ -1320,6 +1378,10 @@ namespace Sora.Gameplay
             CourseEdges.Build(path.curvature, roadWidth, innerClearance, minSide,
                               edgeSmoothing, path.spacing, out _edgeLeft, out _edgeRight);
 
+            // The start line goes in the middle of the longest straight, so the grid is never
+            // laid out in a corner. Everything downstream is relative to arc 0.
+            MoveStartToStraight();
+
             SmoothProfile();
 
             // Kept meaningful for tooling that still reads the old tables.
@@ -1337,8 +1399,10 @@ namespace Sora.Gameplay
             for (int i = 0; i < SubCount; i++) subs[i] = new List<int>(segs * 6);
 
             BuildFilletRoad(verts, subs);
+            BuildStartLine(verts, subs);
             BuildFilletGates(verts, subs);
             BuildFilletFences(verts, subs);
+            BuildBoostRings(verts, subs);
             BuildCloudSea(verts, subs);
             BuildFloatingIslands(verts, subs);
 
@@ -1347,7 +1411,8 @@ namespace Sora.Gameplay
             Debug.Log($"[Sora] fillet course: {segs} samples, perimeter {_perimeter:0} m, " +
                       $"road {roadWidth:0} m, min corner radius {_filletMinRadius:0.0} m, " +
                       $"{_tooTight.Length} corners under the {filletMinRadius:0} m floor, " +
-                      $"{_geometryViolations} geometry violations");
+                      $"{_geometryViolations} geometry violations, " +
+                      $"{_rings.Length} boost rings, start on a {_startStraightMetres:0} m straight");
 
             for (int i = 0; i < _tooTight.Length; i++)
                 Debug.LogWarning($"[Sora] corner {_tooTight[i].node} cannot reach " +
@@ -1381,6 +1446,163 @@ namespace Sora.Gameplay
                     p.y = sum / (2 * radius + 1);
                     _samples[i].position = p;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Rotates the sample table so arc 0 sits in the middle of the longest straight. The
+        /// source trace starts wherever its author started, which on this layout was an 89
+        /// degree corner — no place to put a grid.
+        /// </summary>
+        void MoveStartToStraight()
+        {
+            int n = _samples.Length;
+            if (n == 0) return;
+
+            var curvature = new float[n];
+            for (int i = 0; i < n; i++) curvature[i] = _samples[i].curvature;
+
+            int start = StartGrid.BestStartIndex(curvature, _perimeter / n, 300f,
+                                                 out float straight);
+            _startStraightMetres = straight;
+
+            if (start <= 0) return;
+
+            Rotate(_samples, start);
+            Rotate(_edgeLeft, start);
+            Rotate(_edgeRight, start);
+
+            Debug.Log($"[Sora] start line moved {start} samples to the middle of a " +
+                      $"{straight:0} m straight");
+        }
+
+        static void Rotate<T>(T[] values, int by)
+        {
+            int n = values.Length;
+            if (n == 0 || by <= 0) return;
+
+            var copy = new T[n];
+            for (int i = 0; i < n; i++) copy[i] = values[(i + by) % n];
+            System.Array.Copy(copy, values, n);
+        }
+
+        /// <summary>
+        /// The start line: a chequered band across the road at arc 0, and a painted box for
+        /// every grid slot behind it.
+        /// </summary>
+        void BuildStartLine(List<Vector3> verts, List<int>[] subs)
+        {
+            int segs = _samples.Length;
+            if (segs == 0) return;
+
+            const int columns = 24;
+            const float bandDepth = 6f;
+            const float lift = 0.1f;
+
+            Sample a = Interpolate(0f);
+            Sample b = Interpolate(bandDepth);
+
+            float width = _edgeLeft[0] + _edgeRight[0];
+            float column = width / columns;
+
+            for (int c = 0; c < columns; c++)
+            {
+                float x0 = -_edgeLeft[0] + c * column;
+                float x1 = x0 + column;
+                int sub = (c % 2 == 0) ? SubStripe : SubGatePost;
+
+                AddQuadFlat(verts, subs[sub],
+                            a.position + a.lateral * x0 + Vector3.up * lift,
+                            a.position + a.lateral * x1 + Vector3.up * lift,
+                            b.position + b.lateral * x1 + Vector3.up * lift,
+                            b.position + b.lateral * x0 + Vector3.up * lift,
+                            Vector3.up);
+            }
+
+            // Slot boxes. The grid is the multiplayer field's parking spaces, so they are
+            // painted where the planes actually go rather than implied by the band.
+            const float halfWidth = 9f;
+            const float halfLength = 13f;
+            const float lineWidth = 0.6f;
+
+            for (int slot = 0; slot < GridSlotCount; slot++)
+            {
+                StartGrid.SlotOffset(slot, gridSlots, gridLaneSpacing, gridRowSpacing,
+                                     gridFirstRowBack, out float lateral, out float back);
+
+                Sample s = Interpolate(-back);
+                Vector3 centre = s.position + s.lateral * lateral + Vector3.up * lift;
+                Vector3 right = s.lateral;
+                Vector3 fwd = s.tangent;
+
+                AddBox(verts, subs[SubStripe], centre + fwd * halfLength,
+                       right * (2f * halfWidth), Vector3.up * 0.12f, fwd * lineWidth);
+                AddBox(verts, subs[SubStripe], centre - fwd * halfLength,
+                       right * (2f * halfWidth), Vector3.up * 0.12f, fwd * lineWidth);
+                AddBox(verts, subs[SubStripe], centre - right * halfWidth,
+                       right * lineWidth, Vector3.up * 0.12f, fwd * (2f * halfLength));
+                AddBox(verts, subs[SubStripe], centre + right * halfWidth,
+                       right * lineWidth, Vector3.up * 0.12f, fwd * (2f * halfLength));
+            }
+        }
+
+        /// <summary>
+        /// Speed rings along the lap. Each one is placed on the flattest sample near its slot,
+        /// so a ring is never planted in the middle of a corner where it cannot be taken.
+        /// </summary>
+        void BuildBoostRings(List<Vector3> verts, List<int>[] subs)
+        {
+            int segs = _samples.Length;
+            if (segs == 0 || ringSpacing <= 1f) return;
+
+            int count = Mathf.Max(1, Mathf.RoundToInt(_perimeter / ringSpacing));
+            var rings = new List<BoostRing>(count);
+
+            float radius = Mathf.Min(ringRadius, roadWidth * 0.5f - 4f);
+            int search = Mathf.Max(1, Mathf.RoundToInt(60f / (_perimeter / segs)));
+
+            for (int k = 0; k < count; k++)
+            {
+                int idx = Mathf.RoundToInt(_perimeter * (k + 0.5f) / count / (_perimeter / segs)) % segs;
+
+                int best = idx;
+                for (int d = -search; d <= search; d++)
+                {
+                    int j = ((idx + d) % segs + segs) % segs;
+                    if (Mathf.Abs(_samples[j].curvature) < Mathf.Abs(_samples[best].curvature))
+                        best = j;
+                }
+
+                Sample s = _samples[best];
+                Vector3 centre = s.position + Vector3.up * targetAltitude;
+
+                rings.Add(new BoostRing { centre = centre, forward = s.tangent, radius = radius });
+
+                BuildRingMesh(verts, subs[SubGateBeam], centre, s.tangent, s.lateral, radius);
+            }
+
+            _rings = rings.ToArray();
+        }
+
+        /// <summary>A hoop of boxes: 28 segments, so it reads as a ring rather than a polygon.</summary>
+        static void BuildRingMesh(List<Vector3> verts, List<int> tris, Vector3 centre,
+                                  Vector3 forward, Vector3 lateral, float radius)
+        {
+            const int segments = 28;
+            Vector3 up = Vector3.Cross(forward, lateral).normalized;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = i / (float)segments * Mathf.PI * 2f;
+                float a1 = (i + 1) / (float)segments * Mathf.PI * 2f;
+
+                Vector3 p0 = centre + (lateral * Mathf.Cos(a0) + up * Mathf.Sin(a0)) * radius;
+                Vector3 p1 = centre + (lateral * Mathf.Cos(a1) + up * Mathf.Sin(a1)) * radius;
+
+                Vector3 mid = (p0 + p1) * 0.5f;
+                Vector3 outward = (mid - centre).normalized;
+
+                AddBox(verts, tris, mid, p1 - p0, outward * 2.2f, forward * 2.2f);
             }
         }
 
@@ -1495,6 +1717,30 @@ namespace Sora.Gameplay
 
                 AddBox(verts, subs[SubGateBeam], beam,
                        sm.lateral * (left + right), Vector3.up * 6f, sm.tangent * 7f);
+
+                // The gate on the line is the start/finish gantry, not the hundredth
+                // checkpoint, so it gets a chequered banner.
+                if (g == gateCount - 1)
+                    AddStartBanner(verts, subs, sm, left, right, postTop);
+            }
+        }
+
+        void AddStartBanner(List<Vector3> verts, List<int>[] subs, Sample s,
+                            float left, float right, float postTop)
+        {
+            const int panels = 12;
+            const float depth = 8f;
+
+            float panel = (left + right) / panels;
+
+            for (int i = 0; i < panels; i++)
+            {
+                float x = -left + (i + 0.5f) * panel;
+                Vector3 centre = s.position + s.lateral * x + Vector3.up * (postTop + 2f);
+                int sub = (i % 2 == 0) ? SubStripe : SubGatePost;
+
+                AddBox(verts, subs[sub], centre,
+                       s.lateral * panel, Vector3.up * depth, s.tangent * 1.2f);
             }
         }
 
@@ -1528,7 +1774,10 @@ namespace Sora.Gameplay
 
             // Rails are laid in short chords rather than post to post: a long chord across the
             // outside of a corner cuts back inside the collision edge.
-            foreach (float rail in new[] { skyBankHeight, top })
+            // Only the top rail exists. A low rail at bank height is redundant with the bank
+            // itself, and when the aircraft is banked near the edge it cuts straight across the
+            // chase view — the exact defect this corridor was rebuilt to remove.
+            foreach (float rail in new[] { top })
             {
                 for (int i = 0; i < segs; i += railStride)
                 {
@@ -1752,7 +2001,9 @@ namespace Sora.Gameplay
         {
             Vector3 centre = PathCentre();
             float radius = CircuitRadius();
-            const int count = 18;
+            const int count = 26;
+            int dropped = 0;
+            int kept = 0;
 
             for (int i = 0; i < count; i++)
             {
@@ -1770,23 +2021,55 @@ namespace Sora.Gameplay
                 float bottom = c.y - 130f - 170f * Hash01(i * 43 + 9);
 
                 // Islands are scattered by angle around the centre, and the circuit is not a
-                // circle, so some of them used to hang straight over the road. Probe the
-                // island's volume and drop any that reaches into the flyable corridor.
-                bool blocked = false;
-                for (int gx = -1; gx <= 1 && !blocked; gx++)
-                    for (int gz = -1; gz <= 1 && !blocked; gz++)
-                        for (int gy = 0; gy < 3 && !blocked; gy++)
-                        {
-                            float y = gy == 0 ? bottom : (gy == 1 ? c.y : top);
-                            if (InsideCorridor(new Vector3(c.x + gx * w, y, c.z + gz * d), 25f))
-                                blocked = true;
-                        }
+                // circle, so some of them used to hang straight over the road. Test the whole
+                // footprint, not a handful of points: an island is 90-220 m across and the road
+                // is 120 m wide, so sample points let the road slip between them.
+                if (IslandHitsCorridor(c, w, d, bottom, top, 40f))
+                {
+                    dropped++;
+                    continue;
+                }
 
-                if (blocked) continue;
+                kept++;
 
                 AddMesa(verts, subs[SubMesa], c, w, d, w * 0.9f, d * 0.9f, c.y, top);
                 AddMesa(verts, subs[SubMesa], c, w, d, w * 0.16f, d * 0.16f, c.y, bottom);
             }
+
+            if (dropped > 0)
+                Debug.Log($"[Sora] islands: kept {kept}, dropped {dropped} that reached the corridor");
+        }
+
+        /// <summary>
+        /// True when an island's footprint rectangle reaches into the flyable corridor. Exact
+        /// rather than sampled, so a road cannot slip between probe points.
+        /// </summary>
+        bool IslandHitsCorridor(Vector3 centre, float halfX, float halfZ,
+                                float bottom, float top, float margin)
+        {
+            int n = _samples.Length;
+            if (n == 0) return false;
+
+            for (int i = 0; i < n; i++)
+            {
+                Sample s = _samples[i];
+                float floorY = s.position.y;
+
+                bool fillet = filletPath && _edgeLeft.Length > i;
+                float low = floorY + (fillet ? flyFloor : 0f);
+                float high = floorY + (fillet ? ceilingHeight : SampleWallHeight(i));
+
+                if (top < low || bottom > high) continue;
+
+                float reach = Mathf.Max(SampleLeftEdge(i), SampleRightEdge(i)) + margin;
+
+                float dx = Mathf.Max(0f, Mathf.Abs(s.position.x - centre.x) - halfX);
+                float dz = Mathf.Max(0f, Mathf.Abs(s.position.z - centre.z) - halfZ);
+
+                if (dx * dx + dz * dz < reach * reach) return true;
+            }
+
+            return false;
         }
 
         Vector3 PathCentre()

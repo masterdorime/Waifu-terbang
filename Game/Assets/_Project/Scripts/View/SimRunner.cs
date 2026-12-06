@@ -52,6 +52,7 @@ namespace Sora.Gameplay
         PlaneState _current;
         PlaneState _previous;
         float _accumulator;
+        float[] _ringCooldown = System.Array.Empty<float>();
 
         public PlaneState Current => _current;
         public PlaneState Previous => _previous;
@@ -122,14 +123,29 @@ namespace Sora.Gameplay
             float fraction = LaunchArgs.Float("-start", 0f);
             float arc = fraction * (course != null ? course.Perimeter : 0f);
 
-            Vector3 start = course != null
-                ? course.PointAt(arc) + Vector3.up * course.SpawnAltitude
-                : new Vector3(0f, 34f, -40f);
-            Quaternion rot = course != null ? course.RotationAt(arc) : Quaternion.identity;
+            Vector3 start;
+            Quaternion rot;
+
+            if (course != null && course.UsesFilletPath && fraction <= 0f)
+            {
+                // The grid is the multiplayer field's parking: -grid picks a slot, so four or
+                // five aircraft can be placed on the line without the sim knowing about it.
+                int slot = Mathf.Clamp(LaunchArgs.Int("-grid", 0), 0, course.GridSlotCount - 1);
+                start = course.GridSlotPosition(slot);
+                rot = course.GridSlotRotation(slot);
+            }
+            else
+            {
+                start = course != null
+                    ? course.PointAt(arc) + Vector3.up * course.SpawnAltitude
+                    : new Vector3(0f, 34f, -40f);
+                rot = course != null ? course.RotationAt(arc) : Quaternion.identity;
+            }
 
             _current = FlightSim.CreateAt(start, rot, 80f, profile);
             _previous = _current;
             _accumulator = 0f;
+            _ringCooldown = course != null ? new float[course.Rings.Length] : System.Array.Empty<float>();
             ApplyVisual(1f);
 
             _countdown = countdownSeconds;
@@ -228,6 +244,8 @@ namespace Sora.Gameplay
 
                 if (course != null)
                     course.Resolve(ref _current, profile);
+
+                TickBoostRings(_previous.position, _current.position);
             }
 
             // If we hit the catch-up cap, drop only the excess. Zeroing the accumulator
@@ -238,6 +256,37 @@ namespace Sora.Gameplay
             LastSteps = steps;
 
             ApplyVisual(Mathf.Clamp01(_accumulator / FlightSim.FixedDelta));
+        }
+
+        /// <summary>
+        /// Speed rings: fly through the hoop and get a shove. Tested against the segment the
+        /// aircraft actually travelled this step, so a catch-up step cannot skip a ring and a
+        /// slow pass cannot fire one twice.
+        /// </summary>
+        void TickBoostRings(Vector3 from, Vector3 to)
+        {
+            if (course == null) return;
+
+            BoostRing[] rings = course.Rings;
+            if (rings.Length == 0) return;
+
+            if (_ringCooldown.Length != rings.Length)
+            {
+                _ringCooldown = new float[rings.Length];
+            }
+            else
+            {
+                for (int i = 0; i < _ringCooldown.Length; i++)
+                    _ringCooldown[i] = Mathf.Max(0f, _ringCooldown[i] - FlightSim.FixedDelta);
+            }
+
+            int hit = BoostRings.Crossed(rings, from, to);
+            if (hit < 0 || _ringCooldown[hit] > 0f) return;
+
+            _ringCooldown[hit] = 3f;
+            _current.boostTimer = Mathf.Max(_current.boostTimer, course.ringBoostSeconds);
+            _current.boostBonus = Mathf.Max(_current.boostBonus, course.ringBoostBonus);
+            _current.boostAccel = Mathf.Max(_current.boostAccel, course.ringBoostAccel);
         }
 
         /// <summary>

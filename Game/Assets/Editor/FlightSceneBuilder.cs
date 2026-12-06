@@ -64,6 +64,16 @@ public static class FlightSceneBuilder
     public const float BrazilTargetAltitude = 40f;
     public const float BrazilFenceSpacing = 150f;
 
+    /// <summary>The grid is where a multiplayer field is placed: five slots, two rows.</summary>
+    public const int BrazilGridSlots = 5;
+    public const float BrazilGridLaneSpacing = 24f;
+    public const float BrazilGridRowSpacing = 35f;
+    public const float BrazilGridFirstRowBack = 25f;
+
+    /// <summary>Speed rings: a hoop every 700 m, 32 m across.</summary>
+    public const float BrazilRingSpacing = 700f;
+    public const float BrazilRingRadius = 32f;
+
     /// <summary>A real Su-57 is 20 m long; the canyon circuit's 34 m jet stays as it is.</summary>
     public const float BrazilJetLength = 20f;
     public const float BrazilCameraDistance = 20f;
@@ -493,6 +503,12 @@ public static class FlightSceneBuilder
             course.ceilingHeight = BrazilCeiling;
             course.targetAltitude = BrazilTargetAltitude;
             course.fenceSpacing = BrazilFenceSpacing;
+            course.gridSlots = BrazilGridSlots;
+            course.gridLaneSpacing = BrazilGridLaneSpacing;
+            course.gridRowSpacing = BrazilGridRowSpacing;
+            course.gridFirstRowBack = BrazilGridFirstRowBack;
+            course.ringSpacing = BrazilRingSpacing;
+            course.ringRadius = BrazilRingRadius;
         }
 
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene

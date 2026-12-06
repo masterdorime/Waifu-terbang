@@ -19,12 +19,15 @@ namespace Sora.Sim
         float _previousS;
         bool _initialised;
 
-        public LapTracker(int totalLaps)
+        /// <param name="startOffset">Signed arc distance from the start line to where the
+        /// aircraft begins. A grid slot behind the line passes a negative value, so the lap is
+        /// credited when the aircraft crosses the line rather than where it was parked.</param>
+        public LapTracker(int totalLaps, float startOffset = 0f)
         {
             this.totalLaps = totalLaps;
             lap = 0;
             checkpoint = 0;
-            traveled = 0f;
+            traveled = startOffset;
             _previousS = 0f;
             _initialised = false;
         }

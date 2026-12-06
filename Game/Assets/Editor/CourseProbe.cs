@@ -218,6 +218,61 @@ public static class CourseProbe
             ok = false;
         }
 
+        // ---- Start line, grid and rings ---------------------------------------
+        Debug.Log($"[Sora] probe: start on a {course.StartStraightMetres:0} m straight, " +
+                  $"{course.GridSlotCount} grid slots, {course.Rings.Length} boost rings");
+
+        if (course.StartStraightMetres < 300f)
+        {
+            Debug.LogError($"[Sora] probe: the start line sits on a " +
+                           $"{course.StartStraightMetres:0} m straight — too short to launch a grid");
+            ok = false;
+        }
+
+        // Half a wingspan of the 20 m jet, so a slot never hangs a wingtip off the road.
+        const float halfSpan = 8f;
+
+        for (int slot = 0; slot < course.GridSlotCount; slot++)
+        {
+            Vector3 p = course.GridSlotPosition(slot);
+
+            int near = 0;
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                float dx = positions[i].x - p.x;
+                float dz = positions[i].z - p.z;
+                float sq = dx * dx + dz * dz;
+                if (sq < best) { best = sq; near = i; }
+            }
+
+            Vector3 lateral = Vector3.Cross(Vector3.up, tangents[near]).normalized;
+            float offset = Vector3.Dot(p - positions[near], lateral);
+            float edge = offset >= 0f ? right[near] : left[near];
+
+            if (Mathf.Abs(offset) + halfSpan >= edge)
+            {
+                Debug.LogError($"[Sora] probe: grid slot {slot} puts a wingtip off the road " +
+                               $"({Mathf.Abs(offset) + halfSpan:0} m against a {edge:0} m edge)");
+                ok = false;
+            }
+        }
+
+        foreach (BoostRing ring in course.Rings)
+        {
+            if (ring.radius > course.roadWidth * 0.5f)
+            {
+                Debug.LogError($"[Sora] probe: a boost ring is wider than the road");
+                ok = false;
+            }
+
+            if (!course.InsideCorridor(ring.centre, 0f))
+            {
+                Debug.LogError($"[Sora] probe: a boost ring sits outside the flyable corridor");
+                ok = false;
+            }
+        }
+
         return ok;
     }
 }
