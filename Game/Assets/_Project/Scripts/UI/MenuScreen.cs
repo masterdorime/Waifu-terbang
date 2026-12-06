@@ -105,7 +105,9 @@ namespace Sora.UI
                     break;
             }
 
-            if (Input.MouseMoved && Focus.FocusAt(Input.MousePosition))
+            if (Input.MouseMoved &&
+                Focus.FocusAt(Input.MousePosition, out bool focusChanged) &&
+                focusChanged)
                 UIAudioController.Hover();
 
             if (Input.MousePressed && Focus.FocusAt(Input.MousePosition))

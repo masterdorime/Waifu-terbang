@@ -67,6 +67,15 @@ namespace Sora.UI.EditorTools
             Capture("Assets/_Project/Scenes/Settings.unity", "sora-settings-720.png", 1280, 720);
         }
 
+        [MenuItem("Sora/UI/Capture Settings Audio (EditMode)")]
+        public static void EditModeCaptureSettingsAudio()
+        {
+            Capture("Assets/_Project/Scenes/Settings.unity", "sora-settings-audio-1080.png", 1920, 1080,
+                screen => (screen as SettingsScreen)?.SelectTabForCapture(1));
+            Capture("Assets/_Project/Scenes/Settings.unity", "sora-settings-audio-720.png", 1280, 720,
+                screen => (screen as SettingsScreen)?.SelectTabForCapture(1));
+        }
+
         [MenuItem("Sora/UI/Capture Local Music (EditMode)")]
         public static void EditModeCaptureMusic()
         {
@@ -81,7 +90,8 @@ namespace Sora.UI.EditorTools
             Capture("Assets/_Project/Scenes/CharacterSelect.unity", "sora-character-select-720.png", 1280, 720);
         }
 
-        static void Capture(string scenePath, string fileName, int width = 1920, int height = 1080)
+        static void Capture(string scenePath, string fileName, int width = 1920, int height = 1080,
+            System.Action<MenuScreen> onBuilt = null)
         {
             EditorSceneManager.OpenScene(scenePath);
 
@@ -96,6 +106,7 @@ namespace Sora.UI.EditorTools
             }
 
             screen.BuildForTest();
+            onBuilt?.Invoke(screen);
             var backdrop = Object.FindFirstObjectByType<MenuBackdrop>();
             if (backdrop != null) backdrop.BuildForTest();
 

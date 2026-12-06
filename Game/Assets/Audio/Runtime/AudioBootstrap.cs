@@ -24,6 +24,7 @@ namespace Sora.Audio
             go.AddComponent<AudioSettingsController>();
             go.AddComponent<AudioSettingsOverlay>();
             go.AddComponent<SceneAudioBinder>();
+            SceneAudioBinder.EnsureListener();
 
             var runner = Object.FindFirstObjectByType<SimRunner>();
             if (runner != null)

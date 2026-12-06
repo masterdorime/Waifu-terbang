@@ -27,6 +27,8 @@ namespace Sora.UI
         int _selected;
         TMP_Text _slotTitle;
         TMP_Text _slotFile;
+        TMP_Text _slotStatus;
+        TMP_Text _libraryCount;
 
         protected override void Build()
         {
@@ -63,21 +65,35 @@ namespace Sora.UI
         void Refresh()
         {
             CustomMusicService.Load();
+            int loaded = 0;
             for (int i = 0; i < Slots.Length; i++)
             {
+                bool has = CustomMusicService.Has(Slots[i]);
+                if (has) loaded++;
                 if (_slotValues[i] != null)
-                    _slotValues[i].text = CustomMusicService.DisplayName(Slots[i]);
+                    _slotValues[i].text = has ? CustomMusicService.DisplayName(Slots[i]) : "(none)";
                 if (_slotBars[i] != null)
                     _slotBars[i].color = MenuTheme.Alpha(
-                        i == _selected ? MenuTheme.S2 : MenuTheme.A3,
-                        i == _selected ? 1f : 0.35f);
+                        i == _selected ? MenuTheme.A6 : MenuTheme.A3,
+                        i == _selected ? 0.9f : 0.35f);
             }
 
+            bool selectedHas = CustomMusicService.Has(Slots[_selected]);
             if (_slotTitle != null) _slotTitle.text = Slots[_selected].ToString().ToUpperInvariant();
             if (_slotFile != null)
-                _slotFile.text = CustomMusicService.Has(Slots[_selected])
+                _slotFile.text = selectedHas
                     ? CustomMusicService.DisplayName(Slots[_selected])
                     : "NO TRACK LOADED";
+            if (_slotStatus != null)
+            {
+                _slotStatus.text = selectedHas ? "LOCAL FILE READY" : "NO TRACK LOADED";
+                _slotStatus.color = MenuTheme.Alpha(
+                    selectedHas ? MenuTheme.S2 : MenuTheme.A4, 1f);
+            }
+            if (_libraryCount != null)
+                _libraryCount.text = loaded == 0
+                    ? "LOCAL LIBRARY // EMPTY"
+                    : "LOCAL LIBRARY // " + loaded + (loaded == 1 ? " TRACK" : " TRACKS");
         }
 
         void Choose()
@@ -167,8 +183,14 @@ namespace Sora.UI
                 0f, 0f, 0f, 0f);
             UiFactory.Panel(root, "FooterScrim", MenuTheme.Alpha(MenuTheme.A1, 0.9f),
                 0f, 0f, 0f, 1010f);
-            UiFactory.Panel(root, "RailScrim", MenuTheme.Alpha(MenuTheme.A1, 0.55f),
-                0f, 0f, 1560f, 0f);
+            UiFactory.Panel(root, "LibraryPanel", MenuTheme.Alpha(MenuTheme.A1, 0.58f),
+                56f, 160f, 1460f, 200f);
+            UiFactory.Panel(root, "ContentPanel", MenuTheme.Alpha(MenuTheme.A1, 0.6f),
+                496f, 160f, 56f, 200f);
+            UiFactory.Frame(root, "LibraryBorder", MenuTheme.Alpha(MenuTheme.A6, 0.08f),
+                56f, 160f, 404f, 720f);
+            UiFactory.Frame(root, "ContentBorder", MenuTheme.Alpha(MenuTheme.A6, 0.08f),
+                496f, 160f, 1368f, 720f);
         }
 
         void BuildHeader()
@@ -198,28 +220,41 @@ namespace Sora.UI
             {
                 float y = 754f - i * 58f;
                 var rt = UiFactory.AddRect(root, "Slot" + i, Vector2.zero, Vector2.zero,
-                    Vector2.zero, new Vector2(80f, y), new Vector2(430f, 46f));
+                    Vector2.zero, new Vector2(80f, y), new Vector2(360f, 46f));
                 var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f),
                     0f, 0f, 0f, 0f);
+                UiFactory.Frame(rt, "Border", MenuTheme.Alpha(MenuTheme.A3, 0.24f),
+                    0f, 0f, 360f, 46f);
                 var bar = Img(rt, "Bar", MenuTheme.Alpha(MenuTheme.A3, 0.35f),
                     0f, 0f, 4f, 46f);
                 var label = Txt(rt, "Label", Slots[i].ToString().ToUpperInvariant(),
                     MenuFonts.BodySemi, 17f, MenuTheme.Alpha(MenuTheme.A5, 1f),
-                    TextAlignmentOptions.Left, 22f, 11f, 160f, 24f, 2f);
+                    TextAlignmentOptions.Left, 22f, 11f, 150f, 24f, 2f);
                 var value = Txt(rt, "Value", "(none)", MenuFonts.Mono, 11f,
                     MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Right,
-                    170f, 14f, 236f, 18f, 0f);
+                    160f, 14f, 178f, 18f, 0f);
+                value.overflowMode = TextOverflowModes.Ellipsis;
                 var underline = Img(rt, "Underline", MenuTheme.Alpha(MenuTheme.S2, 0f),
-                    22f, 4f, 380f, 2f);
+                    22f, 4f, 316f, 2f);
+                var focusFrame = UiFactory.Frame(rt, "FocusFrame",
+                    MenuTheme.Alpha(MenuTheme.S2, 0f), 0f, 0f, 360f, 46f);
 
                 var button = rt.gameObject.AddComponent<MenuButton>();
                 button.Configure(rt, label, null, null, null, underline, bg,
                     MenuTheme.Alpha(MenuTheme.A5, 1f), MenuTheme.Alpha(MenuTheme.A6, 1f),
-                    MenuTheme.Alpha(MenuTheme.S2, 1f), () => SelectSlot(i));
+                    MenuTheme.Alpha(MenuTheme.S2, 1f), () => SelectSlot(i), focusFrame);
                 Focus.Add(button);
                 _slotValues[i] = value;
                 _slotBars[i] = bar;
             }
+
+            Rule(root, "LibraryRule", MenuTheme.Alpha(MenuTheme.A3, 0.25f),
+                80f, 382f, 360f, 1f);
+            var note = Txt(root, "LibraryNote",
+                "GLOBAL IS THE FALLBACK FOR ANY SLOT WITHOUT ITS OWN TRACK.",
+                MenuFonts.BodyMedium, 11f, MenuTheme.Alpha(MenuTheme.A4, 1f),
+                TextAlignmentOptions.Left, 80f, 330f, 360f, 36f, 0f);
+            note.textWrappingMode = TextWrappingModes.Normal;
         }
 
         void BuildDetails()
@@ -227,57 +262,67 @@ namespace Sora.UI
             var root = transform;
             Txt(root, "CurrentTag", "SELECTED SLOT", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                560f, 786f, 220f, 16f, 7f);
+                540f, 786f, 220f, 16f, 7f);
             _slotTitle = Txt(root, "CurrentSlot", "GLOBAL", MenuFonts.DisplayCondensed,
                 42f, MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                560f, 736f, 700f, 50f, 0f);
-            _slotFile = Txt(root, "CurrentFile", "NO TRACK LOADED", MenuFonts.Mono,
-                13f, MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
-                560f, 700f, 1100f, 22f, 0f);
+                540f, 736f, 700f, 50f, 0f);
+            _slotStatus = Txt(root, "TrackStatus", "NO TRACK LOADED", MenuFonts.LabelCondensed,
+                11f, MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
+                1500f, 744f, 320f, 18f, 5f);
+            _slotFile = Txt(root, "CurrentFile", "NO TRACK LOADED", MenuFonts.BodySemi,
+                15f, MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
+                540f, 700f, 1250f, 24f, 0f);
+            _slotFile.overflowMode = TextOverflowModes.Ellipsis;
             Txt(root, "LocalNote",
                 "Files are copied to the local app data folder. Nothing is uploaded.",
                 MenuFonts.BodyMedium, 13f, MenuTheme.Alpha(MenuTheme.A5, 1f),
-                TextAlignmentOptions.Left, 560f, 664f, 1100f, 20f, 0f);
+                TextAlignmentOptions.Left, 540f, 664f, 1250f, 20f, 0f);
             Rule(root, "DetailRule", MenuTheme.Alpha(MenuTheme.A3, 0.45f),
-                560f, 650f, 1250f, 1f);
+                540f, 650f, 1280f, 1f);
         }
 
         void BuildActions()
         {
-            AddAction("ChooseFile", "CHOOSE LOCAL FILE",
-                new Vector2(560f, 560f), new Vector2(330f, 56f), Choose);
-            AddAction("Preview", "PREVIEW",
-                new Vector2(920f, 560f), new Vector2(260f, 56f), Preview);
-            AddAction("Stop", "STOP",
-                new Vector2(1210f, 560f), new Vector2(220f, 56f), StopMusic);
-            AddAction("ClearSlot", "CLEAR SLOT",
-                new Vector2(560f, 486f), new Vector2(330f, 56f), ClearSlot);
-            AddAction("OpenFolder", "OPEN FOLDER",
-                new Vector2(920f, 486f), new Vector2(260f, 56f), OpenFolder);
-            AddAction("ClearAll", "CLEAR ALL",
-                new Vector2(1210f, 486f), new Vector2(220f, 56f), ClearAll);
+            var root = transform;
+            Txt(root, "ActionTag", "TRACK ACTIONS", MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
+                540f, 606f, 260f, 16f, 7f);
+            Rule(root, "ActionRule", MenuTheme.Alpha(MenuTheme.A3, 0.35f),
+                540f, 598f, 1290f, 1f);
+
+            AddAction("ChooseFile", "CHOOSE LOCAL FILE", "BROWSE",
+                new Vector2(540f, 528f), new Vector2(650f, 56f), Choose);
+            AddAction("Preview", "PREVIEW", "PLAY",
+                new Vector2(1210f, 528f), new Vector2(300f, 56f), Preview);
+            AddAction("Stop", "STOP", "HALT",
+                new Vector2(1530f, 528f), new Vector2(300f, 56f), StopMusic);
+            AddAction("ClearSlot", "CLEAR SLOT", "DELETE",
+                new Vector2(540f, 456f), new Vector2(650f, 56f), ClearSlot);
+            AddAction("OpenFolder", "OPEN FOLDER", "BROWSE",
+                new Vector2(1210f, 456f), new Vector2(300f, 56f), OpenFolder);
+            AddAction("ClearAll", "CLEAR ALL", "RESET",
+                new Vector2(1530f, 456f), new Vector2(300f, 56f), ClearAll, true);
+
+            Rule(root, "SupportRule", MenuTheme.Alpha(MenuTheme.A3, 0.25f),
+                540f, 412f, 1290f, 1f);
+            Txt(root, "Supported", "MP3  /  OGG  /  WAV  /  AIFF", MenuFonts.Mono,
+                10f, MenuTheme.Alpha(MenuTheme.A4, 0.9f), TextAlignmentOptions.Left,
+                540f, 382f, 500f, 16f, 1f);
+            Txt(root, "Stored", "FILES STAY ON THIS DEVICE", MenuFonts.LabelCondensed,
+                10f, MenuTheme.Alpha(MenuTheme.A3, 1f), TextAlignmentOptions.Right,
+                1230f, 382f, 600f, 16f, 5f);
+            Rule(root, "NoCloudRule", MenuTheme.Alpha(MenuTheme.A3, 0.2f),
+                540f, 330f, 1290f, 1f);
+            Txt(root, "NoCloud", "NO CLOUD   //   NO ACCOUNT   //   NO UPLOAD",
+                MenuFonts.Mono, 9f, MenuTheme.Alpha(MenuTheme.A3, 0.9f),
+                TextAlignmentOptions.Left, 540f, 298f, 700f, 16f, 2f);
         }
 
-        void AddAction(string name, string label, Vector2 position, Vector2 size,
-            System.Action action)
+        void AddAction(string name, string label, string hint, Vector2 position,
+            Vector2 size, System.Action action, bool danger = false)
         {
-            var rt = UiFactory.AddRect(transform, name, Vector2.zero, Vector2.zero,
-                Vector2.zero, position, size);
-            var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f),
-                0f, 0f, 0f, 0f);
-            var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f),
-                0f, 0f, 3f, size.y);
-            var text = Txt(rt, "Label", label, MenuFonts.BodySemi, 17f,
-                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                18f, 16f, size.x - 36f, 24f, 1f);
-            var underline = Img(rt, "Underline", MenuTheme.Alpha(MenuTheme.S2, 0f),
-                18f, 6f, size.x - 36f, 2f);
-
-            var button = rt.gameObject.AddComponent<MenuButton>();
-            button.Configure(rt, text, null, null, marker, underline, bg,
-                MenuTheme.Alpha(MenuTheme.A5, 1f), MenuTheme.Alpha(MenuTheme.A6, 1f),
-                MenuTheme.Alpha(MenuTheme.S2, 1f), action);
-            Focus.Add(button);
+            Focus.Add(MenuButtonFactory.Compact(transform, name, label, hint,
+                position, size, action, danger));
         }
 
         void BuildFooter()
@@ -289,9 +334,9 @@ namespace Sora.UI
             Txt(root, "Hint", "UP / DOWN  SELECT SLOT      ENTER  ACTIVATE      ESC  BACK",
                 MenuFonts.LabelCondensed, 10f, MenuTheme.Alpha(MenuTheme.A4, 1f),
                 TextAlignmentOptions.Center, 620f, 30f, 680f, 16f, 5f);
-            Txt(root, "Storage", "LOCAL STORAGE  //  " + CustomMusicService.Folder,
-                MenuFonts.Mono, 9f, MenuTheme.Alpha(MenuTheme.A3, 0.9f),
-                TextAlignmentOptions.Right, 980f, 30f, 860f, 16f, 0f);
+            _libraryCount = Txt(root, "LibraryCount", "LOCAL LIBRARY // EMPTY",
+                MenuFonts.LabelCondensed, 10f, MenuTheme.Alpha(MenuTheme.A4, 1f),
+                TextAlignmentOptions.Right, 1320f, 30f, 520f, 16f, 5f);
         }
 
         void BuildFrame()

@@ -101,7 +101,8 @@ namespace Sora.Audio
 
         static bool IsRaceScene(string name)
         {
-            return name.IndexOf("Circuit", System.StringComparison.OrdinalIgnoreCase) >= 0
+            return name.IndexOf("Brazil", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || name.IndexOf("Circuit", System.StringComparison.OrdinalIgnoreCase) >= 0
                 || name.IndexOf("Flight", System.StringComparison.OrdinalIgnoreCase) >= 0
                 || name.IndexOf("Hairpin", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }

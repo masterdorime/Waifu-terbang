@@ -62,11 +62,21 @@ namespace Sora.UI
         }
 
         public bool FocusAt(Vector2 screenPosition)
+            => FocusAt(screenPosition, out _);
+
+        /// <summary>
+        /// Moves focus under the pointer and reports whether the focused control
+        /// actually changed. Hover audio must key off this, not every mouse delta.
+        /// </summary>
+        public bool FocusAt(Vector2 screenPosition, out bool changed)
         {
+            changed = false;
             for (int i = 0; i < _buttons.Count; i++)
             {
                 if (!_buttons[i].Contains(screenPosition)) continue;
+                int previous = _index;
                 SetIndex(i);
+                changed = previous != _index;
                 return true;
             }
             return false;

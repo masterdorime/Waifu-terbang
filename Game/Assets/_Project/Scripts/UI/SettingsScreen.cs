@@ -20,6 +20,7 @@ namespace Sora.UI
             public int Index;
             public string Key;
             public TMP_Text ValueText;
+            public RectTransform MeterFill;
             public AudioBus? AudioBus;
             public bool IsMute;
 
@@ -34,7 +35,7 @@ namespace Sora.UI
         static readonly string[][] TabLabels =
         {
             new[] { "RESOLUTION", "QUALITY", "V-SYNC", "FPS LIMIT", "SHADOWS", "RENDER SCALE" },
-            new[] { "MASTER", "MUSIC", "UI", "RACING SFX", "ENVIRONMENT", "AIRCRAFT", "DRIFT & BOOST", "MUTE ALL" },
+            new[] { "MASTER", "MUSIC", "UI", "AIRCRAFT", "RACING SFX", "DRIFT & BOOST", "ENVIRONMENT", "MUTE ALL" },
             new[] { "STEERING", "THROTTLE", "INVERT Y", "VIBRATION", "DEADZONE" },
             new[] { "DIFFICULTY", "ASSISTS", "RACING LINE", "LAPS", "GHOST" },
             new[] { "UI SCALE", "SUBTITLES", "COLORBLIND MODE", "REDUCED MOTION", "SCREEN SHAKE" }
@@ -114,6 +115,12 @@ namespace Sora.UI
             AudioSettingsStore.Apply(AudioManager.Instance);
         }
 
+        public void SelectTabForCapture(int index)
+        {
+            SetTab(index);
+            Focus.ApplyImmediate();
+        }
+
         protected override void OnHorizontal(int direction)
         {
             if (Focus.Index < _tabButtons.Count)
@@ -148,8 +155,8 @@ namespace Sora.UI
             if (_sectionText != null) _sectionText.text = Tabs[_tabIndex];
             for (int i = 0; i < _tabBars.Count; i++)
                 _tabBars[i].color = MenuTheme.Alpha(
-                    i == _tabIndex ? MenuTheme.S2 : MenuTheme.A3,
-                    i == _tabIndex ? 1f : 0.35f);
+                    i == _tabIndex ? MenuTheme.A6 : MenuTheme.A3,
+                    i == _tabIndex ? 0.9f : 0.35f);
             BuildRows();
         }
 
@@ -178,6 +185,10 @@ namespace Sora.UI
                 0f, 0f, 0f, 1010f);
             UiFactory.Panel(root, "RailScrim", MenuTheme.Alpha(MenuTheme.A1, 0.46f),
                 0f, 0f, 1560f, 0f);
+            UiFactory.Panel(root, "ContentPanel", MenuTheme.Alpha(MenuTheme.A1, 0.68f),
+                408f, 168f, 64f, 206f);
+            UiFactory.Frame(root, "ContentBorder", MenuTheme.Alpha(MenuTheme.A6, 0.08f),
+                408f, 168f, 1448f, 706f);
         }
 
         void BuildHeader()
@@ -241,6 +252,7 @@ namespace Sora.UI
                 DestroyImmediate(_rowsRoot.gameObject);
             _rows.Clear();
             _rowButtons.Clear();
+            _musicButton = null;
 
             var root = UiFactory.AddRect(transform, "SettingsRows", Vector2.zero,
                 Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(1920f, 1080f));
@@ -254,6 +266,9 @@ namespace Sora.UI
 
             for (int i = 0; i < TabLabels[_tabIndex].Length; i++)
                 BuildRow(i);
+
+            if (_tabIndex == 1)
+                BuildLocalMusicRow();
 
             for (int i = 0; i < _tabButtons.Count; i++) Focus.Add(_tabButtons[i]);
             for (int i = 0; i < _rows.Count; i++) Focus.Add(_rowButtons[i]);
@@ -292,10 +307,10 @@ namespace Sora.UI
                         0 => AudioBus.Master,
                         1 => AudioBus.Music,
                         2 => AudioBus.UI,
-                        3 => AudioBus.RacingSFX,
-                        4 => AudioBus.Environment,
-                        5 => AudioBus.Aircraft,
-                        _ => AudioBus.DriftBoost
+                        3 => AudioBus.Aircraft,
+                        4 => AudioBus.RacingSFX,
+                        5 => AudioBus.DriftBoost,
+                        _ => AudioBus.Environment
                     };
                     row.Index = Mathf.Clamp(
                         Mathf.RoundToInt(AudioSettingsStore.Get(row.AudioBus.Value) * 10f),
@@ -308,20 +323,32 @@ namespace Sora.UI
                 Vector2.zero, new Vector2(430f, y), new Vector2(1390f, 52f));
             var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f),
                 0f, 0f, 0f, 0f);
+            Rule(rt, "Divider", MenuTheme.Alpha(MenuTheme.A6, 0.07f),
+                0f, 0f, 1390f, 1f);
             var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f),
                 0f, 0f, 3f, 52f);
             Txt(rt, "Label", label, MenuFonts.BodyMedium, 17f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                24f, 15f, 720f, 24f, 1f);
+                24f, 15f, 560f, 24f, 1f);
+
+            if (row.AudioBus.HasValue)
+            {
+                Img(rt, "MeterTrack", MenuTheme.Alpha(MenuTheme.A3, 0.32f),
+                    610f, 24f, 210f, 4f);
+                var meter = Img(rt, "MeterFill", MenuTheme.Alpha(MenuTheme.S2, 0.78f),
+                    610f, 24f, 210f * row.Index / 10f, 4f);
+                row.MeterFill = meter.rectTransform;
+            }
+
             Txt(rt, "Left", "‹", MenuFonts.DisplayCondensed, 24f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
-                900f, 11f, 34f, 30f, 0f);
+                880f, 11f, 34f, 30f, 0f);
             row.ValueText = Txt(rt, "Value", row.Value, MenuFonts.Mono, 15f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Right,
-                950f, 15f, 330f, 24f, 0f);
+                930f, 15f, 330f, 24f, 0f);
             Txt(rt, "Right", "›", MenuFonts.DisplayCondensed, 24f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
-                1290f, 11f, 34f, 30f, 0f);
+                1270f, 11f, 34f, 30f, 0f);
             var underline = Img(rt, "Underline", MenuTheme.Alpha(MenuTheme.S2, 0f),
                 24f, 5f, 1342f, 2f);
 
@@ -339,6 +366,8 @@ namespace Sora.UI
             var row = _rows[index];
             row.Index = (row.Index + direction + row.Values.Length) % row.Values.Length;
             row.ValueText.text = row.Value;
+            if (row.MeterFill != null)
+                row.MeterFill.sizeDelta = new Vector2(210f * row.Index / 10f, 4f);
 
             if (row.AudioBus.HasValue)
             {
@@ -354,37 +383,20 @@ namespace Sora.UI
             }
         }
 
-        void BuildApply()
+        void BuildLocalMusicRow()
         {
-            _musicButton = AddFooterAction("LocalMusic", "LOCAL MUSIC",
-                new Vector2(1320f, 120f), new Vector2(280f, 56f), OpenMusic);
-            Focus.Add(_musicButton);
-
-            _apply = MenuButtonFactory.Primary(transform, "Apply", "APPLY",
-                "06 // SYSTEM", "SAVE", new Vector2(1640f, 120f), new Vector2(220f, 64f),
-                Save);
-            Focus.Add(_apply);
+            Rule(_rowsRoot, "LibraryRule", MenuTheme.Alpha(MenuTheme.A3, 0.35f),
+                430f, 252f, 1390f, 1f);
+            _musicButton = MenuButtonFactory.Compact(_rowsRoot, "LocalMusic",
+                "LOCAL MUSIC", "OPEN",
+                new Vector2(430f, 186f), new Vector2(1390f, 54f), OpenMusic);
         }
 
-        MenuButton AddFooterAction(string name, string label, Vector2 position,
-            Vector2 size, System.Action action)
+        void BuildApply()
         {
-            var rt = UiFactory.AddRect(transform, name, Vector2.zero, Vector2.zero,
-                Vector2.zero, position, size);
-            var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f),
-                0f, 0f, 0f, 0f);
-            var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f),
-                0f, 0f, 3f, size.y);
-            var text = Txt(rt, "Label", label, MenuFonts.BodySemi, 18f,
-                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
-                18f, 16f, size.x - 36f, 24f, 1f);
-            var underline = Img(rt, "Underline", MenuTheme.Alpha(MenuTheme.S2, 0f),
-                18f, 6f, size.x - 36f, 2f);
-            var button = rt.gameObject.AddComponent<MenuButton>();
-            button.Configure(rt, text, null, null, marker, underline, bg,
-                MenuTheme.Alpha(MenuTheme.A5, 1f), MenuTheme.Alpha(MenuTheme.A6, 1f),
-                MenuTheme.Alpha(MenuTheme.S2, 1f), action);
-            return button;
+            _apply = MenuButtonFactory.Compact(transform, "Apply", "APPLY", "SAVE",
+                new Vector2(1608f, 120f), new Vector2(248f, 56f), Save);
+            Focus.Add(_apply);
         }
 
         void Save()
