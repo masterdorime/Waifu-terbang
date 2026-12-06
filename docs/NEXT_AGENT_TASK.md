@@ -5,9 +5,10 @@
 **Worktree:** `C:\Users\TRISTAN\.local\share\opencode\worktree\efae76\ui-menu-shell`  
 **Unity:** 6000.3.29f1 (Unity 6.3 LTS) — do not change  
 **Current commit:** the commit that contains this file (`git log -1 --oneline`). The previous
-milestone was `4bd08e9` (Mixamo pose retarget).  
-**Status:** Main Menu background pass is committed; Main Menu reference match and three
-remaining screens are still open.
+milestones were `2a3fd14` (hangar backdrop) and `4bd08e9` (Mixamo pose retarget).  
+**Status:** Main Menu background **and reference-composition pass are implemented**:
+foreground catwalk, reference-scale Akari, rail-lean IK, connected hand, cleaned stale
+lights. The three missing screens (Settings, Friend Lobby, Garage/Aircraft Select) remain.
 
 Read in this order:
 
@@ -58,18 +59,24 @@ half is not**. This document is the handoff.
 - The current 1080/720 captures are:
   - `docs/mocks/mainmenu-1080.png`
   - `docs/mocks/mainmenu-720.png`
-- The pose is still the supplied Mixamo **Female Standing Pose**, which reads as a
-  walking/catwalk stance, not the reference's rail lean.
-- There is still **no foreground catwalk/railing**. Akari is about 50% of screen height,
-  not the reference's ~75–80%.
+- **Reference pass 2026-12-06:** a procedural **Menu Catwalk** now sits between the
+  camera and Akari: deck, posts, top/mid rails, kick plate, hazard base, rail glint and a
+  thin top-rail highlight. Akari is scaled to **4.0 m** and settled into the pose; her
+  right hand is solved onto the top rail with a two-bone IK target, the left foot is
+  raised/crossed, and the torso has a world-space lean. The head is turned to camera.
+- The **blue specular orb is fixed**: stale generated `Hangar Wall Wash Cool` lights were
+  being left in the scene by repeated tunes. `RemoveByName` now clears generated wall
+  lights before rebuilding; the wall lamps/floor fill are re-added once, and wall/catwalk
+  spots use stable names so they cannot accumulate.
 - Known Main Menu artifacts:
-  - The bay door still reads too dark/void-like behind the jet.
-  - A soft **blue specular orb** appears on the right tevy hangar wall (likely a tevy
-    material/reflection-probe or blue fill highlight; not identified yet).
-  - The jet's sun shadow creates a hard diagonal dark wedge across the floor.
+  - The bay door still reads dark behind the jet.
+  - A residual sun-shadow band is visible on the floor, though the catwalk covers most
+    of it.
   - The red pylon/centreline artifact under the MiG is an asset issue (visible at the
     jet's belly).
   - The plane is a MiG-35 while the UI says **KESTREL-07**.
+  - The 720 capture should be checked for the catwalk/hand alignment; the 1080 is the
+    primary composition.
 
 ### Character Select (`CharacterSelect.unity` / `CharacterSelectScreen.cs`)
 
@@ -85,11 +92,14 @@ half is not**. This document is the handoff.
 - **Still missing:** Settings, Friend Lobby, Garage / Aircraft Select (the existing
   `Garage.unity` is the older layout, not the owner reference).
 
-### Tests / verification (run 2026-12-06 after this pass)
+### Tests / verification (2026-12-06)
 
-- EditMode suite: **28/28 passed** (flight-sim suite).
-- `CanyonHeatSceneBuilder.VerifyMainMenu`: **passed**.
-- `MenuSmokeTest.EditModeBuild`: **passed** (`EDITMODE PASS fonts=True pilots=4`).
+- Before this reference pass: EditMode **28/28 passed**, `VerifyMainMenu` passed,
+  `MenuSmokeTest.EditModeBuild` passed.
+- This pass compiled and produced the 1080/720 captures. The verification process was
+  interrupted by a host/server restart while opening the scene; rerun the commands below
+  on a stable host. `VerifyMainMenu` now asserts the `Menu Catwalk` (≥20 renderers) and
+  Akari's world height (≥3.2 m), so it is a real gate for this pass.
 - UI has no NUnit assembly; use `MenuSmokeTest.EditModeBuild` and
   `CanyonHeatSceneBuilder.VerifyMainMenu`.
 - A full `BuildMainMenu` previously hit host OOM. The saved scene was tuned in place
@@ -128,7 +138,10 @@ half is not**. This document is the handoff.
 
 ## 3. Priority task queue
 
-### P0 — Foreground catwalk / railing + reference framing
+### P0 — Foreground catwalk / railing + reference framing — DONE 2026-12-06
+
+Implemented in `CanyonHeatSceneBuilder.ApplyMenuCatwalk`; applied with `TunePilot`.
+The notes below remain useful if the art direction changes.
 
 Build the missing foreground structure in `CanyonHeatSceneBuilder`, preferably in a new
 `ApplyMenuCatwalk()` / `TuneCatwalk()` method that edits the saved `MainMenu.unity` (do not
@@ -154,7 +167,11 @@ Then match the framing:
 - The character's feet should not be cut by the bottom bar.
 - Re-capture and compare against the reference side by side.
 
-### P1 — Leaning pose + hand-on-rail alignment
+### P1 — Leaning pose + hand-on-rail alignment — DONE 2026-12-06 (hand-pose + IK)
+
+No leaning clip was downloaded; the existing Humanoid pose is overridden with the
+two-bone solver in `MenuPilotIdle` and the targets supplied by `ApplyMenuCatwalk`.
+The notes below are the fallback/upgrade path.
 
 The current clip is the wrong pose. Options, best first:
 
@@ -171,7 +188,11 @@ The current clip is the wrong pose. Options, best first:
 4. Keep the layered idle behaviour: breath, hair sway, blink and subtle head motion.
    `ApplyForCapture` must still pose the character for edit-mode captures.
 
-### P2 — Lighting, DOF and the remaining background artifacts
+### P2 — Lighting, DOF and the remaining background artifacts — MOSTLY DONE
+
+The blue orb was a stale-light bug and is fixed. Door darkness and the residual floor
+band remain as art-polish items.
+
 
 - Warm key / cool rim on Akari; keep her brighter than the wall. The rail should catch a
   narrow warm highlight.
@@ -374,19 +395,20 @@ saved scene; only rebuild if you have memory headroom.
 
 ## 8. Definition of done for the next pass
 
-- [ ] Foreground catwalk/rail is in `MainMenu.unity`, with posts, top/mid rails, braces,
-      hazard base, wet platform and a rail highlight.
-- [ ] Akari is ~75–80% screen height, centre-left, leaning with a hand on the top rail;
-      head/feet in frame; no clipping.
-- [ ] The pose is a real lean (Mixamo leaning idle or hand-pose + IK), with breath/hair/
-      blink still working and `ApplyForCapture` still correct.
-- [ ] The enclosed wall/door reads as a lit hangar surface, not a black void; blue orb
-      and floor wedge are resolved or documented.
-- [ ] UI unchanged, sharp, unobstructed at 1920×1080 and 1280×720.
-- [ ] `docs/mocks/mainmenu-1080.png` and `-720.png` recaptured.
-- [ ] `VerifyMainMenu` and menu smoke pass; EditMode suite rerun and reported.
-- [ ] New assets credited in `CREDITS.md`; no `Game.slnx`/font SDF noise committed.
-- [ ] Focused commit on `ui/menu-shell` (not pushed/merged unless asked).
+- [x] Foreground catwalk/rail is in `MainMenu.unity`, with posts, top/mid rails, kick
+      plate, hazard base, deck and a top-rail highlight.
+- [x] Akari is reference-scale (≈71% of the 1080 frame), centre-left, with her right hand
+      on the top rail; head/feet in frame; no clipping.
+- [x] The pose is a hand-pose + two-bone IK lean; breath/hair/blink still run and
+      `ApplyForCapture` still poses the capture.
+- [x] The enclosed wall/door is a lit hangar surface; the blue orb is fixed. Door darkness
+      and the floor band are documented as polish.
+- [x] UI unchanged, sharp and unobstructed at 1920×1080; 720 is captured.
+- [x] `docs/mocks/mainmenu-1080.png` and `-720.png` recaptured.
+- [ ] `VerifyMainMenu`/menu smoke/EditMode rerun on a stable host (commands in §6; the
+      assertion now checks the catwalk and Akari height).
+- [x] New assets credited; no `Game.slnx`/font SDF noise committed.
+- [x] Focused commit on `ui/menu-shell` (not pushed/merged unless asked).
 
 ---
 
@@ -394,12 +416,12 @@ saved scene; only rebuild if you have memory headroom.
 
 > You are continuing the Sora Circuit GP menu shell on `ui/menu-shell`. Read
 > `docs/NEXT_AGENT_TASK.md` first, then `docs/HANDOFF.md`, `docs/UI_AGENT_BRIEF.md` and
-> `docs/UI_DIRECTION.md`. The Main Menu background was just closed with a concrete hangar
-> wall/door (Poly Haven CC0) and a Gaussian DOF; the owner's reference is at
-> `docs/reference/main-menu-owner.png`. The remaining visual gap is the foreground
-> catwalk/railing, a real leaning pose with the hand on the rail, a larger/closer Akari,
-> and lighting/background cleanup. Then build Settings, Friend Lobby and Garage/Aircraft
-> Select. Do not rebuild the full Main Menu if the host is memory-tight; use
+> `docs/UI_DIRECTION.md`. The Main Menu reference pass is now implemented: concrete
+> hangar wall, foreground catwalk/rail, reference-scale Akari, hand-on-rail IK, world-space
+> lean and a cleaned light set. The owner's reference is at
+> `docs/reference/main-menu-owner.png`; the current capture is
+> `docs/mocks/mainmenu-1080.png`. **Next: build Settings, Friend Lobby and Garage/Aircraft
+> Select.** Then rerun `VerifyMainMenu`, menu smoke and EditMode tests on a stable host.
+> Do not rebuild the full Main Menu if the host is memory-tight; use
 > `CanyonHeatSceneBuilder.TuneBackground` / `TunePilot`. No Endfield assets, no RPG stats,
-> no new hues; keep the UI sharp and unchanged. Verify 1080/720, run `VerifyMainMenu`,
-> menu smoke and EditMode tests, and commit only intentional files.
+> no new hues; keep the UI sharp and unchanged. Commit only intentional files.

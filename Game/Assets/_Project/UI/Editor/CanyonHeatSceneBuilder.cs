@@ -53,18 +53,24 @@ namespace Sora.UI.EditorTools
                 return;
             }
 
-            FitTo(pilot, 2.4f, true, new Vector3(-0.15f, 0f, -8.4f), 180f, 0f);
+            FitTo(pilot, 4.0f, true, new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
+            pilot.transform.rotation = Quaternion.Euler(3f, 180f, 0f);
+            pilot.transform.position += Vector3.down * 0.35f;
             AttachPilotPose(pilot);
-            SetPilotSpot("Pilot Key", new Vector3(-3.2f, 3.8f, -12f),
-                new Vector3(-0.15f, 1.2f, -8.4f));
-            SetPilotSpot("Pilot Fill", new Vector3(1.8f, 2.8f, -12.2f),
-                new Vector3(-0.15f, 1.1f, -8.4f));
-            SetPilotSpot("Pilot Rim", new Vector3(-1.6f, 3.4f, -3.2f),
-                new Vector3(-0.15f, 1.3f, -8.4f));
+            if (pilot.GetComponent<MenuPilotIdle>() == null)
+                pilot.AddComponent<MenuPilotIdle>();
+            SetPilotSpot("Pilot Key", new Vector3(-3.2f, 4.6f, -12f),
+                new Vector3(-0.15f, 1.8f, -8.4f));
+            SetPilotSpot("Pilot Fill", new Vector3(1.8f, 3.8f, -12.2f),
+                new Vector3(-0.15f, 1.7f, -8.4f));
+            SetPilotSpot("Pilot Rim", new Vector3(-1.6f, 4.2f, -3.2f),
+                new Vector3(-0.15f, 1.9f, -8.4f));
             var pool = GameObject.Find("Pilot Floor Pool");
-            if (pool != null) pool.transform.position = new Vector3(-1f, 1.4f, -7.6f);
+            if (pool != null) pool.transform.position = new Vector3(-1f, 1.6f, -7.6f);
 
+            ApplyMenuCatwalk(pilot);
             ApplyHangarBackdrop();
+            ApplyHangarPolish();
             ApplyHangarPost();
 
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
@@ -83,15 +89,145 @@ namespace Sora.UI.EditorTools
         {
             EditorSceneManager.OpenScene(MainMenuScenePath);
             ApplyHangarBackdrop();
+            ApplyHangarPolish();
             ApplyHangarPost();
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
             Debug.Log("[CanyonHeat] Main menu hangar backdrop tuned.");
         }
 
+        static void ApplyHangarPolish()
+        {
+            // The tevy wall has a glossy specular orb from the cool fill; keep the
+            // environment matte and soften the jet's hard sun-shadow wedge.
+            var probe = Object.FindFirstObjectByType<ReflectionProbe>();
+            if (probe != null) probe.intensity = 0.08f;
+
+            var sun = GameObject.Find("Sun");
+            var sunLight = sun != null ? sun.GetComponent<Light>() : null;
+            if (sunLight != null) sunLight.shadowStrength = 0.65f;
+
+            var coolBay = GameObject.Find("High Bay C");
+            var coolLight = coolBay != null ? coolBay.GetComponent<Light>() : null;
+            if (coolLight != null) coolLight.intensity = 0.7f;
+        }
+
+        /// <summary>
+        /// Foreground catwalk from the owner's reference: deck, posts, top/mid rails,
+        /// diagonal braces, hazard base and a warm rail glint. It sits between the menu
+        /// camera and Akari and is rebuilt in place so the saved scene stays the source.
+        /// </summary>
+        static void ApplyMenuCatwalk(GameObject pilot)
+        {
+            RemoveByName("Catwalk Rail Glint", "Catwalk Rail Spot");
+            var previous = GameObject.Find("Menu Catwalk");
+            if (previous != null) Object.DestroyImmediate(previous);
+
+            var root = new GameObject("Menu Catwalk");
+            var steel = MakeMaterial("CatwalkSteel",
+                new Color(0.15f, 0.16f, 0.17f), 0.58f, 0.58f);
+            var edge = MakeMaterial("CatwalkEdge",
+                new Color(0.42f, 0.43f, 0.44f), 0.68f, 0.6f);
+            var deck = MakeMaterial("CatwalkDeck",
+                new Color(0.028f, 0.033f, 0.038f), 0.46f, 0.55f);
+            var hazardDark = MakeMaterial("CatwalkHazardDark",
+                new Color(0.018f, 0.02f, 0.022f), 0.18f, 0.2f);
+            var hazardYellow = MakeUnlit("CatwalkHazardYellow",
+                new Color(0.92f, 0.70f, 0.10f));
+
+            const float railZ = -8.72f;
+            const float halfWidth = 7.2f;
+            const float topY = 2.10f;
+            const float midY = 1.30f;
+
+            // Low wet deck in front of the character; the rail sits on its far edge.
+            var deckGo = AddBox("Catwalk Deck", new Vector3(0f, 0.035f, -9.55f),
+                new Vector3(15.6f, 0.07f, 1.7f), deck);
+            deckGo.transform.SetParent(root.transform, true);
+            var deckLip = AddBox("Catwalk Deck Lip", new Vector3(0f, 0.10f, -10.40f),
+                new Vector3(15.6f, 0.20f, 0.10f), edge);
+            deckLip.transform.SetParent(root.transform, true);
+
+            AddCatwalkCylinder(root, "Catwalk Top Rail",
+                new Vector3(0f, topY, railZ),
+                new Vector3(0.055f, halfWidth, 0.055f),
+                Quaternion.Euler(0f, 0f, 90f), edge);
+            var topHighlight = AddBox("Catwalk Top Highlight",
+                new Vector3(0f, topY + 0.058f, railZ - 0.025f),
+                new Vector3(halfWidth * 2f, 0.012f, 0.012f),
+                MakeUnlit("CatwalkTopHighlight", new Color(0.72f, 0.70f, 0.64f)));
+            topHighlight.transform.SetParent(root.transform, true);
+            AddCatwalkCylinder(root, "Catwalk Mid Rail",
+                new Vector3(0f, midY, railZ),
+                new Vector3(0.045f, halfWidth, 0.045f),
+                Quaternion.Euler(0f, 0f, 90f), steel);
+
+            AddBackdropBox(root, "Catwalk Kick Plate",
+                new Vector3(0f, 0.20f, railZ + 0.02f),
+                new Vector3(14.5f, 0.30f, 0.06f), steel);
+
+            for (float x = -halfWidth; x <= halfWidth + 0.01f; x += 2.4f)
+            {
+                AddCatwalkCylinder(root, "Catwalk Post",
+                    new Vector3(x, topY * 0.5f, railZ),
+                    new Vector3(0.065f, topY * 0.5f, 0.065f),
+                    Quaternion.identity, steel);
+            }
+
+            // Alternating hazard blocks along the base.
+            const int hazardSegments = 24;
+            const float segmentWidth = (halfWidth * 2f) / hazardSegments;
+            for (int i = 0; i < hazardSegments; i++)
+            {
+                AddBackdropBox(root, "Catwalk Hazard",
+                    new Vector3(-halfWidth + segmentWidth * (i + 0.5f), 0.31f,
+                        railZ + 0.055f),
+                    new Vector3(segmentWidth, 0.11f, 0.04f),
+                    i % 2 == 0 ? hazardYellow : hazardDark);
+            }
+
+            // A narrow warm glint on the top rail; no shadow cost.
+            AddNamedSpot("Catwalk Rail Spot", new Vector3(-2.6f, 3.1f, -11.2f),
+                new Vector3(-0.4f, 1.9f, railZ),
+                new Color(1f, 0.80f, 0.58f), 5f, 10f, 52f);
+            AddPoint("Catwalk Rail Glint", new Vector3(-1.8f, 2.2f, -10.4f),
+                new Color(1f, 0.84f, 0.62f), 1.4f, 6f);
+
+            var idle = pilot != null ? pilot.GetComponent<MenuPilotIdle>() : null;
+            if (idle != null)
+            {
+                idle.ConfigureRailLean(true,
+                    new Vector3(-0.45f, topY + 0.08f, railZ + 0.02f),
+                    new Vector3(-0.32f, 0.06f, -8.60f),
+                    new Vector3(-0.68f, 0.08f, -8.22f),
+                    new Vector3(-1.6f, 2.55f, -8.85f),
+                    new Vector3(-0.42f, 1.02f, -8.95f),
+                    new Vector3(0.10f, 1.02f, -8.62f),
+                    7.5f, 3.0f);
+            }
+        }
+
+        static void AddCatwalkCylinder(GameObject root, string name, Vector3 position,
+            Vector3 scale, Quaternion rotation, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.position = position;
+            go.transform.localScale = scale;
+            go.transform.rotation = rotation;
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(root.transform, true);
+        }
+
         static void ApplyHangarBackdrop()
         {
             RemoveLegacyCanyon();
+            RemoveByName(
+                "Hangar Wall Wash", "Hangar Wall Wash Cool", "Hangar Floor Fill",
+                "Hangar Wall Lamp A Light", "Hangar Wall Lamp B Light",
+                "Hangar Wall Lamp C Light",
+                "Hangar Wall Spot A", "Hangar Door Spot", "Hangar Door Lower Spot");
             var previous = GameObject.Find("Hangar Backdrop");
             if (previous != null) Object.DestroyImmediate(previous);
 
@@ -172,12 +308,12 @@ namespace Sora.UI.EditorTools
 
             // Broad camera-side washes so the wall and door read without flattening
             // the jet. Shadows are off; the sun still carries the plane shadow.
-            AddRimSpot(new Vector3(0f, 14f, 8f), new Vector3(4f, 11f, 26f),
-                new Color(1f, 0.78f, 0.58f), 11f, 55f, 72f);
-            AddRimSpot(new Vector3(9f, 12f, 12f), new Vector3(8f, 8f, 26f),
-                new Color(1f, 0.72f, 0.48f), 10f, 40f, 62f);
-            AddRimSpot(new Vector3(8f, 7f, 18f), new Vector3(8f, 8.4f, 26f),
-                new Color(1f, 0.78f, 0.56f), 6f, 20f, 58f);
+            AddNamedSpot("Hangar Wall Spot A", new Vector3(0f, 14f, 8f),
+                new Vector3(4f, 11f, 26f), new Color(1f, 0.78f, 0.58f), 11f, 55f, 72f);
+            AddNamedSpot("Hangar Door Spot", new Vector3(9f, 12f, 12f),
+                new Vector3(8f, 8f, 26f), new Color(1f, 0.72f, 0.48f), 10f, 40f, 62f);
+            AddNamedSpot("Hangar Door Lower Spot", new Vector3(8f, 7f, 18f),
+                new Vector3(8f, 8.4f, 26f), new Color(1f, 0.78f, 0.56f), 6f, 20f, 58f);
             AddHangarFloorGlow(root);
         }
 
@@ -214,6 +350,21 @@ namespace Sora.UI.EditorTools
                 MakeAdditiveMaterial("HangarFloorGlowMat", tex);
             Object.DestroyImmediate(glow.GetComponent<Collider>());
             glow.transform.SetParent(root.transform, true);
+        }
+
+        static void RemoveByName(params string[] names)
+        {
+            var all = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                for (int n = 0; n < names.Length; n++)
+                {
+                    if (all[i].name != names[n]) continue;
+                    Object.DestroyImmediate(all[i]);
+                    break;
+                }
+            }
         }
 
         static void RemoveLegacyCanyon()
@@ -386,9 +537,16 @@ namespace Sora.UI.EditorTools
             var pilot = (GameObject)PrefabUtility.InstantiatePrefab(pilotPrefab);
             pilot.name = "Akari";
             ApplyPilotMaterials(pilot);
-            FitTo(pilot, 2.4f, true, new Vector3(-0.15f, 0f, -8.4f), 180f, 0f);
+            FitTo(pilot, hangarInterior ? 4.0f : 2.4f, true,
+                new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
+            if (hangarInterior)
+            {
+                pilot.transform.rotation = Quaternion.Euler(3f, 180f, 0f);
+                pilot.transform.position += Vector3.down * 0.35f;
+            }
             AttachPilotPose(pilot);
             pilot.AddComponent<MenuPilotIdle>();
+            if (hangarInterior) ApplyMenuCatwalk(pilot);
 
             // The blockout keeps the owner's mountain as a hero backdrop. The shipping
             // main menu replaces it with a real hangar back wall below.
@@ -542,6 +700,7 @@ namespace Sora.UI.EditorTools
             probe.backgroundColor = new Color(0.03f, 0.035f, 0.04f);
             probe.cullingMask = ~(1 << 5); // never capture the UI layer
             probeGo.AddComponent<MenuProbeRefresh>();
+            ApplyHangarPolish();
             var camGo = new GameObject("Canyon Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
@@ -614,6 +773,16 @@ namespace Sora.UI.EditorTools
                 return "stale MainMenuScreen still in scene";
 
             if (Camera.main == null) return "no main camera";
+
+            var catwalk = GameObject.Find("Menu Catwalk");
+            if (catwalk == null) return "Menu Catwalk missing";
+            if (catwalk.GetComponentsInChildren<Renderer>().Length < 20)
+                return "Menu Catwalk is incomplete";
+
+            var akari = GameObject.Find("Akari");
+            if (akari == null) return "Akari missing";
+            if (GetBounds(akari).size.y < 3.2f)
+                return "Akari is not scaled for the reference framing";
 
             var canvas = screen.GetComponent<Canvas>();
             if (canvas == null) return "screen has no canvas";
@@ -998,7 +1167,13 @@ namespace Sora.UI.EditorTools
         static void AddRimSpot(Vector3 position, Vector3 target, Color color,
             float intensity, float range, float angle)
         {
-            var go = new GameObject("Bay Rim Spot");
+            AddNamedSpot("Bay Rim Spot", position, target, color, intensity, range, angle);
+        }
+
+        static void AddNamedSpot(string name, Vector3 position, Vector3 target, Color color,
+            float intensity, float range, float angle)
+        {
+            var go = new GameObject(name);
             go.transform.position = position;
             go.transform.LookAt(target);
             var light = go.AddComponent<Light>();

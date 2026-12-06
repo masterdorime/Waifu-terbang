@@ -41,6 +41,24 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
 - The owner's reference is now committed at `docs/reference/main-menu-owner.png`; it is
   the authority for the rail lean, scale and composition, not shipped art.
 
+## 0.0.1 Main Menu reference pass (2026-12-06)
+
+- Added `Menu Catwalk`: deck, posts, top/mid rails, kick plate, hazard base, rail glint and
+  a thin top-rail highlight, built in `CanyonHeatSceneBuilder.ApplyMenuCatwalk`.
+- Akari is now **4.0 m**, settled into the pose, with her right hand solved onto the top
+  rail and her left foot raised/crossed. `MenuPilotIdle` owns a two-bone IK solver and a
+  world-space torso lean; breath, hair and blink still run; `ApplyForCapture` still poses
+  the edit-mode capture.
+- Fixed the blue orb by deleting stale generated wall lights and naming regenerated
+  wall/catwalk spots so they do not accumulate on repeated tunes.
+- The 1080/720 captures are updated in `docs/mocks/`.
+- Remaining Main Menu polish: bay door still dark; residual floor shadow band; red pylon
+  artifact under the MiG (asset issue); MiG-35 vs `KESTREL-07` naming.
+- Verification note: this pass compiled and captured, but the host/server restarted while
+  opening the scene for `VerifyMainMenu`; rerun the commands in
+  `docs/NEXT_AGENT_TASK.md` on a stable host.
+- Remaining screens: Settings, Friend Lobby, Garage/Aircraft Select.
+
 ---
 
 ## 0. Latest — 3D Akari portrait (2026-12-05)
