@@ -56,10 +56,11 @@ public static class FlightSceneBuilder
               // The Brazilian circuit is the sky archipelago: low banks, visible fences,
               // floating islands and a cloud sea instead of rock walls and a plateau.
               theme: CourseTheme.Sky,
-              // Only fix true cusps. Every flyable corner is left where the author drew it and
-              // the corridor narrows to fit instead — 99 turns survive, and the hairpins are
-              // genuinely tight rather than widened into sweeps.
-              relaxWindow: 6, relaxRounds: 200, relaxMaxDrift: 60f, relaxTargetRadius: 18f);
+              // Round ONLY the corners below 55 m; leave every wider corner exactly where the
+              // author put it, so the turn count survives (the editor labels 99).
+              relaxWindow: 6, relaxRounds: 200, relaxMaxDrift: 60f, relaxTargetRadius: 18f,
+              // 27 km is one lap of about four minutes; two or three would be an endurance race.
+              laps: 1);
 
     /// <summary>
     /// Section rhythm for the 12.5 km lap. Percentages are of this circuit's perimeter.
@@ -356,7 +357,7 @@ public static class FlightSceneBuilder
                       float[] heights = null, CourseSection[] sections = null,
                       int relaxWindow = 4, int relaxRounds = 80,
                       float relaxMaxDrift = 120f, float relaxTargetRadius = 150f,
-                      CourseTheme theme = CourseTheme.Canyon)
+                      CourseTheme theme = CourseTheme.Canyon, int laps = 3)
     {
         // Normal maps must be imported as normal maps, not as colour. Resource textures are
         // plain JPGs, so this is the one import setting the generated scene depends on.
@@ -523,7 +524,7 @@ public static class FlightSceneBuilder
         var race = camGo.AddComponent<RaceProgress>();
         race.runner = runner;
         race.course = course;
-        race.totalLaps = 3;
+        race.totalLaps = laps;
 
         var hud = camGo.AddComponent<DebugHud>();
         hud.runner = runner;

@@ -1,0 +1,393 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53b76658c5bb46b448ce00483b763c8c, type: 3}
+  m_Name: AudioEventLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Sora.Audio.AudioEventLibrary
+  entries:
+  - id: amb_canyon
+    clip: {fileID: 8300000, guid: 4a9a58d4f0982e2449f90b789b6ccad2, type: 3}
+    bus: 6
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: amb_hangar
+    clip: {fileID: 8300000, guid: 9ee4f73cd9d6f52488484684cf87d8b5, type: 3}
+    bus: 6
+    volume: 1
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: boost_end
+    clip: {fileID: 8300000, guid: 88676df45c22ff040ab43c0520cafbcf, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: boost_ignite
+    clip: {fileID: 8300000, guid: 9e4a8f0e00897914cb57f433837ec37c, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: boost_loop
+    clip: {fileID: 8300000, guid: b74d4313e0bb3e64b8419f32eee7aaca, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: count_1
+    clip: {fileID: 8300000, guid: 44ae164bbe4b3364baa9cf48f611007b, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: count_2
+    clip: {fileID: 8300000, guid: 2167434d32f0e1245802f83c8112e277, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: count_3
+    clip: {fileID: 8300000, guid: 7358bdee03b695e4caf84528e4ac38e4, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: count_full
+    clip: {fileID: 8300000, guid: 64f9f4701eada8a49b6eab7ca55b8846, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: count_go
+    clip: {fileID: 8300000, guid: f93d3699ec79fb042810acde1970f522, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: drift_charge_high
+    clip: {fileID: 8300000, guid: dd4d6122c3f0c5b4a908b9aa039ceafc, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: drift_charge_low
+    clip: {fileID: 8300000, guid: d7062e283d7e46e479a5b69509aeb34a, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: drift_charge_mid
+    clip: {fileID: 8300000, guid: d606f5eeb1a5e2e4a8e976c7e6ea919c, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: drift_init
+    clip: {fileID: 8300000, guid: affb337048979a542ae7e7009af74c4e, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: drift_max_confirm
+    clip: {fileID: 8300000, guid: d924ad3f52567f44c949ec192af8dfd1, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: drift_release
+    clip: {fileID: 8300000, guid: 9d9baee26dc2b22488f8d06798326c96, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: drift_sustain
+    clip: {fileID: 8300000, guid: f77cc6cea01d92e41a515cc400f8dc80, type: 3}
+    bus: 4
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: engine_low
+    clip: {fileID: 8300000, guid: 42035865720c2314791db909da7afdd5, type: 3}
+    bus: 2
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: engine_max
+    clip: {fileID: 8300000, guid: c94cb963ed9853a4ca9a260244dbf5db, type: 3}
+    bus: 2
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: engine_mid
+    clip: {fileID: 8300000, guid: e4ae48e2f27042d4b83d0bb7ccf41c10, type: 3}
+    bus: 2
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 0
+    cooldown: 0
+    maxVoices: 1
+  - id: engine_sweep
+    clip: {fileID: 8300000, guid: f687af75648a12d4fb6ef72343965e98, type: 3}
+    bus: 2
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: flow_1
+    clip: {fileID: 8300000, guid: 447cf181f76dea04195998e444060ab4, type: 3}
+    bus: 4
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: flow_2
+    clip: {fileID: 8300000, guid: 805dfa04542eaf94484058397622a087, type: 3}
+    bus: 4
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: flow_3
+    clip: {fileID: 8300000, guid: 8cfeaa37cf758e24c9b7af65ba7b7106, type: 3}
+    bus: 4
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: flow_4
+    clip: {fileID: 8300000, guid: ff0b25769cea7ef458c6f15d33dd8b51, type: 3}
+    bus: 4
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: flow_5
+    clip: {fileID: 8300000, guid: d7680b74d79fd44418047e0f936a9108, type: 3}
+    bus: 4
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: hit_wall_hard
+    clip: {fileID: 8300000, guid: b059eca385bc5354b9f6c081f595bfc8, type: 3}
+    bus: 3
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: hit_wall_light
+    clip: {fileID: 8300000, guid: be5e65155bb344744956826b04c1e151, type: 3}
+    bus: 3
+    volume: 0.85
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: remote_engine
+    clip: {fileID: 8300000, guid: 07844b6a4b4c1de4fbaa31812a43fc07, type: 3}
+    bus: 7
+    volume: 0.8
+    pitchRange: {x: 1, y: 1}
+    loop: 1
+    spatial: 1
+    cooldown: 0
+    maxVoices: 1
+  - id: remote_passby
+    clip: {fileID: 8300000, guid: 1a3e4e1ba20b5e247bb0fa539b7c623d, type: 3}
+    bus: 7
+    volume: 0.8
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 1
+    cooldown: 0.04
+    maxVoices: 3
+  - id: respawn
+    clip: {fileID: 8300000, guid: 4ab0184ddd1975b4fb3ce042b0e5721a, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchRange: {x: 1, y: 1}
+    loop: 0
+    spatial: 0
+    cooldown: 0.04
+    maxVoices: 3
+  - id: ui_back
+    clip: {fileID: 8300000, guid: 77b6ee33a7c1d77468d3de4e80d1ec9f, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_boot
+    clip: {fileID: 8300000, guid: 2dd93fc8a7844134fa1453b9f0cfe197, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_confirm
+    clip: {fileID: 8300000, guid: b7885800d6fd1474198b70ab6e024090, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_deny
+    clip: {fileID: 8300000, guid: 67e43dcfa05134944846a6ae5b67af4a, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_glitch
+    clip: {fileID: 8300000, guid: 0d6ee31d2b76e4149bdddf5df88e9b2f, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_leave
+    clip: {fileID: 8300000, guid: 7c8b8d3a7790091479a8fea8c7a634c6, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_menu
+    clip: {fileID: 8300000, guid: e9038c08698c2dc498451ecb23224ac8, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_nav
+    clip: {fileID: 8300000, guid: d7ca682b1c08fa34d8f1b629f39a1d2d, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_notify
+    clip: {fileID: 8300000, guid: 6c26e7f70eca41a4aa7bb1559b1a7cb8, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_room_join
+    clip: {fileID: 8300000, guid: 33ec19a436990124598dad4be1e4861d, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3
+  - id: ui_select
+    clip: {fileID: 8300000, guid: 132aecf8f4a78c640a3c135f730ca454, type: 3}
+    bus: 5
+    volume: 0.85
+    pitchRange: {x: 0.98, y: 1.02}
+    loop: 0
+    spatial: 0
+    cooldown: 0.02
+    maxVoices: 3

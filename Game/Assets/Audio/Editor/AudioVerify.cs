@@ -1,0 +1,57 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Sora.Audio.EditorTools
+{
+    public static class AudioVerify
+    {
+        public static void Run()
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<AudioEventLibrary>(
+                "Assets/Audio/Resources/AudioEventLibrary.asset");
+            var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(
+                "Assets/Audio/Resources/SoraAudioMixer.mixer");
+
+            Debug.Log("[SoraVerify] library=" + (lib != null) + " mixer=" + (mixer != null));
+            if (lib == null) return;
+
+            int nullClips = 0, loops = 0;
+            int[] busCounts = new int[8];
+            foreach (var e in lib.entries)
+            {
+                if (e == null || e.clip == null) { nullClips++; continue; }
+                if (e.loop) loops++;
+                busCounts[(int)e.bus]++;
+            }
+            Debug.Log("[SoraVerify] entries=" + lib.entries.Count
+                      + " nullClips=" + nullClips + " loops=" + loops);
+            for (int i = 0; i < busCounts.Length; i++)
+                Debug.Log("[SoraVerify] bus " + (AudioBus)i + " = " + busCounts[i]);
+
+            var go = new GameObject("SoraAudioVerify");
+            try
+            {
+                var mgr = go.AddComponent<AudioManager>();
+                mgr.Initialize();
+                Debug.Log("[SoraVerify] mgr library=" + (mgr.Library != null)
+                          + " mixer=" + (mgr.Mixer != null));
+
+                var handle = mgr.Play("ui_confirm", null, 0.5f);
+                Debug.Log("[SoraVerify] play ui_confirm -> " + (handle != null && handle.source != null)
+                          + " clip=" + (handle != null && handle.source.clip != null
+                              ? handle.source.clip.name : "none"));
+
+                var engine = mgr.PlayLoop("engine_mid", 0f);
+                Debug.Log("[SoraVerify] loop engine_mid -> " + (engine != null)
+                          + " loop=" + (engine != null && engine.source.loop));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+    }
+}
+#endif
