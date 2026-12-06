@@ -27,6 +27,8 @@ namespace Sora.Gameplay
 
         GUIStyle _label;
         GUIStyle _comboStyle;
+        GUIStyle _startStyle;
+        GUIStyle _hintStyle;
 
         int _shownFlow;
         float _comboPunch;
@@ -77,7 +79,10 @@ namespace Sora.Gameplay
 
             PlaneState s = runner.Current;
 
-            _lSpeed = $"<b>SPEED</b>   {s.Speed * 3.6f:0} km/h";
+            // Parked on the grid the state still carries the spawn velocity, so report zero
+            // rather than showing 288 km/h with the wheels chocked.
+            float shownSpeed = runner.Racing ? s.Speed : 0f;
+            _lSpeed = $"<b>SPEED</b>   {shownSpeed * 3.6f:0} km/h";
 
             // Height above the local floor, not above sea level: the circuit climbs now, and
             // an absolute altitude number would change meaning every corner.
@@ -134,6 +139,21 @@ namespace Sora.Gameplay
                     fontSize = 40,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleCenter
+                };
+
+                _startStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 76,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter,
+                    richText = true
+                };
+
+                _hintStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 18,
+                    alignment = TextAnchor.MiddleCenter,
+                    richText = true
                 };
             }
 
@@ -220,8 +240,43 @@ namespace Sora.Gameplay
                       "A/D turn · W/S climb · Shift hard turn · Space brake · E nitro · R reset", _label);
 
             DrawCombo();
+            DrawStart();
             DrawSlipRing();
             DrawResults();
+        }
+
+        /// <summary>
+        /// The start: 3-2-1, then GO. A press inside the last fraction of a second before GO
+        /// buys the launch boost, so the countdown is a skill check rather than a wait.
+        /// </summary>
+        void DrawStart()
+        {
+            if (runner.Racing && runner.RaceClock > 1.0f) return;
+
+            string text;
+            string colour;
+
+            if (!runner.Racing)
+            {
+                int n = Mathf.CeilToInt(runner.Countdown);
+                text = n <= 0 ? "GO" : n.ToString();
+                colour = n <= 1 ? "#ffcc44" : "#ffffff";
+            }
+            else
+            {
+                text = runner.PerfectStart ? "PERFECT START" : "GO";
+                colour = runner.PerfectStart ? "#66ff99" : "#ffcc44";
+                _startStyle.fontSize = runner.PerfectStart ? 54 : 76;
+            }
+
+            GUI.Label(new Rect(0f, Screen.height * 0.18f, Screen.width, 110f),
+                      $"<color={colour}>{text}</color>", _startStyle);
+
+            if (!runner.Racing)
+            {
+                GUI.Label(new Rect(0f, Screen.height * 0.18f + 104f, Screen.width, 30f),
+                          "<color=#dddddd>press E when the lights go out</color>", _hintStyle);
+            }
         }
 
         static string Fmt(float t) =>

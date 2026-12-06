@@ -22,6 +22,33 @@ namespace Sora.Gameplay
         [Tooltip("Auto throttle during the M1 feel test.")]
         [Range(0f, 1f)] public float throttle = 1f;
 
+        [Header("Race start")]
+        [Tooltip("Seconds of countdown before control is released.")]
+        public float countdownSeconds = 3f;
+
+        [Tooltip("A launch press this close to GO earns the start boost. Any earlier and it is " +
+                 "just a wasted press.")]
+        public float perfectWindow = 0.35f;
+
+        [Tooltip("Length of the perfect-start boost, in seconds.")]
+        public float launchBoostSeconds = 1.6f;
+
+        [Tooltip("Extra top speed of the perfect-start boost.")]
+        public float launchBoostBonus = 0.30f;
+
+        [Tooltip("Acceleration of the perfect-start boost, m/s^2.")]
+        public float launchBoostAccel = 55f;
+
+        float _countdown;
+        bool _racing;
+        float _launchDelta = -1f;
+        float _raceClock;
+
+        public bool Racing => _racing;
+        public float Countdown => _countdown;
+        public bool PerfectStart { get; private set; }
+        public float RaceClock => _raceClock;
+
         PlaneState _current;
         PlaneState _previous;
         float _accumulator;
@@ -105,6 +132,12 @@ namespace Sora.Gameplay
             _accumulator = 0f;
             ApplyVisual(1f);
 
+            _countdown = countdownSeconds;
+            _racing = false;
+            _launchDelta = -1f;
+            PerfectStart = false;
+            _raceClock = 0f;
+
             // R / race restart also resets lap progress.
             var race = FindFirstObjectByType<RaceProgress>();
             if (race != null) race.ResetProgress();
@@ -121,6 +154,35 @@ namespace Sora.Gameplay
 
         void Update()
         {
+            if (!_racing)
+            {
+                // -launch <seconds> simulates a press that many seconds before GO, so the
+                // perfect-start state can be captured without pressing a key.
+                float auto = LaunchArgs.Float("-launch", -1f);
+                if (_launchDelta < 0f && auto >= 0f && _countdown <= auto)
+                    _launchDelta = Mathf.Max(_countdown, 0f);
+
+                // Sample the press before the countdown ticks, so a press on the GO frame counts
+                // rather than landing one frame late.
+                if (_launchDelta < 0f && LaunchPressed())
+                    _launchDelta = Mathf.Max(_countdown, 0f);
+
+                _countdown -= Time.deltaTime;
+
+                if (_countdown <= 0f)
+                {
+                    _countdown = 0f;
+                    _racing = true;
+                    ApplyLaunchBoost();
+                }
+
+                // Held on the grid: no simulation, but the aircraft is still drawn.
+                ApplyVisual(0f);
+                return;
+            }
+
+            _raceClock += Time.deltaTime;
+
             var raw = ReadInput();
 
             _accumulator += Time.deltaTime;
@@ -171,6 +233,32 @@ namespace Sora.Gameplay
             LastSteps = steps;
 
             ApplyVisual(Mathf.Clamp01(_accumulator / FlightSim.FixedDelta));
+        }
+
+        /// <summary>
+        /// The launch gauge: one press inside the window before GO buys a short boost. It reuses
+        /// the drift boost fields, so there is only one boost model in the game.
+        /// </summary>
+        void ApplyLaunchBoost()
+        {
+            if (!RaceStart.IsPerfect(_launchDelta, perfectWindow)) return;
+
+            PerfectStart = true;
+            _current.boostTimer = launchBoostSeconds;
+            _current.boostBonus = launchBoostBonus;
+            _current.boostAccel = launchBoostAccel;
+        }
+
+        /// <summary>E / RightShift / gamepad west or north — the same keys as nitro, pressed once.</summary>
+        static bool LaunchPressed()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && (kb.eKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame))
+                return true;
+
+            var gp = Gamepad.current;
+            return gp != null &&
+                   (gp.buttonWest.wasPressedThisFrame || gp.buttonNorth.wasPressedThisFrame);
         }
 
         void ApplyVisual(float t)

@@ -55,7 +55,7 @@ namespace Sora.Gameplay
             if (runner == null || course == null) return;
             if (course.GateArcLengths.Length == 0) return;
 
-            if (!_tracker.Finished)
+            if (!_tracker.Finished && (runner == null || runner.Racing))
                 RaceTime += Time.deltaTime;
 
             float s = course.ArcLengthAt(runner.Current.position);

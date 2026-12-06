@@ -1017,6 +1017,27 @@ namespace Sora.Sim.Tests
         }
 
         // ---------------------------------------------------------------------
+        // Start line: the countdown and the perfect-launch window
+        // ---------------------------------------------------------------------
+
+        [Test]
+        public void LaunchWindow_AcceptsPressJustBeforeGo()
+        {
+            Assert.IsTrue(RaceStart.IsPerfect(0f, 0.35f), "on the GO frame must count");
+            Assert.IsTrue(RaceStart.IsPerfect(0.20f, 0.35f));
+            Assert.IsTrue(RaceStart.IsPerfect(0.35f, 0.35f), "the window edge is inclusive");
+        }
+
+        [Test]
+        public void LaunchWindow_RejectsEarlyOrLate()
+        {
+            Assert.IsFalse(RaceStart.IsPerfect(0.36f, 0.35f), "too early is not a perfect start");
+            Assert.IsFalse(RaceStart.IsPerfect(1.5f, 0.35f), "a second early is a wasted press");
+            Assert.IsFalse(RaceStart.IsPerfect(-0.01f, 0.35f), "after GO is late");
+            Assert.IsFalse(RaceStart.IsPerfect(-1f, 0.35f), "never pressed");
+        }
+
+        // ---------------------------------------------------------------------
         // Attitude: bank must not be confused with pitch
         // ---------------------------------------------------------------------
 
