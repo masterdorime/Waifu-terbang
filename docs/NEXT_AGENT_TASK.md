@@ -6,10 +6,12 @@
 **Unity:** 6000.3.29f1 (Unity 6.3 LTS) — do not change  
 **Current commit:** the commit that contains this file (`git log -1 --oneline`). The previous
 milestones were `2a3fd14` (hangar backdrop) and `4bd08e9` (Mixamo pose retarget).  
-**Status:** Main Menu background, reference composition and owner-railing pass are
-implemented: imported `Railing.glb`, a standing platform under Akari, the existing
-`FemaleStandingPose` planted on the platform, **no rail lean**, and cleaned stale lights.
-The three missing screens (Settings, Friend Lobby, Garage/Aircraft Select) remain.
+**Status:** Main Menu background, reference composition, owner-railing and cinematic
+rendering passes are implemented. The cinematic pass adds a `MenuAtmospherePreset`, PBR
+concrete/metal materials, SSAO/shadow tuning, light probes/reflection, a depth-aware
+volumetric-beam approximation, dust/fog and a revised grade. Details and URP limitations:
+`docs/CINEMATIC_PASS.md`. The three missing screens (Settings, Friend Lobby,
+Garage/Aircraft Select) remain.
 
 Read in this order:
 

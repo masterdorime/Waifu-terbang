@@ -28,8 +28,20 @@ namespace Sora.UI.EditorTools
         const string MountainPath = "Assets/_Project/UI/Models/MountainLowPoly.glb";
         const string DuskSkyMatPath = "Assets/_Project/UI/Materials/MenuDuskSky.mat";
         const string HangarWallTexPath = "Assets/_Project/UI/Art/Textures/HangarConcrete008.jpg";
+        const string HangarWallNormalPath = "Assets/_Project/UI/Art/Textures/HangarConcrete008_Normal.jpg";
+        const string FloorDiffusePath = "Assets/_Project/UI/Art/Textures/FloorConcreteWorn_Diffuse.jpg";
+        const string FloorNormalPath = "Assets/_Project/UI/Art/Textures/FloorConcreteWorn_Normal.jpg";
+        const string MetalDiffusePath = "Assets/_Project/UI/Art/Textures/MetalPlate_Diffuse.jpg";
+        const string MetalNormalPath = "Assets/_Project/UI/Art/Textures/MetalPlate_Normal.jpg";
         const string HangarWallMatPath = "Assets/_Project/UI/Materials/MenuHangarWall.mat";
         const string HangarDoorMatPath = "Assets/_Project/UI/Materials/MenuHangarDoor.mat";
+        const string FloorMatPath = "Assets/_Project/UI/Materials/MenuApron.mat";
+        const string PlatformMatPath = "Assets/_Project/UI/Materials/PilotPlatform.mat";
+        const string SteelMatPath = "Assets/_Project/UI/Materials/MenuSteel.mat";
+        const string TevyMatPath = "Assets/_Project/UI/Materials/MenuTevySteel.mat";
+        const string AtmospherePresetPath = "Assets/_Project/UI/Post/MenuAtmospherePreset.asset";
+        const string BayCookiePath = "Assets/_Project/UI/Art/Textures/BayLightCookie.png";
+        const string VolumetricBeamShaderPath = "Assets/_Project/UI/Shaders/VolumetricBeam.shader";
         const string PostProfilePath = "Assets/_Project/UI/Post/MenuPost.asset";
         const string BlockoutScenePath = "Assets/_Project/Scenes/CanyonHeatBlockout.unity";
         public const string MainMenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
@@ -54,7 +66,7 @@ namespace Sora.UI.EditorTools
                 return;
             }
 
-            FitTo(pilot, 4.2f, true, new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
+            FitTo(pilot, 4.2f, true, new Vector3(0.35f, 0f, -8.55f), 180f, 0f);
             pilot.transform.position += Vector3.down * 0.35f;
             AttachPilotPose(pilot);
             if (pilot.GetComponent<MenuPilotIdle>() == null)
@@ -70,8 +82,7 @@ namespace Sora.UI.EditorTools
 
             ApplyMenuCatwalk(pilot);
             ApplyHangarBackdrop();
-            ApplyHangarPolish();
-            ApplyHangarPost();
+            ApplyCinematicPass();
 
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
@@ -89,8 +100,7 @@ namespace Sora.UI.EditorTools
         {
             EditorSceneManager.OpenScene(MainMenuScenePath);
             ApplyHangarBackdrop();
-            ApplyHangarPolish();
-            ApplyHangarPost();
+            ApplyCinematicPass();
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
             Debug.Log("[CanyonHeat] Main menu hangar backdrop tuned.");
@@ -137,33 +147,38 @@ namespace Sora.UI.EditorTools
             var hazardYellow = MakeUnlit("PlatformHazardYellow",
                 new Color(0.92f, 0.70f, 0.10f));
 
-            // Standing platform under Akari; the railing sits at its forward edge.
+            // Standing platform under Akari; the railing sits behind her at the
+            // platform's back edge.
+            const float platformX = 0.35f;
             const float platformZ = -8.55f;
-            const float platformWidth = 5.4f;
+            const float platformWidth = 6.0f;
             const float platformDepth = 3.5f;
-            var platform = AddBox("Pilot Platform",
-                new Vector3(0f, 0.035f, platformZ),
-                new Vector3(platformWidth, 0.08f, platformDepth), deck);
+            var platform = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            platform.name = "Pilot Platform";
+            platform.transform.position = new Vector3(platformX, 0.045f, platformZ);
+            platform.transform.localScale = new Vector3(platformWidth, 1f, platformDepth);
+            platform.GetComponent<MeshRenderer>().sharedMaterial = deck;
+            Object.DestroyImmediate(platform.GetComponent<Collider>());
             platform.transform.SetParent(root.transform, true);
 
             AddBackdropBox(root, "Pilot Platform Front Trim",
-                new Vector3(0f, 0.08f, platformZ - platformDepth * 0.5f),
+                new Vector3(platformX, 0.08f, platformZ - platformDepth * 0.5f),
                 new Vector3(platformWidth, 0.12f, 0.10f), trim);
             AddBackdropBox(root, "Pilot Platform Back Trim",
-                new Vector3(0f, 0.08f, platformZ + platformDepth * 0.5f),
+                new Vector3(platformX, 0.08f, platformZ + platformDepth * 0.5f),
                 new Vector3(platformWidth, 0.12f, 0.10f), trim);
             AddBackdropBox(root, "Pilot Platform Left Trim",
-                new Vector3(-platformWidth * 0.5f, 0.08f, platformZ),
+                new Vector3(platformX - platformWidth * 0.5f, 0.08f, platformZ),
                 new Vector3(0.10f, 0.12f, platformDepth), trim);
             AddBackdropBox(root, "Pilot Platform Right Trim",
-                new Vector3(platformWidth * 0.5f, 0.08f, platformZ),
+                new Vector3(platformX + platformWidth * 0.5f, 0.08f, platformZ),
                 new Vector3(0.10f, 0.12f, platformDepth), trim);
 
             // Subtle plate seams and a front hazard strip.
             for (int i = -2; i <= 2; i++)
             {
                 AddBackdropBox(root, "Pilot Platform Seam",
-                    new Vector3(i * 1.05f, 0.077f, platformZ),
+                    new Vector3(platformX + i * 1.05f, 0.077f, platformZ),
                     new Vector3(0.018f, 0.006f, platformDepth - 0.12f), seam);
             }
             const int hazardSegments = 12;
@@ -171,8 +186,9 @@ namespace Sora.UI.EditorTools
             for (int i = 0; i < hazardSegments; i++)
             {
                 AddBackdropBox(root, "Pilot Platform Hazard",
-                    new Vector3(-platformWidth * 0.5f + segmentWidth * (i + 0.5f),
-                        0.115f, platformZ - platformDepth * 0.5f + 0.04f),
+                    new Vector3(platformX - platformWidth * 0.5f +
+                        segmentWidth * (i + 0.5f), 0.115f,
+                        platformZ - platformDepth * 0.5f + 0.04f),
                     new Vector3(segmentWidth, 0.10f, 0.04f),
                     i % 2 == 0 ? hazardYellow : hazardDark);
             }
@@ -185,7 +201,17 @@ namespace Sora.UI.EditorTools
                 var railing = (GameObject)PrefabUtility.InstantiatePrefab(railingPrefab);
                 railing.name = "Railing";
                 railing.transform.SetParent(root.transform, true);
-                FitTo(railing, 1.8f, true, new Vector3(0f, 0f, -10.1f), 0f, 0f);
+                FitTo(railing, 1.8f, true, new Vector3(platformX, 0f, -6.8f), 0f, 0f);
+                // Keep the supplied model as a local rail behind Akari, left of the
+                // aircraft silhouette.
+                var railBounds = GetBounds(railing);
+                var railScale = railing.transform.localScale;
+                railing.transform.localScale = new Vector3(
+                    railScale.x * (3.4f / Mathf.Max(0.01f, railBounds.size.x)),
+                    railScale.y, railScale.z);
+                railBounds = GetBounds(railing);
+                railing.transform.position += new Vector3(
+                    -0.9f - railBounds.center.x, 0f, -6.8f - railBounds.center.z);
                 ApplyRailingMaterials(railing, steel);
             }
             else
@@ -196,22 +222,24 @@ namespace Sora.UI.EditorTools
             // The supplied GLB is a thin wireframe handrail with a single end panel.
             // Add the structural top/mid rails and posts so it reads as a real railing
             // at menu distance instead of a single black line.
-            const float railZ = -10.1f;
-            const float railHalfWidth = 7.2f;
+            const float railZ = -6.8f;
+            const float railCenterX = -0.9f;
+            const float railHalfWidth = 1.7f;
             const float railTopY = 1.8f;
             AddRailCylinder(root, "Railing Top Rail",
-                new Vector3(0f, railTopY, railZ),
+                new Vector3(railCenterX, railTopY, railZ),
                 new Vector3(0.065f, railHalfWidth, 0.065f),
                 Quaternion.Euler(0f, 0f, 90f), trim);
             AddRailCylinder(root, "Railing Mid Rail",
-                new Vector3(0f, 1.05f, railZ),
+                new Vector3(railCenterX, 1.05f, railZ),
                 new Vector3(0.045f, railHalfWidth, 0.045f),
                 Quaternion.Euler(0f, 0f, 90f), steel);
-            for (float x = -railHalfWidth; x <= railHalfWidth + 0.01f; x += 2.4f)
+            for (float x = railCenterX - railHalfWidth;
+                x <= railCenterX + railHalfWidth + 0.01f; x += 1.7f)
             {
                 AddRailCylinder(root, "Railing Post",
                     new Vector3(x, railTopY * 0.5f, railZ),
-                    new Vector3(0.065f, railTopY * 0.5f, 0.065f),
+                    new Vector3(0.055f, railTopY * 0.5f, 0.055f),
                     Quaternion.identity, steel);
             }
 
@@ -225,10 +253,10 @@ namespace Sora.UI.EditorTools
             if (idle != null)
             {
                 idle.ConfigureStandingFeet(
-                    new Vector3(-0.68f, 0.06f, -8.22f),
-                    new Vector3(-0.32f, 0.06f, -8.60f),
-                    new Vector3(0.10f, 1.02f, -8.62f),
-                    new Vector3(-0.42f, 1.02f, -8.95f));
+                    new Vector3(-0.18f, 0.06f, -8.22f),
+                    new Vector3(0.18f, 0.06f, -8.60f),
+                    new Vector3(0.60f, 1.02f, -8.62f),
+                    new Vector3(0.08f, 1.02f, -8.95f));
             }
         }
 
@@ -402,6 +430,7 @@ namespace Sora.UI.EditorTools
                 FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
             {
+                if (all[i] == null) continue; // a destroyed parent invalidates its children
                 for (int n = 0; n < names.Length; n++)
                 {
                     if (all[i].name != names[n]) continue;
@@ -582,7 +611,7 @@ namespace Sora.UI.EditorTools
             pilot.name = "Akari";
             ApplyPilotMaterials(pilot);
             FitTo(pilot, hangarInterior ? 4.2f : 2.4f, true,
-                new Vector3(-0.15f, 0f, -8.55f), 180f, 0f);
+                new Vector3(hangarInterior ? 0.35f : -0.15f, 0f, -8.55f), 180f, 0f);
             if (hangarInterior)
             {
                     pilot.transform.position += Vector3.down * 0.35f;
@@ -760,6 +789,7 @@ namespace Sora.UI.EditorTools
             cameraData.renderPostProcessing = true;
             cameraData.volumeLayerMask = 1;
             EnsurePost(camGo);
+            if (hangarInterior) ApplyCinematicPass();
 
             var canvasGo = new GameObject("MenuCanvas", typeof(RectTransform), typeof(Canvas),
                 typeof(CanvasScaler), typeof(GraphicRaycaster)) { layer = 5 };
@@ -1661,6 +1691,769 @@ namespace Sora.UI.EditorTools
             if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
             return mat;
+        }
+
+        // ---------------------------------------------------------------------
+        // Cinematic menu pass: preset, PBR surfaces, lighting, atmosphere, post.
+        // Only the Main Menu calls this; UI remains a post-free overlay.
+        // ---------------------------------------------------------------------
+
+        static MenuAtmospherePreset EnsureAtmospherePreset()
+        {
+            var preset = AssetDatabase.LoadAssetAtPath<MenuAtmospherePreset>(
+                AtmospherePresetPath);
+            if (preset == null)
+            {
+                preset = ScriptableObject.CreateInstance<MenuAtmospherePreset>();
+                AssetDatabase.CreateAsset(preset, AtmospherePresetPath);
+            }
+            EditorUtility.SetDirty(preset);
+            AssetDatabase.SaveAssets();
+            return preset;
+        }
+
+        static void ApplyCinematicPass()
+        {
+            var preset = EnsureAtmospherePreset();
+            TuneRenderPipelineQuality();
+            ApplyCinematicSurfaces();
+            RebuildCinematicLights(preset);
+            ApplyAtmosphereVfx(preset);
+            ApplyCinematicDetails();
+            ApplyCinematicPost(preset);
+            ApplyLightProbes();
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = preset.fogColor;
+            RenderSettings.fogDensity = preset.fogDensity;
+
+            var probe = Object.FindFirstObjectByType<ReflectionProbe>();
+            if (probe != null)
+            {
+                probe.resolution = 256;
+                probe.intensity = 0.6f;
+                probe.size = new Vector3(70f, 25f, 55f);
+                probe.cullingMask = ~(1 << 5);
+            }
+        }
+
+        static void TuneRenderPipelineQuality()
+        {
+            var rp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(
+                "Assets/Settings/PC_RPAsset.asset");
+            if (rp != null)
+            {
+                var so = new SerializedObject(rp);
+                SetSerializedInt(so, "m_MSAA", 4);
+                SetSerializedInt(so, "m_AdditionalLightsPerObjectLimit", 8);
+                SetSerializedFloat(so, "m_ShadowDistance", 35f);
+                SetSerializedInt(so, "m_MainLightShadowmapResolution", 2048);
+                SetSerializedInt(so, "m_AdditionalLightsShadowmapResolution", 2048);
+                SetSerializedInt(so, "m_ShadowCascadeCount", 4);
+                SetSerializedFloat(so, "m_ShadowDepthBias", 0.04f);
+                SetSerializedFloat(so, "m_ShadowNormalBias", 0.25f);
+                SetSerializedInt(so, "m_SoftShadowQuality", 2);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(rp);
+            }
+
+            var rendererPath = "Assets/Settings/PC_Renderer.asset";
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(rendererPath))
+            {
+                if (!(asset is ScreenSpaceAmbientOcclusion ssao)) continue;
+                var so = new SerializedObject(ssao);
+                var settings = so.FindProperty("m_Settings");
+                if (settings != null)
+                {
+                    SetRelativeFloat(settings, "Intensity", 0.55f);
+                    SetRelativeFloat(settings, "Radius", 0.38f);
+                    SetRelativeFloat(settings, "DirectLightingStrength", 0.35f);
+                    SetRelativeInt(settings, "Samples", 2);
+                    SetRelativeInt(settings, "BlurQuality", 1);
+                    SetRelativeInt(settings, "AfterOpaque", 0);
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(ssao);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        static void SetSerializedInt(SerializedObject so, string name, int value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.intValue = value;
+        }
+
+        static void SetSerializedFloat(SerializedObject so, string name, float value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.floatValue = value;
+        }
+
+        static void SetRelativeInt(SerializedProperty parent, string name, int value)
+        {
+            var p = parent.FindPropertyRelative(name);
+            if (p != null) p.intValue = value;
+        }
+
+        static void SetRelativeFloat(SerializedProperty parent, string name, float value)
+        {
+            var p = parent.FindPropertyRelative(name);
+            if (p != null) p.floatValue = value;
+        }
+
+        static Material EnsurePbrMaterial(string matPath, string name,
+            string diffusePath, string normalPath, Color tint,
+            Vector2 tiling, float smoothness, float metallic)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit")
+                         ?? Shader.Find("Standard");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else
+            {
+                mat.shader = shader;
+            }
+
+            var diffuse = LoadPbrTexture(diffusePath, false);
+            var normal = LoadPbrTexture(normalPath, true);
+            if (diffuse != null)
+            {
+                mat.SetTexture("_BaseMap", diffuse);
+                mat.SetTextureScale("_BaseMap", tiling);
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint.linear);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint.linear);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smoothness);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+
+            if (normal != null)
+            {
+                mat.SetTexture("_BumpMap", normal);
+                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 0.8f);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            else
+            {
+                mat.DisableKeyword("_NORMALMAP");
+            }
+
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        static Texture2D LoadPbrTexture(string path, bool normalMap)
+        {
+            if (!File.Exists(Path.Combine(Application.dataPath, path.Substring(7))))
+                return null;
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && normalMap &&
+                importer.textureType != TextureImporterType.NormalMap)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static void ApplyCinematicSurfaces()
+        {
+            var floorMat = EnsurePbrMaterial(FloorMatPath, "MenuApron",
+                FloorDiffusePath, FloorNormalPath,
+                new Color(0.30f, 0.29f, 0.27f), new Vector2(8f, 8f), 0.36f, 0f);
+            var platformMat = EnsurePbrMaterial(PlatformMatPath, "PilotPlatform",
+                FloorDiffusePath, FloorNormalPath,
+                new Color(0.38f, 0.37f, 0.35f), new Vector2(2f, 2f), 0.30f, 0.08f);
+            var wallMat = EnsurePbrMaterial(HangarWallMatPath, "MenuHangarWall",
+                HangarWallTexPath, HangarWallNormalPath,
+                new Color(0.44f, 0.41f, 0.38f), new Vector2(4.5f, 2.2f), 0.22f, 0f);
+            var doorMat = EnsurePbrMaterial(HangarDoorMatPath, "MenuHangarDoor",
+                HangarWallTexPath, HangarWallNormalPath,
+                new Color(0.28f, 0.27f, 0.26f), new Vector2(2.4f, 1.4f), 0.30f, 0.15f);
+            var steelMat = EnsurePbrMaterial(SteelMatPath, "MenuSteel",
+                MetalDiffusePath, MetalNormalPath,
+                new Color(0.30f, 0.30f, 0.29f), new Vector2(2.5f, 2.5f), 0.45f, 0.75f);
+            var tevyMat = EnsurePbrMaterial(TevyMatPath, "MenuTevySteel",
+                MetalDiffusePath, MetalNormalPath,
+                new Color(0.20f, 0.21f, 0.22f), new Vector2(4f, 4f), 0.40f, 0.55f);
+
+            SetMaterial("Wet Apron", floorMat);
+            SetMaterial("Pilot Platform", platformMat);
+            SetMaterial("Hangar Back Wall", wallMat);
+            SetMaterial("Hangar Door Panel", doorMat);
+            SetMaterial("Hangar Door Inset", wallMat);
+
+            var tevy = GameObject.Find("Tevy Hangar");
+            if (tevy != null)
+                SetMaterialTree(tevy, tevyMat);
+
+            var catwalk = GameObject.Find("Menu Catwalk");
+            if (catwalk != null)
+            {
+                foreach (var renderer in catwalk.GetComponentsInChildren<Renderer>(true))
+                {
+                    string n = renderer.gameObject.name;
+                    if (n.StartsWith("Pilot Platform Seam") ||
+                        n.StartsWith("Pilot Platform Hazard") ||
+                        n.StartsWith("Pilot Platform Front") ||
+                        n.StartsWith("Pilot Platform Back") ||
+                        n.StartsWith("Pilot Platform Left") ||
+                        n.StartsWith("Pilot Platform Right"))
+                        continue;
+                    if (n.StartsWith("Pilot Platform"))
+                        renderer.sharedMaterial = platformMat;
+                    else if (n.StartsWith("Railing") || n.StartsWith("Catwalk"))
+                        renderer.sharedMaterial = steelMat;
+                }
+            }
+
+            var railing = GameObject.Find("Railing");
+            if (railing != null)
+                SetMaterialTree(railing, steelMat);
+        }
+
+        static void SetMaterial(string objectName, Material material)
+        {
+            var go = GameObject.Find(objectName);
+            var renderer = go != null ? go.GetComponent<Renderer>() : null;
+            if (renderer != null) renderer.sharedMaterial = material;
+        }
+
+        static void SetMaterialTree(GameObject root, Material material)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.sharedMaterial = material;
+                renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+            }
+        }
+
+        static void RebuildCinematicLights(MenuAtmospherePreset preset)
+        {
+            foreach (var light in Object.FindObjectsByType<Light>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Object.DestroyImmediate(light.gameObject);
+
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.10f, 0.115f, 0.14f);
+            RenderSettings.ambientEquatorColor = new Color(0.16f, 0.14f, 0.12f);
+            RenderSettings.ambientGroundColor = new Color(0.03f, 0.028f, 0.026f);
+            RenderSettings.ambientIntensity = 1f;
+
+            AddDirectionalLight("Cinematic Sun", 3800f, 0.9f,
+                Quaternion.Euler(10f, 198f, 0f), false, 0f);
+            AddDirectionalLight("Cinematic Fill Sun", 7200f, 0.55f,
+                Quaternion.Euler(16f, 20f, 0f), false, 0f);
+
+            AddSpotLight("Pilot Key", new Vector3(-2.8f, 4.8f, -11.8f),
+                new Vector3(0.35f, 1.75f, -8.55f), preset.keyKelvin,
+                preset.keyIntensity, 22f, 52f, true, 0.7f, false);
+            AddSpotLight("Pilot Fill", new Vector3(2.8f, 3.6f, -11.8f),
+                new Vector3(0.35f, 1.65f, -8.55f), preset.fillKelvin,
+                preset.fillIntensity, 22f, 65f, false, 0f, false);
+            AddSpotLight("Pilot Rim", new Vector3(-1.4f, 4.3f, -3.0f),
+                new Vector3(0.35f, 1.8f, -8.55f), preset.rimKelvin,
+                preset.rimIntensity, 20f, 42f, false, 0f, false);
+            AddPointLight("Pilot Floor Pool", new Vector3(0.2f, 1.5f, -7.50f),
+                3200f, 3.2f, 7f);
+            AddSpotLight("Platform Fill", new Vector3(-1.8f, 3.2f, -10.2f),
+                new Vector3(0.35f, 0.35f, -8.3f), 7000f, 9f, 12f, 72f,
+                false, 0f, false);
+            AddSpotLight("Platform Warm", new Vector3(2.6f, 2.8f, -10.0f),
+                new Vector3(0.35f, 0.25f, -8.3f), 3300f, 2f, 8f, 58f,
+                false, 0f, false);
+
+            AddSpotLight("Jet Key", new Vector3(4f, 8f, -7f),
+                new Vector3(7f, 2.2f, 2f), 4200f, 26f, 34f, 58f, false, 0f, false);
+            AddSpotLight("Jet Fill", new Vector3(13f, 5f, 10f),
+                new Vector3(7f, 2.0f, 2f), 6800f, 12f, 32f, 55f, false, 0f, false);
+            AddSpotLight("Jet Rim", new Vector3(8f, 6f, 20f),
+                new Vector3(7f, 2.2f, 2f), 3300f, 18f, 26f, 48f, false, 0f, false);
+            AddSpotLight("Camera Cool Fill", new Vector3(4.5f, 4f, -12f),
+                new Vector3(2.5f, 2.2f, 0f), 7600f, 4f, 22f, 78f,
+                false, 0f, false);
+
+            var cookie = EnsureBayCookie();
+            AddSpotLight("Bay Practical A", new Vector3(-10f, 12f, 20f),
+                new Vector3(-1f, 2f, 4f), preset.practicalKelvin,
+                preset.practicalIntensity, preset.practicalRange, 82f, false, 0f,
+                true, cookie);
+            AddSpotLight("Bay Practical B", new Vector3(12f, 12f, 20f),
+                new Vector3(8f, 2f, 4f), preset.practicalKelvin,
+                preset.practicalIntensity, preset.practicalRange, 82f, false, 0f,
+                true, cookie);
+            AddSpotLight("Bay Wash", new Vector3(0f, 14f, 8f),
+                new Vector3(4f, 10f, 26f), 3900f, 2.5f, 35f, 60f, false, 0f, false);
+            AddSpotLight("Door Wash", new Vector3(8f, 9f, 14f),
+                new Vector3(8f, 8f, 26f), 3900f, 1.5f, 26f, 58f, false, 0f, false);
+            AddPointLight("Floor Bounce", new Vector3(5f, 1.6f, 9f),
+                3000f, 1.5f, 26f);
+            AddPointLight("Foreground Floor Fill", new Vector3(0f, 1.5f, -3.5f),
+                7000f, 4f, 24f);
+            AddPointLight("Platform Bounce", new Vector3(0.3f, 1.2f, -8.0f),
+                3300f, 3f, 10f);
+            AddPointLight("Platform Overhead", new Vector3(0.35f, 4.5f, -8.55f),
+                5600f, 8f, 12f);
+            AddPointLight("Catwalk Glint", new Vector3(-1.5f, 2.0f, -7.3f),
+                3000f, 2f, 7f);
+
+            var glow = new GameObject("Practical Softbox A");
+            glow.transform.position = new Vector3(-10f, 12.4f, 22f);
+            AddSoftbox(glow, new Vector3(5f, 3f, 1f), new Color(1f, 0.68f, 0.40f));
+            var glowB = new GameObject("Practical Softbox B");
+            glowB.transform.position = new Vector3(12f, 12.4f, 22f);
+            AddSoftbox(glowB, new Vector3(5f, 3f, 1f), new Color(1f, 0.68f, 0.40f));
+        }
+
+        static void AddDirectionalLight(string name, float kelvin, float intensity,
+            Quaternion rotation, bool shadows, float shadowStrength)
+        {
+            var go = new GameObject(name);
+            go.transform.rotation = rotation;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = Mathf.CorrelatedColorTemperatureToRGB(kelvin);
+            light.intensity = intensity;
+            light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            if (shadows) light.shadowStrength = shadowStrength;
+        }
+
+        static void AddSpotLight(string name, Vector3 position, Vector3 target,
+            float kelvin, float intensity, float range, float angle,
+            bool shadows, float shadowStrength, bool cookie, Texture2D cookieTexture = null)
+        {
+            var go = new GameObject(name);
+            go.transform.position = position;
+            go.transform.LookAt(target);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.color = Mathf.CorrelatedColorTemperatureToRGB(kelvin);
+            light.intensity = intensity;
+            light.range = range;
+            light.spotAngle = angle;
+            light.innerSpotAngle = angle * 0.55f;
+            light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            if (shadows) light.shadowStrength = shadowStrength;
+            if (cookie && cookieTexture != null) light.cookie = cookieTexture;
+        }
+
+        static void AddPointLight(string name, Vector3 position, float kelvin,
+            float intensity, float range)
+        {
+            var go = new GameObject(name);
+            go.transform.position = position;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = Mathf.CorrelatedColorTemperatureToRGB(kelvin);
+            light.intensity = intensity;
+            light.range = range;
+            light.shadows = LightShadows.None;
+        }
+
+        static void AddSoftbox(GameObject root, Vector3 scale, Color color)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = root.name + " Lens";
+            quad.transform.SetParent(root.transform, false);
+            quad.transform.localScale = scale;
+            quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            quad.GetComponent<MeshRenderer>().sharedMaterial =
+                MakeUnlit(root.name + " Glow", color);
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+        }
+
+        static Texture2D EnsureBayCookie()
+        {
+            const int S = 128;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+            {
+                name = "BayLightCookie",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = (x - (S - 1) * 0.5f) / ((S - 1) * 0.5f);
+                    float dy = (y - (S - 1) * 0.5f) / ((S - 1) * 0.5f);
+                    float r = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    float a = Mathf.SmoothStep(0f, 1f, r);
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+
+            string full = Path.Combine(Application.dataPath,
+                "_Project/UI/Art/Textures/BayLightCookie.png");
+            File.WriteAllBytes(full, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(BayCookiePath, ImportAssetOptions.ForceUpdate);
+            Object.DestroyImmediate(tex);
+            var importer = AssetImporter.GetAtPath(BayCookiePath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(BayCookiePath);
+        }
+
+        static void ApplyCinematicPost(MenuAtmospherePreset preset)
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PostProfilePath);
+            if (profile == null)
+            {
+                var cam = Camera.main;
+                if (cam != null) EnsurePost(cam.gameObject);
+                profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PostProfilePath);
+            }
+            if (profile == null) return;
+
+            var tone = GetOrAdd<Tonemapping>(profile);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            var color = GetOrAdd<ColorAdjustments>(profile);
+            color.postExposure.Override(preset.exposure);
+            color.contrast.Override(preset.contrast);
+            color.saturation.Override(preset.saturation);
+            color.colorFilter.Override(new Color(1.02f, 0.995f, 0.97f));
+
+            var white = GetOrAdd<WhiteBalance>(profile);
+            white.temperature.Override(6f);
+            white.tint.Override(0f);
+
+            var bloom = GetOrAdd<Bloom>(profile);
+            bloom.threshold.Override(preset.bloomThreshold);
+            bloom.intensity.Override(preset.bloomIntensity);
+            bloom.scatter.Override(0.52f);
+            bloom.tint.Override(new Color(1f, 0.84f, 0.68f));
+
+            var vignette = GetOrAdd<Vignette>(profile);
+            vignette.color.Override(Color.black);
+            vignette.intensity.Override(preset.vignette);
+            vignette.smoothness.Override(0.5f);
+
+            var grain = GetOrAdd<FilmGrain>(profile);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(preset.grain);
+            grain.response.Override(0.75f);
+
+            var dof = GetOrAdd<DepthOfField>(profile);
+            dof.mode.Override(DepthOfFieldMode.Gaussian);
+            dof.gaussianStart.Override(preset.dofStart);
+            dof.gaussianEnd.Override(preset.dofEnd);
+            dof.gaussianMaxRadius.Override(preset.dofRadius);
+            dof.highQualitySampling.Override(true);
+
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void ApplyAtmosphereVfx(MenuAtmospherePreset preset)
+        {
+            RemoveByName("Shaft A", "Shaft B", "Shaft C", "Dust",
+                "Beam Dust", "Atmosphere Haze", "Cinematic Beam A",
+                "Cinematic Beam B", "Cinematic Beam C", "Cinematic Beam D",
+                "Cinematic Haze");
+
+            var noise = EnsureBeamNoise();
+            var shader = Shader.Find("Sora/VolumetricBeam");
+            if (shader == null)
+            {
+                Debug.LogWarning("[CanyonHeat] VolumetricBeam shader missing.");
+                return;
+            }
+
+            var root = new GameObject("Atmosphere VFX");
+            var warm = Mathf.CorrelatedColorTemperatureToRGB(3600f);
+            var material = new Material(shader) { name = "VolumetricBeamMaterial" };
+            material.SetTexture("_MainTex", noise);
+            material.SetColor("_Color", new Color(warm.r, warm.g, warm.b, 1f));
+            material.SetFloat("_Intensity", preset.godRayIntensity);
+            material.SetVector("_Tiling", new Vector4(2.1f, 2.1f, 0f, 0f));
+            material.SetVector("_Scroll", new Vector4(0.015f, -0.07f, 0f, 0f));
+            material.SetFloat("_DepthFade", 3.5f);
+            material.SetFloat("_EdgePower", 2.4f);
+
+            AddBeam(root, "Cinematic Beam A",
+                new Vector3(-9f, 10f, 19f), new Vector3(5f, 22f, 1f), 10f, material);
+            AddBeam(root, "Cinematic Beam B",
+                new Vector3(3f, 10f, 20f), new Vector3(4.5f, 24f, 1f), -8f, material);
+            AddBeam(root, "Cinematic Beam C",
+                new Vector3(13f, 10f, 18f), new Vector3(4f, 21f, 1f), 6f, material);
+            AddBeam(root, "Cinematic Beam D",
+                new Vector3(-1f, 9f, 16f), new Vector3(7f, 20f, 1f), -3f, material);
+
+            var hazeMat = new Material(shader) { name = "AtmosphereHazeMaterial" };
+            hazeMat.SetTexture("_MainTex", noise);
+            hazeMat.SetColor("_Color", new Color(warm.r, warm.g, warm.b, 1f));
+            hazeMat.SetFloat("_Intensity", 0.15f);
+            hazeMat.SetVector("_Tiling", new Vector4(1.2f, 1.2f, 0f, 0f));
+            hazeMat.SetVector("_Scroll", new Vector4(0.01f, -0.02f, 0f, 0f));
+            hazeMat.SetFloat("_DepthFade", 6f);
+            hazeMat.SetFloat("_EdgePower", 1.8f);
+            AddBeam(root, "Cinematic Haze",
+                new Vector3(1f, 8f, 14f), new Vector3(34f, 20f, 1f), 0f, hazeMat);
+
+            AddBeamDust(root, preset);
+        }
+
+        static Texture2D EnsureBeamNoise()
+        {
+            const int S = 128;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+            {
+                name = "BeamNoise",
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear
+            };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                for (int x = 0; x < S; x++)
+                {
+                    float n = Mathf.PerlinNoise(x * 0.09f, y * 0.09f);
+                    byte v = (byte)(Mathf.Clamp01(0.25f + n * 0.75f) * 255f);
+                    px[y * S + x] = new Color32(v, v, v, 255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            string full = Path.Combine(Application.dataPath,
+                "_Project/UI/Art/Textures/BeamNoise.png");
+            File.WriteAllBytes(full, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset("Assets/_Project/UI/Art/Textures/BeamNoise.png",
+                ImportAssetOptions.ForceUpdate);
+            Object.DestroyImmediate(tex);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(
+                "Assets/_Project/UI/Art/Textures/BeamNoise.png");
+        }
+
+        static void AddBeam(GameObject root, string name, Vector3 position,
+            Vector3 scale, float zRotation, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.SetParent(root.transform, true);
+            go.transform.position = position;
+            go.transform.localScale = scale;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, zRotation);
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+
+        static void AddBeamDust(GameObject root, MenuAtmospherePreset preset)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                         ?? Shader.Find("Sprites/Default");
+            var tex = MakeGlowTexture();
+            var mat = new Material(shader) { name = "BeamDustMaterial" };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", new Color(1f, 0.78f, 0.55f, 0.5f));
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 2f);
+            if (mat.HasProperty("_SrcBlend"))
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend"))
+                mat.SetFloat("_DstBlend", (float)BlendMode.One);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            mat.renderQueue = 3000;
+
+            var go = new GameObject("Beam Dust");
+            go.transform.SetParent(root.transform, true);
+            go.transform.position = new Vector3(2f, 7f, 17f);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.duration = 12f;
+            main.startLifetime = 12f;
+            main.startSpeed = 0.05f;
+            main.startSize = preset.dustSize;
+            main.maxParticles = 420;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new Color(1f, 0.78f, 0.50f, 0.35f);
+            var emission = ps.emission;
+            emission.rateOverTime = preset.dustDensity;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(30f, 12f, 18f);
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.material = mat;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            ps.Play();
+        }
+
+        static void ApplyCinematicDetails()
+        {
+            RemoveByName("Cinematic Floor Details", "Bay Number");
+            RemoveByName("Foreground Gantry", "Foreground Brace A", "Foreground Brace B");
+            var root = new GameObject("Cinematic Floor Details");
+            var guide = MakeEmissiveMaterial("FloorGuide",
+                new Color(0.95f, 0.72f, 0.12f), 0.7f, 0.1f, 0f);
+            for (int i = 0; i < 18; i++)
+            {
+                var dash = AddBox("Floor Guide Dash",
+                    new Vector3(-8f + i * 0.9f, 0.028f, -5.0f),
+                    new Vector3(0.48f, 0.012f, 0.10f), guide);
+                dash.transform.SetParent(root.transform, true);
+            }
+            var curb = AddBox("Floor Guide Curb",
+                new Vector3(0f, 0.028f, -4.45f),
+                new Vector3(17f, 0.012f, 0.035f), guide);
+            curb.transform.SetParent(root.transform, true);
+
+            var bell = AddBox("Maintenance Cart",
+                new Vector3(-5.5f, 0.55f, 4.5f),
+                new Vector3(1.2f, 0.7f, 0.8f),
+                MakeMaterial("CartSteel", new Color(0.12f, 0.13f, 0.14f), 0.5f, 0.6f));
+            bell.transform.SetParent(root.transform, true);
+            var cartTop = AddBox("Maintenance Cart Tray",
+                new Vector3(-5.5f, 0.96f, 4.5f),
+                new Vector3(1.35f, 0.08f, 0.95f),
+                MakeMaterial("CartTray", new Color(0.25f, 0.27f, 0.27f), 0.4f, 0.5f));
+            cartTop.transform.SetParent(root.transform, true);
+
+            // Tire tracks and a bay stencil are added as flat decals so they read
+            // as wear on the floor, not floating text.
+            AddTireDecal(root);
+            AddBayStencil(root);
+        }
+
+        static void AddTireDecal(GameObject root)
+        {
+            const int W = 256;
+            const int H = 128;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+            {
+                name = "TireMarks",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    float u = x / (float)(W - 1);
+                    float v = y / (float)(H - 1);
+                    float track = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f) * 0.18f);
+                    float band = Mathf.Clamp01(1f - Mathf.Abs(v - 0.3f - track) / 0.045f)
+                                 + Mathf.Clamp01(1f - Mathf.Abs(v - 0.7f + track) / 0.045f);
+                    float fade = Mathf.SmoothStep(0f, 0.18f, u) *
+                                 Mathf.SmoothStep(1f, 0.82f, u);
+                    byte a = (byte)(Mathf.Clamp01(band * fade * 0.45f) * 255f);
+                    px[y * W + x] = new Color32(5, 5, 5, a);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            string full = Path.Combine(Application.dataPath,
+                "_Project/UI/Art/Textures/TireMarks.png");
+            File.WriteAllBytes(full, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset("Assets/_Project/UI/Art/Textures/TireMarks.png",
+                ImportAssetOptions.ForceUpdate);
+            Object.DestroyImmediate(tex);
+            var tireTex = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                "Assets/_Project/UI/Art/Textures/TireMarks.png");
+
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ??
+                         Shader.Find("Unlit/Transparent");
+            var mat = new Material(shader) { name = "TireMarksMaterial" };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tireTex);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tireTex);
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 1f));
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+            if (mat.HasProperty("_SrcBlend"))
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend"))
+                mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            mat.renderQueue = 3000;
+
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "Tire Marks";
+            go.transform.SetParent(root.transform, true);
+            go.transform.position = new Vector3(5.5f, 0.026f, 7.0f);
+            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = new Vector3(8f, 4f, 1f);
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+
+        static void AddBayStencil(GameObject root)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/_Project/UI/Fonts/IosevkaRegular SDF.asset");
+            if (font == null) return;
+
+            var go = new GameObject("Bay Stencil");
+            go.transform.SetParent(root.transform, true);
+            go.transform.position = new Vector3(0.35f, 0.035f, -4.2f);
+            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = Vector3.one * 1.6f;
+            var tmp = go.AddComponent<TextMeshPro>();
+            tmp.font = font;
+            tmp.text = "07";
+            tmp.fontSize = 4f;
+            tmp.color = new Color(0.55f, 0.48f, 0.30f, 0.8f);
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.enableWordWrapping = false;
+            tmp.rectTransform.sizeDelta = new Vector2(4f, 2f);
+        }
+
+        static Material MakeEmissiveMaterial(string name, Color color,
+            float intensity, float smoothness, float metallic)
+        {
+            var mat = MakeMaterial(name, color, smoothness, metallic);
+            mat.EnableKeyword("_EMISSION");
+            if (mat.HasProperty("_EmissionColor"))
+                mat.SetColor("_EmissionColor", color.linear * intensity);
+            return mat;
+        }
+
+        static void ApplyLightProbes()
+        {
+            var go = GameObject.Find("Menu Light Probes");
+            if (go != null) Object.DestroyImmediate(go);
+            go = new GameObject("Menu Light Probes");
+            var group = go.AddComponent<LightProbeGroup>();
+            group.probePositions = new[]
+            {
+                new Vector3(-2f, 1f, -8.5f), new Vector3(1f, 1f, -8.5f),
+                new Vector3(2f, 2.5f, -8.5f), new Vector3(-2f, 3f, -6f),
+                new Vector3(4f, 2f, 0f), new Vector3(10f, 2f, 0f),
+                new Vector3(4f, 4f, 5f), new Vector3(10f, 4f, 5f)
+            };
+
+            var pilot = GameObject.Find("Akari");
+            if (pilot != null) SetRendererProbeUsage(pilot);
+            var jet = GameObject.Find("MiG-35");
+            if (jet != null) SetRendererProbeUsage(jet);
+        }
+
+        static void SetRendererProbeUsage(GameObject root)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+            }
         }
 
         static Material MakeMaterial(string name, Color color, float smoothness, float metallic)

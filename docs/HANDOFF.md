@@ -60,6 +60,25 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
   `docs/NEXT_AGENT_TASK.md` when convenient.
 - Remaining screens: Settings, Friend Lobby, Garage/Aircraft Select.
 
+## 0.0.3 Cinematic rendering pass (2026-12-06)
+
+- Rebuilt the Main Menu light rig around a local `MenuAtmospherePreset` asset:
+  neutral character key, cool fill/rim, warm practicals with cookies, floor/platform bounce,
+  tuned SSAO, light probes and reflection probe.
+- Added CC0 PBR maps for concrete floor, concrete wall and metal; PBR floor/wall/steel
+  materials; platform seams, guide dashes, tire marks, bay stencil and a maintenance cart.
+- Added a depth-aware `Sora/VolumetricBeam` shader, beam noise/dust and exponential fog for
+  visible god rays. It is a beam approximation, not URP froxel volumetric fog.
+- Raised URP quality to Forward+, MSAA 4, 2K shadows, 4 cascades, tighter shadow bias;
+  SSAO tuned through `PC_Renderer.asset`.
+- Composition: Akari shifted right; rail moved behind her and shortened so it no longer
+  crosses the aircraft; the box platform was replaced with a lit tiled plane.
+- Full notes and URP limitations: `docs/CINEMATIC_PASS.md`.
+- Captures: `docs/mocks/mainmenu-1080.png` / `-720.png`; comparison in
+  `docs/mocks/cinematic/`.
+- Remaining polish: no true APV/baked GI or froxel volumetric; bay-door darkness and the
+  MiG pylon artifact remain. Remaining screens: Settings, Friend Lobby, Garage/Aircraft.
+
 ## 0.0.2 Owner railing + standing platform (2026-12-06)
 
 - The procedural catwalk was replaced with the owner-supplied **`railing.glb`**
