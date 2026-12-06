@@ -46,7 +46,7 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
 - Added `Menu Catwalk`: deck, posts, top/mid rails, kick plate, hazard base, rail glint and
   a thin top-rail highlight, built in `CanyonHeatSceneBuilder.ApplyMenuCatwalk`.
 - Akari is now **4.2 m** (about 75% of the 1080 frame), settled into the pose, with her
-  right hand solved onto the top rail and her left foot raised/crossed. `MenuPilotIdle`
+  right hand solved out onto the top rail and her feet crossed in X/Z. `MenuPilotIdle`
   owns a two-bone IK solver and a world-space torso lean; breath, hair and blink still
   run; `ApplyForCapture` still poses the edit-mode capture.
 - Fixed the blue orb by deleting stale generated wall lights and naming regenerated

@@ -41,7 +41,8 @@ half is not**. This document is the handoff.
 
 ### Main Menu (`MainMenu.unity` / `CanyonHeatScreen.cs`)
 
-- Akari is a live rigged 3D model at centre-left, `(-0.15, 0, -8.4)`, 2.4 m tall, yaw 180.
+- Akari is a live rigged 3D model at centre-left, `(-0.15, -0.35, -8.55)`, 4.2 m
+  tall, yaw 180 with a 3° backward root pitch.
 - The MiG-35 showroom jet is at `(7, 0, 2)`, yaw 245, pitch −90.
 - The Main Menu pairing is pinned to **AKARI / KESTREL-07** via `MenuSession.At(0)`.
 - Canti is **not** instantiated. The low-poly mountain is **not** used in `MainMenu` now.
@@ -54,7 +55,7 @@ half is not**. This document is the handoff.
   - Wall geometry: 94 × 32 at z 26; recessed door; jambs/head/sill; ribs; door slats;
     wall practicals; wall wash spots; a soft floor glow.
 - `MenuPost.asset` now contains a **Gaussian Depth of Field**: start 22, end 60,
-  max radius 2.0. The character (~6.6 m) and jet (~17 m) stay sharp; the wall (~41 m)
+  max radius 2.0. The character (~6.45 m) and jet (~17 m) stay sharp; the wall (~41 m)
   softens. UI is composited after the scene grade, so it stays sharp.
 - The current 1080/720 captures are:
   - `docs/mocks/mainmenu-1080.png`
@@ -62,9 +63,9 @@ half is not**. This document is the handoff.
 - **Reference pass 2026-12-06:** a procedural **Menu Catwalk** now sits between the
   camera and Akari: deck, posts, top/mid rails, kick plate, hazard base, rail glint and a
   thin top-rail highlight. Akari is scaled to **4.2 m** (about 75% of the 1080 frame) and
-  settled into the pose; her right hand is solved onto the top rail with a two-bone IK
-  target, the left foot is raised/crossed, and the torso has a world-space lean. The head
-  is turned to camera.
+  settled into the pose; her right hand is solved out onto the top rail with a two-bone IK
+  target, the feet are crossed in X/Z, and the torso has a world-space lean. The head is
+  turned to camera.
 - The **blue specular orb is fixed**: stale generated `Hangar Wall Wash Cool` lights were
   being left in the scene by repeated tunes. `RemoveByName` now clears generated wall
   lights before rebuilding; the wall lamps/floor fill are re-added once, and wall/catwalk

@@ -162,9 +162,11 @@ namespace Sora.UI.EditorTools
                 new Vector3(0.045f, halfWidth, 0.045f),
                 Quaternion.Euler(0f, 0f, 90f), steel);
 
+            // Keep the kick/hazard at the forward deck edge, not between the camera
+            // and Akari's feet, so the whole figure reads.
             AddBackdropBox(root, "Catwalk Kick Plate",
-                new Vector3(0f, 0.20f, railZ + 0.02f),
-                new Vector3(14.5f, 0.30f, 0.06f), steel);
+                new Vector3(0f, 0.20f, -10.42f),
+                new Vector3(15.4f, 0.30f, 0.06f), steel);
 
             for (float x = -halfWidth; x <= halfWidth + 0.01f; x += 2.4f)
             {
@@ -181,7 +183,7 @@ namespace Sora.UI.EditorTools
             {
                 AddBackdropBox(root, "Catwalk Hazard",
                     new Vector3(-halfWidth + segmentWidth * (i + 0.5f), 0.31f,
-                        railZ + 0.055f),
+                        -10.36f),
                     new Vector3(segmentWidth, 0.11f, 0.04f),
                     i % 2 == 0 ? hazardYellow : hazardDark);
             }
@@ -197,7 +199,7 @@ namespace Sora.UI.EditorTools
             if (idle != null)
             {
                 idle.ConfigureRailLean(true,
-                    new Vector3(-0.45f, topY + 0.08f, railZ + 0.02f),
+                    new Vector3(-0.95f, topY + 0.18f, railZ + 0.02f),
                     new Vector3(-0.32f, 0.06f, -8.60f),
                     new Vector3(-0.68f, 0.08f, -8.22f),
                     new Vector3(-1.6f, 2.55f, -8.85f),
@@ -228,6 +230,15 @@ namespace Sora.UI.EditorTools
                 "Hangar Wall Lamp A Light", "Hangar Wall Lamp B Light",
                 "Hangar Wall Lamp C Light",
                 "Hangar Wall Spot A", "Hangar Door Spot", "Hangar Door Lower Spot");
+
+            // The old scene accumulated many unnamed bay-rim spots on repeated tunes.
+            // Keep only the two base jet rims.
+            RemoveByName("Bay Rim Spot");
+            AddRimSpot(new Vector3(7f, 7f, 24f), new Vector3(7f, 1.8f, 2f),
+                new Color(1f, 0.60f, 0.35f), 22f, 50f, 55f);
+            AddRimSpot(new Vector3(14f, 4f, 6f), new Vector3(7f, 2f, 2f),
+                new Color(1f, 0.75f, 0.50f), 20f, 30f, 50f);
+
             var previous = GameObject.Find("Hangar Backdrop");
             if (previous != null) Object.DestroyImmediate(previous);
 
@@ -783,6 +794,12 @@ namespace Sora.UI.EditorTools
             if (akari == null) return "Akari missing";
             if (GetBounds(akari).size.y < 3.2f)
                 return "Akari is not scaled for the reference framing";
+            var idle = akari.GetComponent<MenuPilotIdle>();
+            if (idle == null || !idle.HasRailLean)
+                return "Akari rail lean is not configured";
+
+            if (Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Length > 60)
+                return "too many lights; stale generated lights have accumulated";
 
             var canvas = screen.GetComponent<Canvas>();
             if (canvas == null) return "screen has no canvas";
