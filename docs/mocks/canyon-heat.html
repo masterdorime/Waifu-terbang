@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sora Circuit GP - Canyon Heat Menu Study</title>
+<style>
+  @font-face {
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Medium.ttf") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "HarmonyOS Sans";
+    src: url("../../Game/Assets/_Project/UI/Fonts/HarmonyOS_Sans_Black.ttf") format("truetype");
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Iosevka";
+    src: url("../../Game/Assets/_Project/UI/Fonts/Iosevka-Regular-Subset.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    --ink: #0c0e11;
+    --panel: rgba(12, 14, 17, 0.78);
+    --panel-hard: #15181c;
+    --line: rgba(242, 238, 232, 0.22);
+    --line-soft: rgba(242, 238, 232, 0.11);
+    --paper: #f2eee8;
+    --pale: #a9ada8;
+    --grey: #6b7075;
+    --yellow: #f0c838;
+    --red: #d6424e;
+    --hot: #ff6a2a;
+    --cyan: #40d8e0;
+    --amber: #f0a020;
+    --magenta: #e048c0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07080a; overflow: hidden; }
+  body {
+    font-family: "HarmonyOS Sans", "Segoe UI", sans-serif;
+    color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  .stage {
+    position: absolute; left: 0; top: 0;
+    width: 1920px; height: 1080px;
+    transform-origin: top left;
+    background: var(--ink);
+    overflow: hidden;
+  }
+
+  /* Normal-lit hero plate: pilot, aircraft, hangar. No thermal treatment. */
+  .hero {
+    position: absolute;
+    left: 560px; top: 0;
+    width: 1460px; height: 1080px;
+    background: url("assets/hero-reference.png") left center / auto 1080px no-repeat;
+    filter: brightness(0.84) saturate(0.88) contrast(1.06);
+  }
+  .hero::after {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(to right, rgba(12,14,17,0.72) 0, rgba(12,14,17,0.0) 110px),
+      linear-gradient(to top, rgba(12,14,17,0.46) 0, rgba(12,14,17,0.0) 280px),
+      linear-gradient(to bottom, rgba(12,14,17,0.58) 0, rgba(12,14,17,0.0) 180px);
+    pointer-events: none;
+  }
+
+  /* Foreground hangar frame. */
+  .beam-left {
+    position: absolute; left: 530px; top: 0;
+    width: 32px; height: 1080px;
+    background: linear-gradient(to right, #07080a, #1a1d21 40%, #07080a);
+    box-shadow: 12px 0 30px rgba(0,0,0,0.55);
+    z-index: 4;
+  }
+  .beam-top {
+    position: absolute; left: 0; top: 0;
+    width: 1920px; height: 34px;
+    background: linear-gradient(to bottom, #07080a, #15181c 60%, transparent);
+    z-index: 4;
+  }
+  .beam-bottom {
+    position: absolute; left: 0; bottom: 0;
+    width: 1920px; height: 64px;
+    background: linear-gradient(to top, #07080a, #121418 70%, transparent);
+    z-index: 5;
+  }
+  .ladder-frame {
+    position: absolute; left: 680px; bottom: 64px;
+    width: 520px; height: 220px;
+    border-left: 3px solid #0a0b0d;
+    border-top: 2px solid #0a0b0d;
+    transform: skewX(-18deg);
+    opacity: 0.55;
+    z-index: 3;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: absolute; left: 0; top: 0;
+    width: 560px; height: 1080px;
+    padding: 48px 44px 64px 48px;
+    background: linear-gradient(90deg, rgba(9,10,12,0.985) 0 500px, rgba(9,10,12,0.0) 560px);
+    z-index: 6;
+  }
+  .sidebar::after {
+    content: "";
+    position: absolute; left: 530px; top: 0;
+    width: 1px; height: 100%;
+    background: linear-gradient(to bottom, transparent, var(--line) 10%, var(--line) 88%, transparent);
+  }
+
+  /* Brand */
+  .brand {
+    position: relative;
+    width: 420px; height: 120px;
+    margin-bottom: 8px;
+  }
+  .brand .slash {
+    position: absolute; left: 0; top: 12px;
+    width: 18px; height: 82px;
+    background: var(--red);
+    transform: skewX(-16deg);
+    box-shadow: 10px 0 0 rgba(214,66,78,0.18);
+  }
+  .brand .sora {
+    position: absolute; left: 26px; top: -6px;
+    font-family: "HarmonyOS Sans", sans-serif;
+    font-size: 92px;
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    font-style: italic;
+    color: var(--paper);
+  }
+  .brand .circuit {
+    position: absolute; left: 30px; top: 76px;
+    font-family: "HarmonyOS Sans", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.26em;
+    font-style: italic;
+    color: var(--red);
+  }
+  .brand .gp {
+    color: var(--paper);
+  }
+  .kicker {
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.34em;
+    color: var(--pale);
+    text-transform: uppercase;
+    white-space: nowrap;
+    margin-top: 8px;
+  }
+
+  /* Race panel */
+  .race-wrap {
+    position: relative;
+    margin-top: 28px;
+    width: 468px;
+    height: 186px;
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+    background: linear-gradient(120deg, rgba(240,200,56,0.16), rgba(12,14,17,0.78) 42%, rgba(12,14,17,0.9));
+    box-shadow: inset 0 0 0 1px rgba(240,200,56,0.75);
+  }
+  .race-wrap::before {
+    content: "";
+    position: absolute; left: 0; top: 0;
+    width: 6px; height: 100%;
+    background: var(--yellow);
+  }
+  .race-wrap::after {
+    content: "";
+    position: absolute; right: 18px; bottom: 18px;
+    width: 64px; height: 6px;
+    background: repeating-linear-gradient(135deg, var(--yellow) 0 8px, transparent 8px 14px);
+    opacity: 0.45;
+  }
+  .race {
+    position: absolute; inset: 0;
+    border: 0; background: transparent;
+    color: var(--paper); text-align: left; cursor: pointer;
+    padding: 18px 24px 16px 26px;
+    width: 100%;
+  }
+  .race:focus-visible { outline: 1px solid var(--paper); outline-offset: -6px; }
+  .race .top {
+    display: flex; justify-content: space-between;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+    color: var(--yellow); text-transform: uppercase;
+  }
+  .race .top span:last-child { color: var(--pale); font-weight: 500; }
+  .race .label {
+    display: block;
+    margin-top: 2px;
+    font-family: "HarmonyOS Sans", sans-serif;
+    font-size: 92px;
+    font-weight: 900;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: var(--yellow);
+    text-transform: uppercase;
+  }
+  .race .bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 2px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.16em;
+    color: var(--yellow); text-transform: uppercase;
+  }
+  .race .bottom .chev {
+    font-size: 28px; letter-spacing: 0; line-height: 0.6;
+  }
+
+  /* Heat ladder */
+  .section-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 24px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .section-head .right { color: var(--grey); font-size: 9px; font-weight: 500; letter-spacing: 0.18em; }
+  .ladder { width: 468px; }
+  .lrow {
+    display: grid;
+    grid-template-columns: 38px 1fr 88px 46px;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 8px 0 6px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 14px;
+    position: relative;
+  }
+  .lrow .lane {
+    font-family: "Iosevka", monospace;
+    font-size: 12px; color: var(--pale);
+  }
+  .lrow .who {
+    font-weight: 600; letter-spacing: 0.02em; color: var(--paper);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lrow .who small {
+    font-weight: 400; font-size: 11px; color: var(--pale);
+    letter-spacing: 0.08em;
+  }
+  .lrow .split {
+    font-family: "Iosevka", monospace;
+    font-size: 12px; color: var(--paper); text-align: right;
+  }
+  .lrow .flow {
+    font-family: "Iosevka", monospace;
+    font-size: 10px; font-weight: 700; text-align: center;
+    padding: 4px 0;
+    border: 1px solid currentColor;
+  }
+  .lrow .flow.fl5 { color: var(--magenta); }
+  .lrow .flow.fl4 { color: var(--amber); }
+  .lrow .flow.fl3 { color: var(--cyan); }
+  .lrow.focus {
+    background: linear-gradient(90deg, rgba(214,66,78,0.92), rgba(120,18,30,0.7));
+    border-bottom-color: rgba(255,255,255,0.22);
+  }
+  .lrow.focus::before {
+    content: "❯";
+    position: absolute; left: -18px; top: 9px;
+    color: var(--red); font-size: 18px;
+  }
+  .lrow.focus .lane, .lrow.focus .who, .lrow.focus .split { color: #fff; }
+  .lrow.focus .who small { color: rgba(255,255,255,0.72); }
+
+  /* Pairing + flow */
+  .pair-flow {
+    display: grid;
+    grid-template-columns: 1fr 118px;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .current .tag {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.3em;
+    color: var(--pale); text-transform: uppercase;
+  }
+  .current .name {
+    margin-top: 7px;
+    font-family: "HarmonyOS Sans", sans-serif;
+    font-size: 40px; font-weight: 900; line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+  .current .name span {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--red); text-transform: uppercase;
+    margin-left: 8px;
+  }
+  .current .aircraft {
+    margin-top: 5px;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.13em;
+    color: var(--pale); text-transform: uppercase;
+  }
+  .stats { margin-top: 12px; width: 288px; }
+  .stat {
+    display: grid; grid-template-columns: 62px 1fr; align-items: center;
+    gap: 8px; margin-bottom: 6px;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.14em; color: var(--pale);
+    text-transform: uppercase;
+  }
+  .bar { height: 6px; background: rgba(242,238,232,0.12); position: relative; }
+  .bar i { display: block; height: 100%; background: var(--paper); }
+  .bar i.red { background: var(--red); }
+  .bar i.grey { background: var(--pale); }
+  .swatches { display: flex; gap: 5px; margin-top: 10px; }
+  .sw { width: 24px; height: 12px; border: 1px solid rgba(242,238,232,0.16); }
+
+  .flowbox {
+    border-left: 1px solid var(--line);
+    padding-left: 14px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .flowbox .tag {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.24em;
+    color: var(--pale); text-transform: uppercase;
+  }
+  .flowbox .num {
+    margin-top: 2px;
+    font-family: "Iosevka", monospace;
+    font-size: 58px; line-height: 0.85;
+    color: var(--paper);
+  }
+  .flowbox .stripes {
+    margin-top: 8px; width: 70px; height: 5px;
+    background: repeating-linear-gradient(135deg, rgba(242,238,232,0.75) 0 5px, transparent 5px 10px);
+    opacity: 0.55;
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: absolute; left: 48px; bottom: 54px;
+    width: 468px;
+    display: flex; justify-content: space-between;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.18em;
+    color: var(--grey); text-transform: uppercase;
+  }
+  .bottom-nav span { cursor: pointer; transition: color 100ms ease-out; }
+  .bottom-nav span:hover { color: var(--paper); }
+  .bottom-nav span.active { color: var(--paper); }
+
+  .top-right-mask {
+    position: absolute; right: 0; top: 0;
+    width: 600px; height: 340px;
+    background: linear-gradient(to left, rgba(7,8,10,0.98) 0 55%, rgba(7,8,10,0.0) 100%);
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  /* Player card + season tag over the hero */
+  .player-card {
+    position: absolute; right: 48px; top: 36px;
+    width: 360px; height: 84px;
+    display: grid; grid-template-columns: 66px 1fr 54px;
+    align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: rgba(12,14,17,0.78);
+    border: 1px solid var(--line);
+    z-index: 7;
+  }
+  .player-card .mark {
+    width: 52px; height: 52px;
+    border: 1px solid var(--line);
+    display: grid; place-items: center;
+    color: var(--pale); font-size: 22px;
+  }
+  .player-card .meta { font-size: 8px; font-weight: 600; letter-spacing: 0.24em; color: var(--pale); text-transform: uppercase; }
+  .player-card .name { margin-top: 4px; font-size: 15px; font-weight: 700; letter-spacing: 0.16em; }
+  .player-card .level { font-family: "Iosevka", monospace; font-size: 12px; color: var(--pale); text-align: right; }
+  .player-card .level b { display: block; color: var(--paper); font-size: 14px; font-weight: 700; }
+
+  .season-tag {
+    position: absolute; right: 48px; top: 146px;
+    width: 360px; height: 128px;
+    padding: 12px 14px;
+    background: rgba(12,14,17,0.86);
+    border: 1px solid var(--line);
+    display: grid; grid-template-columns: 1fr 128px;
+    gap: 10px;
+    z-index: 7;
+  }
+  .season-tag .copy .eyebrow {
+    font-size: 8px; font-weight: 700; letter-spacing: 0.26em; color: var(--red); text-transform: uppercase;
+  }
+  .season-tag .copy .title {
+    margin-top: 4px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .season-tag .copy .sub {
+    margin-top: 6px; font-size: 9px; font-weight: 500; letter-spacing: 0.2em; color: var(--pale); text-transform: uppercase;
+  }
+  .season-thumb {
+    background:
+      linear-gradient(160deg, transparent 52%, #4a2a26 52% 100%),
+      linear-gradient(180deg, #8898b0 0 42%, #d89a6c 42% 100%);
+    border: 1px solid rgba(242,238,232,0.16);
+    box-shadow: inset 0 0 0 1px rgba(12,14,17,0.35);
+  }
+
+  /* Bottom bar */
+  .bottom-bar {
+    position: absolute; left: 0; bottom: 0;
+    width: 1920px; height: 56px;
+    background: rgba(7,8,10,0.94);
+    border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.22em;
+    color: var(--grey); text-transform: uppercase;
+    z-index: 9;
+  }
+  .bottom-bar .keys { display: flex; gap: 22px; align-items: center; }
+  .bottom-bar .key b {
+    font-family: "Iosevka", monospace;
+    color: var(--paper); font-weight: 600;
+  }
+
+  /* Texture and ticks */
+  .grain {
+    position: absolute; inset: 0;
+    z-index: 10; pointer-events: none;
+    opacity: 0.06;
+    background-image:
+      linear-gradient(45deg, rgba(255,255,255,0.5) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.5) 75%),
+      linear-gradient(45deg, rgba(255,255,255,0.5) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.5) 75%);
+    background-size: 3px 3px;
+    background-position: 0 0, 1.5px 1.5px;
+    mix-blend-mode: overlay;
+  }
+  .tick {
+    position: absolute; width: 16px; height: 16px;
+    border-color: var(--line); border-style: solid; z-index: 11; pointer-events: none;
+  }
+  .tick.tl { left: 20px; top: 20px; border-width: 1px 0 0 1px; }
+  .tick.tr { right: 20px; top: 20px; border-width: 1px 1px 0 0; }
+  .tick.bl { left: 20px; bottom: 76px; border-width: 0 0 1px 1px; }
+  .tick.br { right: 20px; bottom: 76px; border-width: 0 1px 1px 0; }
+</style>
+</head>
+<body>
+<main class="stage" aria-label="Sora Circuit GP Canyon Heat menu concept">
+  <div class="hero" role="img" aria-label="Pilot Akari beside the Kestrel-07 in the hangar"></div>
+  <div class="beam-left"></div>
+  <div class="beam-top"></div>
+  <div class="beam-bottom"></div>
+  <div class="ladder-frame"></div>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="slash"></span>
+      <span class="sora">SORA</span>
+      <span class="circuit">CIRCUIT <span class="gp">GP</span></span>
+    </div>
+    <div class="kicker">Grand Prix // Season 01 // Canyon Circuit</div>
+
+    <div class="race-wrap">
+      <button class="race" type="button" aria-label="Race: enter heat control">
+        <span class="top"><span>Next Heat // 04</span><span>2–4 Pilots</span></span>
+        <span class="label">Race</span>
+        <span class="bottom"><span>Enter Heat Control</span><span class="chev">»</span></span>
+      </button>
+    </div>
+
+    <div class="ladder">
+      <div class="section-head"><span>Heat Ladder</span><span class="right">Lane / Pilot / Aircraft / Split</span></div>
+      <div class="lrow focus">
+        <span class="lane">01</span>
+        <span class="who">AKARI <small>// KESTREL-07</small></span>
+        <span class="split">01:12.480</span>
+        <span class="flow fl5">FL5</span>
+      </div>
+      <div class="lrow">
+        <span class="lane">02</span>
+        <span class="who">REN <small>// ONYX VULTURE</small></span>
+        <span class="split">+00.842</span>
+        <span class="flow fl4">FL4</span>
+      </div>
+      <div class="lrow">
+        <span class="lane">03</span>
+        <span class="who">MIRA <small>// SUNLANCE</small></span>
+        <span class="split">+02.117</span>
+        <span class="flow fl4">FL4</span>
+      </div>
+      <div class="lrow">
+        <span class="lane">04</span>
+        <span class="who">GHOST <small>// UNREGISTERED</small></span>
+        <span class="split">+05.604</span>
+        <span class="flow fl3">FL3</span>
+      </div>
+    </div>
+
+    <div class="pair-flow">
+      <section class="current" aria-label="Current pairing">
+        <div class="tag">Current Pairing</div>
+        <div class="name">AKARI <span>// Sunline</span></div>
+        <div class="aircraft">Kestrel-07 / Interceptor</div>
+        <div class="stats">
+          <div class="stat"><span>Speed</span><span class="bar"><i style="width:82%"></i></span></div>
+          <div class="stat"><span>Handling</span><span class="bar"><i class="grey" style="width:64%"></i></span></div>
+          <div class="stat"><span>Drift</span><span class="bar"><i class="red" style="width:91%"></i></span></div>
+        </div>
+        <div class="swatches" aria-label="Livery colours">
+          <span class="sw" style="background:#c86070"></span>
+          <span class="sw" style="background:#c8b8b8"></span>
+          <span class="sw" style="background:#a85060"></span>
+        </div>
+      </section>
+      <aside class="flowbox" aria-label="Flow state">
+        <div class="tag">Flow State</div>
+        <div class="num">05</div>
+        <div class="stripes"></div>
+      </aside>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Secondary routes">
+      <span class="active">Garage</span>
+      <span>Characters</span>
+      <span>Results</span>
+      <span>Options</span>
+      <span>Quit</span>
+    </nav>
+  </aside>
+
+  <div class="top-right-mask"></div>
+
+  <section class="player-card" aria-label="Player profile">
+    <div class="mark">△</div>
+    <div>
+      <div class="meta">Player ID</div>
+      <div class="name">DORIME</div>
+    </div>
+    <div class="level">LV <b>12</b></div>
+  </section>
+
+  <section class="season-tag" aria-label="Season event">
+    <div class="copy">
+      <div class="eyebrow">Season 01</div>
+      <div class="title">Canyon Circuit</div>
+      <div class="sub">Grand Prix // 2026</div>
+    </div>
+    <div class="season-thumb" role="img" aria-label="Canyon circuit artwork"></div>
+  </section>
+
+  <div class="bottom-bar">
+    <div>Build 0.1 // Canyon Heat Study</div>
+    <div class="keys">
+      <span class="key"><b>Enter</b> Select</span>
+      <span class="key"><b>Esc</b> Back</span>
+    </div>
+  </div>
+
+  <span class="tick tl"></span><span class="tick tr"></span>
+  <span class="tick bl"></span><span class="tick br"></span>
+  <div class="grain"></div>
+</main>
+
+<script>
+  function fit() {
+    const stage = document.querySelector('.stage');
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>

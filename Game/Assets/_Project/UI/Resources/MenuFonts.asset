@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ad68e736c5609a4e8866fc480413b90, type: 3}
+  m_Name: MenuFonts
+  m_EditorClassIdentifier: Assembly-CSharp::Sora.UI.MenuFonts
+  display: {fileID: 11400000, guid: d0f0eb46c43ce0b4a8f7e80d8f67692f, type: 2}
+  displaySemi: {fileID: 11400000, guid: 1a4a44cbd07ba91458fad9a12bd6da9c, type: 2}
+  body: {fileID: 11400000, guid: 55fb473f33ae82e4b947492c1a221fdf, type: 2}
+  bodyMedium: {fileID: 11400000, guid: 7a755dc0974b8064ca339681d320c260, type: 2}
+  bodySemi: {fileID: 11400000, guid: 1a4a44cbd07ba91458fad9a12bd6da9c, type: 2}
+  mono: {fileID: 11400000, guid: 1cdddd159f042b744b4ebdf47cb35dcc, type: 2}
+  displayCondensed: {fileID: 11400000, guid: 53ddfd15c1772aa43aee94f3588ce0dc, type: 2}
+  displayCondensedSemi: {fileID: 11400000, guid: 912341dc44fceb14c8590c6fcbe6868d, type: 2}
+  labelCondensed: {fileID: 11400000, guid: fb9793c2afefe774ba220cb8b4e7cd5d, type: 2}

@@ -1,0 +1,257 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sora.UI
+{
+    /// <summary>
+    /// Race results: the winner statement, time, scoring stats, the pilot portrait and the
+    /// four-place classification. Values are placeholder race data until the sim exposes a
+    /// real result payload.
+    /// </summary>
+    public class ResultsScreen : MenuScreen
+    {
+        protected override void Build()
+        {
+            var root = transform;
+
+            var backdrop = Resources.Load<Texture2D>("GameModeBackground");
+            if (backdrop != null)
+                Raw(root, "Background", backdrop, Color.white, 0f, 0f, 1920f, 1080f,
+                    new Rect(0f, 0f, 1f, 1f));
+            else
+                UiFactory.Panel(root, "Background", MenuTheme.Alpha(MenuTheme.A1, 1f), 0f, 0f, 0f, 0f);
+
+            UiFactory.Panel(root, "Scrim", MenuTheme.Alpha(MenuTheme.A1, 0.58f), 0f, 0f, 0f, 0f);
+            UiFactory.HorizontalFade(root, "LeftScrim", MenuTheme.A1, 0.95f, 0.12f,
+                0f, 0f, 1100f, 0f);
+            UiFactory.Panel(root, "FooterScrim", MenuTheme.Alpha(MenuTheme.A1, 0.78f), 0f, 0f, 0f, 1000f);
+
+            BuildFrame(root);
+            BuildHeader(root);
+            BuildWinner(root);
+            BuildPortrait(root);
+            BuildClassification(root);
+            BuildActions(root);
+            BuildFooter(root);
+        }
+
+        protected override void OnScreenReady()
+        {
+            if (Application.isPlaying) Time.timeScale = 1f;
+        }
+
+        protected override void OnBack()
+        {
+            Navigate(MenuNav.MainMenu);
+        }
+
+        void BuildFrame(Transform root)
+        {
+            Color frame = MenuTheme.Alpha(MenuTheme.A6, 0.12f);
+            Rule(root, "FrameTop", frame, 0f, 1079f, 1920f, 1f);
+            Rule(root, "FrameBottom", frame, 0f, 0f, 1920f, 1f);
+            Rule(root, "FrameLeft", frame, 0f, 0f, 1f, 1080f);
+            Rule(root, "FrameRight", frame, 1919f, 0f, 1f, 1080f);
+        }
+
+        void BuildHeader(Transform root)
+        {
+            Img(root, "Slash", MenuTheme.Alpha(MenuTheme.R1, 1f), 64f, 986f, 6f, 42f);
+            Txt(root, "Kicker", "RACE RESULTS", MenuFonts.LabelCondensed, 13f,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
+                84f, 996f, 420f, 18f, 8f);
+            Txt(root, "Meta", "FINAL // CANYON CIRCUIT", MenuFonts.LabelCondensed, 11f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
+                1500f, 996f, 356f, 16f, 6f);
+            Rule(root, "HeaderRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 64f, 960f, 1792f, 1f);
+        }
+
+        void BuildWinner(Transform root)
+        {
+            Txt(root, "FirstShadow", "1ST", MenuFonts.DisplayCondensed, 220f,
+                MenuTheme.Alpha(MenuTheme.R1, 0.55f), TextAlignmentOptions.Left,
+                72f, 654f, 560f, 260f, -4f);
+            Txt(root, "First", "1ST", MenuFonts.DisplayCondensed, 220f,
+                MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
+                64f, 662f, 560f, 260f, -4f);
+
+            Txt(root, "Time", "01:23.417", MenuFonts.DisplayCondensed, 64f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                68f, 594f, 500f, 74f, -1f);
+            Txt(root, "Record", "NEW RECORD", MenuFonts.LabelCondensed, 12f,
+                MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
+                70f, 570f, 300f, 18f, 8f);
+
+            Txt(root, "WinnerName", "AKARI", MenuFonts.DisplayCondensedSemi, 46f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                68f, 506f, 380f, 52f, -1f);
+            Txt(root, "WinnerCall", "// SUNLINE", MenuFonts.DisplayCondensedSemi, 14f,
+                MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
+                286f, 522f, 220f, 20f, 3f);
+            Txt(root, "WinnerCraft", "KESTREL-07 / INTERCEPTOR", MenuFonts.LabelCondensed, 12f,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
+                68f, 482f, 380f, 20f, 3f);
+
+            string[] labels = { "BEST LAP", "AVG SPEED", "DRIFT TIME" };
+            string[] values = { "00:40.213", "376 KM/H", "24.7 s" };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                float y = 414f - i * 40f;
+                Txt(root, "Stat" + i, labels[i], MenuFonts.LabelCondensed, 10f,
+                    MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Left,
+                    68f, y, 180f, 18f, 6f);
+                Txt(root, "Value" + i, values[i], MenuFonts.DisplayCondensed, 28f,
+                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                    206f, y - 4f, 300f, 30f, 0f);
+                Rule(root, "StatRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.35f),
+                    68f, y - 10f, 430f, 1f);
+            }
+        }
+
+        void BuildPortrait(Transform root)
+        {
+            UiFactory.Panel(root, "PortraitColumn", MenuTheme.Alpha(MenuTheme.A1, 0.20f),
+                780f, 40f, 1920f - 1360f, 140f);
+            Img(root, "PortraitRule", MenuTheme.Alpha(MenuTheme.R1, 0.85f), 782f, 60f, 3f, 860f);
+
+            var portrait = Resources.Load<Texture2D>("AkariPortrait");
+            if (portrait != null)
+                Raw(root, "Akari", portrait, Color.white, 820f, 60f, 453f, 860f,
+                    new Rect(0f, 0f, 1f, 1f));
+        }
+
+        void BuildClassification(Transform root)
+        {
+            UiFactory.Panel(root, "ClassPanel", MenuTheme.Alpha(MenuTheme.A1, 0.84f),
+                1390f, 540f, 1920f - 1856f, 1080f - 810f);
+
+            Txt(root, "ClassTag", "CLASSIFICATION", MenuFonts.LabelCondensed, 14f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                1420f, 786f, 240f, 18f, 8f);
+            Txt(root, "ClassTimeTag", "TIME / GAP", MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
+                1660f, 786f, 170f, 18f, 6f);
+            Rule(root, "ClassRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 1420f, 778f, 436f, 1f);
+            Rule(root, "ClassColumn", MenuTheme.Alpha(MenuTheme.A3, 0.3f), 1648f, 540f, 1f, 238f);
+
+            string[] positions = { "01", "02", "03", "04" };
+            string[] names = { "AKARI", "REN", "MIRA", "GHOST" };
+            string[] times = { "01:23.417", "+00.842", "+02.117", "+05.604" };
+
+            for (int i = 0; i < positions.Length; i++)
+            {
+                float y = 720f - i * 46f;
+                bool winner = i == 0;
+                if (winner)
+                {
+                    Img(root, "WinnerMark", MenuTheme.Alpha(MenuTheme.S2, 1f), 1408f, y, 3f, 40f);
+                    UiFactory.Panel(root, "WinnerRow", MenuTheme.Alpha(MenuTheme.S2, 0.10f),
+                        1420f, y - 2f, 64f, 1080f - (y + 42f));
+                }
+
+                Txt(root, "Pos" + i, positions[i], MenuFonts.Mono, 14f,
+                    MenuTheme.Alpha(winner ? MenuTheme.S2 : MenuTheme.A5, 1f),
+                    TextAlignmentOptions.Left, 1420f, y + 10f, 40f, 20f, 0f);
+                Txt(root, "Name" + i, names[i], MenuFonts.DisplayCondensedSemi, 20f,
+                    MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                    1474f, y + 8f, 170f, 26f, 1f);
+                Txt(root, "Time" + i, times[i], MenuFonts.Mono, 16f,
+                    MenuTheme.Alpha(MenuTheme.A6, winner ? 1f : 0.92f),
+                    TextAlignmentOptions.Right, 1660f, y + 9f, 170f, 22f, 0f);
+                Rule(root, "ClassRowRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.5f),
+                    1420f, y - 3f, 436f, 1f);
+            }
+        }
+
+        void BuildActions(Transform root)
+        {
+            AddAction(root, "Rematch", "REMATCH", new Vector2(64f, 112f),
+                new Vector2(300f, 64f), () => Navigate(MenuNav.Race));
+
+            var menu = MenuButtonFactory.Route(root, "MainMenu", "MAIN MENU",
+                "ESC", new Vector2(390f, 124f), new Vector2(220f, 40f),
+                () => Navigate(MenuNav.MainMenu));
+            Focus.Add(menu);
+        }
+
+        void AddAction(Transform root, string name, string label, Vector2 position,
+            Vector2 size, System.Action action)
+        {
+            var rt = UiFactory.AddRect(root, name, Vector2.zero, Vector2.zero, Vector2.zero,
+                position, size);
+            var bg = UiFactory.Panel(rt, "Bg", MenuTheme.Alpha(MenuTheme.A2, 0f), 0f, 0f, 0f, 0f);
+            var text = Txt(rt, "Label", label, MenuFonts.DisplayCondensed, 40f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                24f, 10f, size.x - 40f, 46f, -1f);
+            var marker = Img(rt, "Marker", MenuTheme.Alpha(MenuTheme.S2, 0f), 0f, 0f, 4f, size.y);
+            var underline = Img(rt, "Underline", MenuTheme.Alpha(MenuTheme.S2, 0f),
+                24f, 0f, size.x - 24f, 2f);
+
+            var button = rt.gameObject.AddComponent<MenuButton>();
+            button.Configure(rt, text, null, null, marker, underline, bg,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), MenuTheme.Alpha(MenuTheme.S2, 1f),
+                MenuTheme.Alpha(MenuTheme.S2, 1f), action);
+            Focus.Add(button);
+        }
+
+        void BuildFooter(Transform root)
+        {
+            Rule(root, "FooterRule", MenuTheme.Alpha(MenuTheme.A3, 0.45f), 0f, 1000f, 1920f, 1f);
+            Keycap(root, "ESC", "BACK", 64f, 38f, 38f);
+            Keycap(root, "ENTER", "SELECT", 1640f, 38f, 52f);
+            Txt(root, "Hint", "ENTER  REMATCH      ESC  MAIN MENU",
+                MenuFonts.LabelCondensed, 10f, MenuTheme.Alpha(MenuTheme.A4, 1f),
+                TextAlignmentOptions.Center, 700f, 44f, 520f, 16f, 5f);
+        }
+
+        static void Keycap(Transform root, string key, string action, float x, float y, float width)
+        {
+            var box = Img(root, "Key_" + key, MenuTheme.Alpha(MenuTheme.A2, 0.85f), x, y, width, 22f);
+            UiFactory.Frame(box.rectTransform, "Border", MenuTheme.Alpha(MenuTheme.A3, 0.9f),
+                0f, 0f, width, 22f);
+            Txt(box.rectTransform, "KeyText", key, MenuFonts.Mono, 10f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Center,
+                0f, 3f, width, 16f, 0f);
+            Txt(root, "KeyAction_" + key, action, MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
+                x + width + 10f, y + 3f, 100f, 18f, 5f);
+        }
+
+        static Image Img(Transform parent, string name, Color color, float x, float y, float w, float h)
+        {
+            return UiFactory.AddImage(parent, name, color,
+                Vector2.zero, Vector2.zero, Vector2.zero,
+                new Vector2(x, y), new Vector2(w, h));
+        }
+
+        static RawImage Raw(Transform parent, string name, Texture texture, Color color,
+            float x, float y, float w, float h, Rect uv)
+        {
+            var rt = UiFactory.AddRect(parent, name, Vector2.zero, Vector2.zero, Vector2.zero,
+                new Vector2(x, y), new Vector2(w, h));
+            var raw = rt.gameObject.AddComponent<RawImage>();
+            raw.texture = texture;
+            raw.color = color;
+            raw.raycastTarget = false;
+            raw.uvRect = uv;
+            return raw;
+        }
+
+        static TMP_Text Txt(Transform parent, string name, string text, TMP_FontAsset font,
+            float size, Color color, TextAlignmentOptions align, float x, float y, float w, float h,
+            float spacing)
+        {
+            return UiFactory.AddText(parent, name, text, font, size, color, align,
+                Vector2.zero, Vector2.zero, Vector2.zero,
+                new Vector2(x, y), new Vector2(w, h), spacing);
+        }
+
+        static void Rule(Transform parent, string name, Color color, float x, float y, float w, float h)
+        {
+            UiFactory.AddImage(parent, name, color,
+                Vector2.zero, Vector2.zero, Vector2.zero,
+                new Vector2(x, y), new Vector2(w, h));
+        }
+    }
+}
