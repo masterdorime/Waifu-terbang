@@ -63,7 +63,9 @@ half is not**. This document is the handoff.
   - `docs/mocks/mainmenu-720.png`
 - **Owner railing/standing pass 2026-12-06:** the procedural catwalk was replaced with
   the owner-supplied **`railing.glb`** (`UI/Models/Railing/Railing.glb`, 236 renderers)
-  at the platform edge, with project steel materials. A **standing platform** was added
+  at the platform edge, with project steel materials. The GLB is a very thin wireframe
+  handrail with one end panel, so the builder adds structural top/mid rails and posts
+  around it to read at menu distance. A **standing platform** was added
   under Akari at `z ≈ -8.55` with edge trim, plate seams and a hazard strip. Akari is
   scaled to **4.2 m**; the existing Mixamo **FemaleStandingPose** is used with foot-only
   planting. There is **no rail lean and no hand IK**. The head is not force-turned.

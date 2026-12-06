@@ -64,7 +64,9 @@ of the mountain, using a CC0 Poly Haven `Concrete Wall 008` diffuse texture
 
 - The procedural catwalk was replaced with the owner-supplied **`railing.glb`**
   (`UI/Models/Railing/Railing.glb`, 236 renderers). Project steel materials replace the
-  imported materials; the model sits at the standing-platform edge.
+  imported materials; the model sits at the standing-platform edge. The GLB is a thin
+  wireframe handrail with one end panel, so the builder adds structural top/mid rails and
+  posts around it; otherwise it reads as a single black line at menu distance.
 - Added a **standing platform** under Akari (`Pilot Platform`) with edge trim, plate seams
   and a hazard strip.
 - The owner explicitly did not want a rail lean. Akari uses the existing

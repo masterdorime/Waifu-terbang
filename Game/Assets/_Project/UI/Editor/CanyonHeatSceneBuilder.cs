@@ -193,6 +193,28 @@ namespace Sora.UI.EditorTools
                 Debug.LogWarning("[CanyonHeat] Railing model missing: " + RailingPath);
             }
 
+            // The supplied GLB is a thin wireframe handrail with a single end panel.
+            // Add the structural top/mid rails and posts so it reads as a real railing
+            // at menu distance instead of a single black line.
+            const float railZ = -10.1f;
+            const float railHalfWidth = 7.2f;
+            const float railTopY = 1.8f;
+            AddRailCylinder(root, "Railing Top Rail",
+                new Vector3(0f, railTopY, railZ),
+                new Vector3(0.065f, railHalfWidth, 0.065f),
+                Quaternion.Euler(0f, 0f, 90f), trim);
+            AddRailCylinder(root, "Railing Mid Rail",
+                new Vector3(0f, 1.05f, railZ),
+                new Vector3(0.045f, railHalfWidth, 0.045f),
+                Quaternion.Euler(0f, 0f, 90f), steel);
+            for (float x = -railHalfWidth; x <= railHalfWidth + 0.01f; x += 2.4f)
+            {
+                AddRailCylinder(root, "Railing Post",
+                    new Vector3(x, railTopY * 0.5f, railZ),
+                    new Vector3(0.065f, railTopY * 0.5f, 0.065f),
+                    Quaternion.identity, steel);
+            }
+
             AddNamedSpot("Catwalk Rail Spot", new Vector3(-2.6f, 2.9f, -11.6f),
                 new Vector3(-0.4f, 1.3f, -10.1f),
                 new Color(1f, 0.80f, 0.58f), 7f, 12f, 55f);
@@ -218,6 +240,19 @@ namespace Sora.UI.EditorTools
                 var collider = renderer.GetComponent<Collider>();
                 if (collider != null) Object.DestroyImmediate(collider);
             }
+        }
+
+        static void AddRailCylinder(GameObject root, string name, Vector3 position,
+            Vector3 scale, Quaternion rotation, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.position = position;
+            go.transform.localScale = scale;
+            go.transform.rotation = rotation;
+            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(root.transform, true);
         }
 
         static void ApplyHangarBackdrop()
