@@ -1747,7 +1747,6 @@ namespace Sora.UI.EditorTools
                 var so = new SerializedObject(rp);
                 SetSerializedInt(so, "m_MSAA", 4);
                 SetSerializedInt(so, "m_AdditionalLightsPerObjectLimit", 8);
-                SetSerializedFloat(so, "m_ShadowDistance", 35f);
                 SetSerializedInt(so, "m_MainLightShadowmapResolution", 2048);
                 SetSerializedInt(so, "m_AdditionalLightsShadowmapResolution", 2048);
                 SetSerializedInt(so, "m_ShadowCascadeCount", 4);
