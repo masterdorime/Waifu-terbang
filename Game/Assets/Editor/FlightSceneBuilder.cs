@@ -51,6 +51,9 @@ public static class FlightSceneBuilder
               halfWidth: 60f, wallHeight: 140f,
               circuit: BrazilLayout.Waypoints, heights: BrazilLayout.Heights,
               sections: BrazilSections,
+              // The Brazilian circuit is the sky archipelago: low banks, visible fences,
+              // floating islands and a cloud sea instead of rock walls and a plateau.
+              theme: CourseTheme.Sky,
               // The source nodes are dense and uneven, so a cusp survives a narrow blur.
               // The drift budget scales with the layout, or a longer track cannot be smoothed.
               relaxWindow: 12, relaxRounds: 120, relaxMaxDrift: 260f, relaxTargetRadius: 150f);
@@ -195,7 +198,7 @@ public static class FlightSceneBuilder
     /// </summary>
     static bool TryAddJetModel(Transform parent)
     {
-        const float targetLength = 48f;
+        const float targetLength = 34f;
 
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(JetPath);
         if (prefab == null)
@@ -349,7 +352,8 @@ public static class FlightSceneBuilder
                       float halfWidth, float wallHeight, Vector2[] circuit = null,
                       float[] heights = null, CourseSection[] sections = null,
                       int relaxWindow = 4, int relaxRounds = 80,
-                      float relaxMaxDrift = 120f, float relaxTargetRadius = 150f)
+                      float relaxMaxDrift = 120f, float relaxTargetRadius = 150f,
+                      CourseTheme theme = CourseTheme.Canyon)
     {
         // Normal maps must be imported as normal maps, not as colour. Resource textures are
         // plain JPGs, so this is the one import setting the generated scene depends on.
@@ -399,20 +403,34 @@ public static class FlightSceneBuilder
         if (hasSky)
         {
             var sky = new Material(gradient) { name = "SoraSky" };
-            sky.SetColor("_Color1", new Color(0.32f, 0.64f, 0.72f));   // zenith
-            sky.SetColor("_Color2", new Color(0.70f, 0.86f, 0.84f));   // horizon
-            sky.SetColor("_Color3", new Color(0.80f, 0.72f, 0.62f));   // below
+
+            if (theme == CourseTheme.Sky)
+            {
+                // Open sky: deep blue overhead, pale blue at the horizon, cloud white below.
+                sky.SetColor("_Color1", new Color(0.22f, 0.48f, 0.80f));
+                sky.SetColor("_Color2", new Color(0.72f, 0.86f, 0.96f));
+                sky.SetColor("_Color3", new Color(0.88f, 0.92f, 0.97f));
+            }
+            else
+            {
+                sky.SetColor("_Color1", new Color(0.32f, 0.64f, 0.72f));
+                sky.SetColor("_Color2", new Color(0.70f, 0.86f, 0.84f));
+                sky.SetColor("_Color3", new Color(0.80f, 0.72f, 0.62f));
+            }
+
             sky.SetFloat("_Exponent", 1.2f);
             RenderSettings.skybox = sky;
         }
 
-        // Fog now matches the horizon band, so far rock dissolves into the sky rather than
-        // into a colour the sky no longer has.
+        // Fog matches the horizon band, so far rock dissolves into the sky rather than into a
+        // colour the sky no longer has. The archipelago is far more open, so its fog reaches.
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.70f, 0.86f, 0.84f);
+        RenderSettings.fogColor = theme == CourseTheme.Sky
+            ? new Color(0.78f, 0.88f, 0.96f)
+            : new Color(0.70f, 0.86f, 0.84f);
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogStartDistance = 900f;
-        RenderSettings.fogEndDistance = 3400f;
+        RenderSettings.fogStartDistance = theme == CourseTheme.Sky ? 1500f : 900f;
+        RenderSettings.fogEndDistance = theme == CourseTheme.Sky ? 6500f : 3400f;
 
         // ---- Course ---------------------------------------------------------
         var courseGo = new GameObject("Course");
@@ -440,6 +458,7 @@ public static class FlightSceneBuilder
         course.relaxRounds = relaxRounds;
         course.relaxMaxDrift = relaxMaxDrift;
         course.relaxTargetRadius = relaxTargetRadius;
+        course.theme = theme;
 
         // Build at author time so the canyon is visible in edit mode. Otherwise the scene
         // shows nothing but sky until Play, which reads as "the game is broken".

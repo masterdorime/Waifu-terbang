@@ -6,6 +6,9 @@ namespace Sora.Gameplay
 {
     public enum CourseShape { Circle, Stadium, Circuit }
 
+    /// <summary>Look of the course: a rock canyon, or a floating archipelago in open sky.</summary>
+    public enum CourseTheme { Canyon, Sky }
+
     /// <summary>
     /// One authored stretch of lap, as fractions of the perimeter. Wide and shallow opens the
     /// horizon; narrow and tall closes it. Values are blended into the sample table, so the
@@ -41,6 +44,13 @@ namespace Sora.Gameplay
     [DefaultExecutionOrder(-200)]   // build the sample table before SimRunner (-100) asks for SpawnPoint
     public class CorridorCourse : MonoBehaviour
     {
+        [Header("Theme")]
+        public CourseTheme theme = CourseTheme.Canyon;
+
+        [Tooltip("Sky theme: height of the bank at the track edge. The collision fence is " +
+                 "separate, because the barrier has to be visible at flight altitude.")]
+        public float skyBankHeight = 7f;
+
         [Header("Shape")]
         public CourseShape shape = CourseShape.Circle;
         public float radius = 600f;
@@ -721,6 +731,9 @@ namespace Sora.Gameplay
                 float lateral = pr.x * _halfWidth[si];
                 float height = pr.y * _wallHeight[si];
 
+                if (theme == CourseTheme.Sky)
+                    height = pr.y * Mathf.Min(_wallHeight[si], skyBankHeight);
+
                 // Only displace rock, never the drivable floor: noise on the floor would
                 // break the analytic collision bounds.
                 bool wall = !IsFloor(pr);
@@ -765,7 +778,7 @@ namespace Sora.Gameplay
                 }
 
                 // Tunnel roof: one slab from rim to rim, facing down into the corridor.
-                if (_roof[i] > 0.5f && _roof[(i + 1) % segs] > 0.5f)
+                if (theme == CourseTheme.Canyon && _roof[i] > 0.5f && _roof[(i + 1) % segs] > 0.5f)
                 {
                     int rim = ringSize - 1;
                     AddQuadFlat(verts, subs[SubWallBand],
@@ -779,6 +792,8 @@ namespace Sora.Gameplay
             // The canyon is cut into high ground, not floating in it. Bands run outward from
             // each rim and stop short of any other stretch of lap, so they can never cover a
             // road, then drop off a cliff so the world ends in a drop rather than a line.
+            // Skipped in the sky theme: there is no ground to cut into.
+            if (theme == CourseTheme.Canyon)
             {
                 float cap = Mathf.Max(1300f, CircuitRadius() * 1.5f);
                 const float step = 60f;
@@ -999,9 +1014,21 @@ namespace Sora.Gameplay
             }
 
             // The world beyond the rim.
-            BuildWilderness(verts, subs);
+            if (theme == CourseTheme.Canyon)
+                BuildWilderness(verts, subs);
+
             BuildStructures(verts, subs);
-            BuildTunnel(verts, subs);
+
+            // A tunnel belongs to the canyon; in the open sky the same section is just low bank.
+            if (theme == CourseTheme.Canyon)
+                BuildTunnel(verts, subs);
+
+            if (theme == CourseTheme.Sky)
+            {
+                BuildSkyFences(verts, subs);
+                BuildCloudSea(verts, subs);
+                BuildFloatingIslands(verts, subs);
+            }
 
             var mesh = new Mesh { name = "GrayboxCorridor" };
             // Unshared vertices made this exceed 65k on the long circuit.
@@ -1121,6 +1148,111 @@ namespace Sora.Gameplay
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
             return mat;
+        }
+
+        /// <summary>
+        /// Sky theme boundary: a visible fence at the exact radius the collision uses. The
+        /// collision clamps laterally at any altitude, so a low bank alone would be an
+        /// invisible wall — the fence is what makes the barrier honest.
+        /// </summary>
+        void BuildSkyFences(List<Vector3> verts, List<int>[] subs)
+        {
+            int n = _samples.Length;
+            if (n == 0) return;
+
+            int stride = Mathf.Max(4, n / 140);
+            const float postHeight = 48f;
+
+            for (int i = 0; i < n; i += stride)
+            {
+                int j = (i + stride) % n;
+                Sample s = _samples[i];
+                Sample t = _samples[j];
+
+                float edgeA = _halfWidth[i] * FloorHalf;
+                float edgeB = _halfWidth[j] * FloorHalf;
+
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    Vector3 a = s.position + s.lateral * (sign * edgeA);
+                    Vector3 b = t.position + t.lateral * (sign * edgeB);
+
+                    AddBox(verts, subs[SubGateBeam], a + Vector3.up * (postHeight * 0.5f),
+                           s.tangent * 1.8f, Vector3.up * postHeight, s.lateral * 1.8f);
+
+                    foreach (float rail in new[] { 14f, 28f, 42f })
+                    {
+                        Vector3 ra = a + Vector3.up * rail;
+                        Vector3 rb = b + Vector3.up * rail;
+
+                        AddBox(verts, subs[SubChevron], (ra + rb) * 0.5f,
+                               rb - ra, Vector3.up * 1.1f, s.lateral * 0.7f);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The cloud sea far below the circuit: a faceted layer, not a flat plane.</summary>
+        void BuildCloudSea(List<Vector3> verts, List<int>[] subs)
+        {
+            Vector3 centre = PathCentre();
+            const float size = 9000f;
+            const int cells = 7;
+            float cell = size * 2f / cells;
+            const float y = -260f;
+
+            for (int x = 0; x < cells; x++)
+            {
+                for (int z = 0; z < cells; z++)
+                {
+                    float x0 = centre.x - size + x * cell;
+                    float z0 = centre.z - size + z * cell;
+                    float h = y + Mathf.PerlinNoise(x0 * 0.0008f, z0 * 0.0008f) * 55f;
+
+                    AddQuadFlat(verts, subs[SubChevron],
+                                new Vector3(x0, h, z0),
+                                new Vector3(x0 + cell, h, z0),
+                                new Vector3(x0 + cell, h, z0 + cell),
+                                new Vector3(x0, h, z0 + cell),
+                                Vector3.up);
+                }
+            }
+        }
+
+        /// <summary>Floating islands: a flat top and an inverted base, scattered outside the lap.</summary>
+        void BuildFloatingIslands(List<Vector3> verts, List<int>[] subs)
+        {
+            Vector3 centre = PathCentre();
+            float radius = CircuitRadius();
+            const int count = 18;
+
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (i + 0.5f) / count * Mathf.PI * 2f;
+                float distance = radius * 0.55f + radius * 1.0f * Hash01(i * 17 + 5);
+
+                var c = new Vector3(
+                    centre.x + Mathf.Cos(angle) * distance,
+                    200f + 150f * Hash01(i * 29 + 7),
+                    centre.z + Mathf.Sin(angle) * distance);
+
+                float w = 90f + 130f * Hash01(i * 31 + 11);
+                float d = 90f + 130f * Hash01(i * 37 + 13);
+                float top = c.y + 26f + 34f * Hash01(i * 41 + 3);
+                float bottom = c.y - 130f - 170f * Hash01(i * 43 + 9);
+
+                AddMesa(verts, subs[SubMesa], c, w, d, w * 0.9f, d * 0.9f, c.y, top);
+                AddMesa(verts, subs[SubMesa], c, w, d, w * 0.16f, d * 0.16f, c.y, bottom);
+            }
+        }
+
+        Vector3 PathCentre()
+        {
+            Vector3 centre = Vector3.zero;
+            for (int i = 0; i < _samples.Length; i++) centre += _samples[i].position;
+            centre /= Mathf.Max(1, _samples.Length);
+            centre.y = 0f;
+            return centre;
         }
 
         /// <summary>
