@@ -1,4 +1,5 @@
 using System.IO;
+using Sora.Gameplay;
 using Sora.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -56,6 +57,21 @@ namespace Sora.UI.EditorTools
         [MenuItem("Sora/UI/Capture Results (EditMode)")]
         public static void EditModeCaptureResults()
         {
+            RaceResultStore.Set(new RaceResult
+            {
+                SceneName = "Brazil",
+                TrackName = "BRAZIL",
+                Mode = "TIME TRIAL",
+                TotalTime = 83.417f,
+                BestLap = 27.471f,
+                Laps = new[] { 27.842f, 28.104f, 27.471f },
+                TotalLaps = 3,
+                PeakFlow = 5,
+                AverageSpeed = 104.4f,
+                TopSpeed = 126.8f,
+                DriftTime = 24.7f
+            });
+
             Capture("Assets/_Project/Scenes/Results.unity", "sora-results-1080.png", 1920, 1080);
             Capture("Assets/_Project/Scenes/Results.unity", "sora-results-720.png", 1280, 720);
         }

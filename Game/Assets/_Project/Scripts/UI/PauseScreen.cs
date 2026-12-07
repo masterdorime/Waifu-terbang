@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Sora.UI
@@ -42,6 +43,12 @@ namespace Sora.UI
 
         protected override void OnBack()
         {
+            if (GameplayPauseController.Instance != null)
+            {
+                GameplayPauseController.Instance.Resume();
+                return;
+            }
+
             ResumeTime();
             Navigate(MenuNav.MainMenu);
         }
@@ -76,7 +83,10 @@ namespace Sora.UI
             Txt(root, "Paused", "PAUSED", MenuFonts.DisplayCondensed, 152f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
                 64f, 742f, 760f, 170f, -3f);
-            Txt(root, "PausedTag", "RACE SUSPENDED  //  CANYON CIRCUIT",
+            string track = GameplayPauseController.Instance != null
+                ? GameplayPauseController.Instance.TrackLabel
+                : "RACE";
+            Txt(root, "PausedTag", "RACE SUSPENDED  //  " + track,
                 MenuFonts.LabelCondensed, 11f, MenuTheme.Alpha(MenuTheme.A4, 1f),
                 TextAlignmentOptions.Left, 68f, 704f, 520f, 18f, 7f);
         }
@@ -110,18 +120,11 @@ namespace Sora.UI
             switch (action)
             {
                 case "Resume":
+                    return Resume;
                 case "Restart":
-                    return () =>
-                    {
-                        ResumeTime();
-                        Navigate(MenuNav.Race);
-                    };
+                    return Restart;
                 case "Main":
-                    return () =>
-                    {
-                        ResumeTime();
-                        Navigate(MenuNav.MainMenu);
-                    };
+                    return QuitToMenu;
                 case "Controls":
                     return () => ShowToast("CONTROLS  //  NOT YET WIRED");
                 case "Settings":
@@ -129,6 +132,42 @@ namespace Sora.UI
                 default:
                     return () => ShowToast("RETURN TO LOBBY  //  NOT YET WIRED");
             }
+        }
+
+        static void Resume()
+        {
+            if (GameplayPauseController.Instance != null)
+            {
+                GameplayPauseController.Instance.Resume();
+                return;
+            }
+
+            ResumeTime();
+            SceneManager.LoadScene(MenuNav.MainMenu);
+        }
+
+        static void Restart()
+        {
+            if (GameplayPauseController.Instance != null)
+            {
+                GameplayPauseController.Instance.Restart();
+                return;
+            }
+
+            ResumeTime();
+            SceneManager.LoadScene(MenuNav.Race);
+        }
+
+        static void QuitToMenu()
+        {
+            if (GameplayPauseController.Instance != null)
+            {
+                GameplayPauseController.Instance.QuitToMainMenu();
+                return;
+            }
+
+            ResumeTime();
+            SceneManager.LoadScene(MenuNav.MainMenu);
         }
 
         void AddAction(Transform root, string name, string index, string label, float size,

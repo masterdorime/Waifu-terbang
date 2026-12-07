@@ -1,3 +1,4 @@
+using Sora.Gameplay;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,15 +6,18 @@ using UnityEngine.UI;
 namespace Sora.UI
 {
     /// <summary>
-    /// Race results: the winner statement, time, scoring stats, the pilot portrait and the
-    /// four-place classification. Values are placeholder race data until the sim exposes a
-    /// real result payload.
+    /// Race results: the finish statement, time, real run stats, the pilot portrait and
+    /// lap splits. Values come from RaceProgress through RaceResultStore.
     /// </summary>
     public class ResultsScreen : MenuScreen
     {
+        RaceResult _result;
+
         protected override void Build()
         {
             var root = transform;
+            _result = RaceResultStore.Latest;
+            ApplyRecord();
 
             var backdrop = Resources.Load<Texture2D>("GameModeBackground");
             if (backdrop != null)
@@ -46,6 +50,27 @@ namespace Sora.UI
             Navigate(MenuNav.MainMenu);
         }
 
+        void ApplyRecord()
+        {
+            if (_result == null || _result.TotalTime <= 0f) return;
+
+            if (!Application.isPlaying)
+            {
+                _result.NewRecord = true;
+                return;
+            }
+
+            string key = "sora.race.best." + _result.SceneName;
+            float previous = PlayerPrefs.GetFloat(key, -1f);
+            _result.NewRecord = previous < 0f || _result.TotalTime < previous;
+
+            if (_result.NewRecord)
+            {
+                PlayerPrefs.SetFloat(key, _result.TotalTime);
+                PlayerPrefs.Save();
+            }
+        }
+
         void BuildFrame(Transform root)
         {
             Color frame = MenuTheme.Alpha(MenuTheme.A6, 0.12f);
@@ -61,27 +86,34 @@ namespace Sora.UI
             Txt(root, "Kicker", "RACE RESULTS", MenuFonts.LabelCondensed, 13f,
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
                 84f, 996f, 420f, 18f, 8f);
-            Txt(root, "Meta", "FINAL // CANYON CIRCUIT", MenuFonts.LabelCondensed, 11f,
+            string mode = _result != null ? _result.Mode : "TIME TRIAL";
+            string track = _result != null ? _result.TrackName : "BRAZIL";
+            Txt(root, "Meta", mode + " // " + track, MenuFonts.LabelCondensed, 11f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
-                1500f, 996f, 356f, 16f, 6f);
+                1320f, 996f, 536f, 16f, 6f);
             Rule(root, "HeaderRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 64f, 960f, 1792f, 1f);
         }
 
         void BuildWinner(Transform root)
         {
-            Txt(root, "FirstShadow", "1ST", MenuFonts.DisplayCondensed, 220f,
+            Txt(root, "FirstShadow", "FINISH", MenuFonts.DisplayCondensed, 190f,
                 MenuTheme.Alpha(MenuTheme.R1, 0.55f), TextAlignmentOptions.Left,
-                72f, 654f, 560f, 260f, -4f);
-            Txt(root, "First", "1ST", MenuFonts.DisplayCondensed, 220f,
+                72f, 654f, 780f, 230f, -4f);
+            Txt(root, "First", "FINISH", MenuFonts.DisplayCondensed, 190f,
                 MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
-                64f, 662f, 560f, 260f, -4f);
+                64f, 662f, 780f, 230f, -4f);
 
-            Txt(root, "Time", "01:23.417", MenuFonts.DisplayCondensed, 64f,
+            string time = _result != null ? RaceResult.FormatTime(_result.TotalTime) : "--:--.---";
+            Txt(root, "Time", time, MenuFonts.DisplayCondensed, 64f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
                 68f, 594f, 500f, 74f, -1f);
-            Txt(root, "Record", "NEW RECORD", MenuFonts.LabelCondensed, 12f,
-                MenuTheme.Alpha(MenuTheme.R1, 1f), TextAlignmentOptions.Left,
-                70f, 570f, 300f, 18f, 8f);
+
+            string record = _result == null
+                ? "NO RECENT RUN"
+                : _result.NewRecord ? "NEW RECORD" : "PERSONAL BEST";
+            Txt(root, "Record", record, MenuFonts.LabelCondensed, 12f,
+                MenuTheme.Alpha(_result != null && _result.NewRecord ? MenuTheme.S2 : MenuTheme.R1, 1f),
+                TextAlignmentOptions.Left, 70f, 570f, 300f, 18f, 8f);
 
             Txt(root, "WinnerName", "AKARI", MenuFonts.DisplayCondensedSemi, 46f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
@@ -93,8 +125,13 @@ namespace Sora.UI
                 MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
                 68f, 482f, 380f, 20f, 3f);
 
-            string[] labels = { "BEST LAP", "AVG SPEED", "DRIFT TIME" };
-            string[] values = { "00:40.213", "376 KM/H", "24.7 s" };
+            string bestLap = _result != null ? RaceResult.FormatTime(_result.BestLap) : "--:--.---";
+            string average = _result != null ? RaceResult.FormatSpeed(_result.AverageSpeed) : "-- KM/H";
+            string top = _result != null ? RaceResult.FormatSpeed(_result.TopSpeed) : "-- KM/H";
+            string flow = _result != null && _result.PeakFlow > 0 ? "x" + _result.PeakFlow : "-";
+
+            string[] labels = { "BEST LAP", "AVG SPEED", "TOP SPEED", "PEAK FLOW" };
+            string[] values = { bestLap, average, top, flow };
             for (int i = 0; i < labels.Length; i++)
             {
                 float y = 414f - i * 40f;
@@ -103,7 +140,7 @@ namespace Sora.UI
                     68f, y, 180f, 18f, 6f);
                 Txt(root, "Value" + i, values[i], MenuFonts.DisplayCondensed, 28f,
                     MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                    206f, y - 4f, 300f, 30f, 0f);
+                    206f, y - 4f, 340f, 30f, 0f);
                 Rule(root, "StatRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.35f),
                     68f, y - 10f, 430f, 1f);
             }
@@ -126,23 +163,31 @@ namespace Sora.UI
             UiFactory.Panel(root, "ClassPanel", MenuTheme.Alpha(MenuTheme.A1, 0.84f),
                 1390f, 540f, 1920f - 1856f, 1080f - 810f);
 
-            Txt(root, "ClassTag", "CLASSIFICATION", MenuFonts.LabelCondensed, 14f,
+            Txt(root, "ClassTag", "LAP SPLITS", MenuFonts.LabelCondensed, 14f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
                 1420f, 786f, 240f, 18f, 8f);
-            Txt(root, "ClassTimeTag", "TIME / GAP", MenuFonts.LabelCondensed, 10f,
+            Txt(root, "ClassTimeTag", "LAP TIME", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
                 1660f, 786f, 170f, 18f, 6f);
             Rule(root, "ClassRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 1420f, 778f, 436f, 1f);
             Rule(root, "ClassColumn", MenuTheme.Alpha(MenuTheme.A3, 0.3f), 1648f, 540f, 1f, 238f);
 
-            string[] positions = { "01", "02", "03", "04" };
-            string[] names = { "AKARI", "REN", "MIRA", "GHOST" };
-            string[] times = { "01:23.417", "+00.842", "+02.117", "+05.604" };
+            string[] positions = { "01", "02", "03" };
+            string[] names = { "LAP 1", "LAP 2", "LAP 3" };
+            int lapCount = _result != null ? _result.Laps.Length : 0;
+            int bestIndex = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < lapCount; i++)
+            {
+                if (_result.Laps[i] <= 0f || _result.Laps[i] >= best) continue;
+                best = _result.Laps[i];
+                bestIndex = i;
+            }
 
             for (int i = 0; i < positions.Length; i++)
             {
                 float y = 720f - i * 46f;
-                bool winner = i == 0;
+                bool winner = i == bestIndex;
                 if (winner)
                 {
                     Img(root, "WinnerMark", MenuTheme.Alpha(MenuTheme.S2, 1f), 1408f, y, 3f, 40f);
@@ -156,7 +201,10 @@ namespace Sora.UI
                 Txt(root, "Name" + i, names[i], MenuFonts.DisplayCondensedSemi, 20f,
                     MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
                     1474f, y + 8f, 170f, 26f, 1f);
-                Txt(root, "Time" + i, times[i], MenuFonts.Mono, 16f,
+                string lapTime = i < lapCount
+                    ? RaceResult.FormatTime(_result.Laps[i])
+                    : "--:--.---";
+                Txt(root, "Time" + i, lapTime, MenuFonts.Mono, 16f,
                     MenuTheme.Alpha(MenuTheme.A6, winner ? 1f : 0.92f),
                     TextAlignmentOptions.Right, 1660f, y + 9f, 170f, 22f, 0f);
                 Rule(root, "ClassRowRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.5f),
@@ -166,8 +214,12 @@ namespace Sora.UI
 
         void BuildActions(Transform root)
         {
+            string rematch = _result != null && MenuNav.CanLoad(_result.SceneName)
+                ? _result.SceneName
+                : MenuNav.CanLoad(MenuNav.Brazil) ? MenuNav.Brazil : MenuNav.Race;
+
             AddAction(root, "Rematch", "REMATCH", new Vector2(64f, 112f),
-                new Vector2(300f, 64f), () => Navigate(MenuNav.Race));
+                new Vector2(300f, 64f), () => Navigate(rematch));
 
             var menu = MenuButtonFactory.Route(root, "MainMenu", "MAIN MENU",
                 "ESC", new Vector2(390f, 124f), new Vector2(220f, 40f),
