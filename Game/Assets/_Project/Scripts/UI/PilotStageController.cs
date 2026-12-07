@@ -20,6 +20,7 @@ namespace Sora.UI
         [SerializeField] private GameObject _contentRoot;
         [SerializeField] private GameObject _modelRoot;
         [SerializeField] private RenderTexture _targetTexture;
+        [SerializeField] private Material _portraitUnlitMaterial;
 
         [Header("Idle")]
         [SerializeField, Range(0.2f, 3f)] private float _breathRate = 1.55f;
@@ -70,6 +71,42 @@ namespace Sora.UI
 
         public RenderTexture TargetTexture => _targetTexture;
 
+        /// <summary>
+        /// Results uses the real 3D rig as a portrait, not a gameplay-lit object.
+        /// Keep its authored albedo readable by swapping to the unlit URP variant.
+        /// </summary>
+        public void UseUnlitPortraitMaterials()
+        {
+            if (_modelRoot == null) return;
+
+            var baseMaterial = _portraitUnlitMaterial;
+            var shader = baseMaterial != null ? baseMaterial.shader
+                : Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Unlit/Texture");
+            if (shader == null) return;
+
+            var renderers = _modelRoot.GetComponentsInChildren<Renderer>(true);
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                var source = renderers[r].sharedMaterials;
+                var assigned = new Material[source.Length];
+                for (int i = 0; i < source.Length; i++)
+                {
+                    var texture = source[i] != null ? source[i].mainTexture : null;
+                    var material = baseMaterial != null
+                        ? new Material(baseMaterial)
+                        : new Material(shader);
+                    if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+                    if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+                    material.mainTexture = texture;
+                    material.SetFloat("_Cull", 0f);
+                    material.SetFloat("_AlphaClip", 0f);
+                    assigned[i] = material;
+                }
+                renderers[r].sharedMaterials = assigned;
+            }
+        }
+
         public void Configure(Camera stageCamera, GameObject contentRoot, GameObject modelRoot,
             RenderTexture targetTexture)
         {
@@ -79,6 +116,8 @@ namespace Sora.UI
             _targetTexture = targetTexture;
             _initialized = false;
         }
+
+        public void SetPortraitMaterial(Material material) => _portraitUnlitMaterial = material;
 
         /// <summary>Show or hide the portrait without destroying the render texture.</summary>
         public void SetVisible(bool visible)

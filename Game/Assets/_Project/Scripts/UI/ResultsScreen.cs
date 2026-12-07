@@ -12,6 +12,7 @@ namespace Sora.UI
     public class ResultsScreen : MenuScreen
     {
         RaceResult _result;
+        PilotStageController _pilotStage;
 
         protected override void Build()
         {
@@ -43,6 +44,7 @@ namespace Sora.UI
         protected override void OnScreenReady()
         {
             if (Application.isPlaying) Time.timeScale = 1f;
+            if (_pilotStage != null) _pilotStage.SetVisible(true);
         }
 
         protected override void OnBack()
@@ -152,27 +154,65 @@ namespace Sora.UI
                 780f, 40f, 1920f - 1360f, 140f);
             Img(root, "PortraitRule", MenuTheme.Alpha(MenuTheme.R1, 0.85f), 782f, 60f, 3f, 860f);
 
-            var portrait = Resources.Load<Texture2D>("AkariPortrait");
-            if (portrait != null)
-                Raw(root, "Akari", portrait, Color.white, 820f, 60f, 453f, 860f,
-                    new Rect(0f, 0f, 1f, 1f));
+            _pilotStage = Object.FindFirstObjectByType<PilotStageController>();
+            Texture portrait = _pilotStage != null ? _pilotStage.TargetTexture : null;
+            if (portrait == null)
+                portrait = Resources.Load<Texture2D>("AkariPortrait");
+
+            if (portrait == null) return;
+
+            if (_pilotStage != null)
+            {
+                _pilotStage.UseUnlitPortraitMaterials();
+                _pilotStage.SetVisible(true);
+            }
+
+            Raw(root, "Akari3D", portrait, Color.white, 820f, 60f, 453f, 860f,
+                new Rect(0f, 0f, 1f, 1f));
         }
 
         void BuildClassification(Transform root)
         {
             UiFactory.Panel(root, "ClassPanel", MenuTheme.Alpha(MenuTheme.A1, 0.84f),
-                1390f, 540f, 1920f - 1856f, 1080f - 810f);
+                1390f, 508f, 1920f - 1856f, 1080f - 810f);
 
-            Txt(root, "ClassTag", "LAP SPLITS", MenuFonts.LabelCondensed, 14f,
+            Txt(root, "ClassTag", "CLASSIFICATION", MenuFonts.LabelCondensed, 14f,
                 MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                1420f, 786f, 240f, 18f, 8f);
-            Txt(root, "ClassTimeTag", "LAP TIME", MenuFonts.LabelCondensed, 10f,
+                1420f, 786f, 280f, 18f, 8f);
+            Txt(root, "ClassTimeTag", "TIME", MenuFonts.LabelCondensed, 10f,
                 MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
                 1660f, 786f, 170f, 18f, 6f);
             Rule(root, "ClassRule", MenuTheme.Alpha(MenuTheme.A3, 0.6f), 1420f, 778f, 436f, 1f);
-            Rule(root, "ClassColumn", MenuTheme.Alpha(MenuTheme.A3, 0.3f), 1648f, 540f, 1f, 238f);
+            Rule(root, "ClassColumn", MenuTheme.Alpha(MenuTheme.A3, 0.3f), 1648f, 508f, 1f, 270f);
 
-            string[] positions = { "01", "02", "03" };
+            // Time trial has one entrant. Do not invent opponent rows.
+            float playerY = 738f;
+            Img(root, "PlayerMark", MenuTheme.Alpha(MenuTheme.S2, 1f), 1408f, playerY, 3f, 42f);
+            UiFactory.Panel(root, "PlayerRow", MenuTheme.Alpha(MenuTheme.S2, 0.10f),
+                1420f, playerY - 2f, 64f, 1080f - (playerY + 44f));
+            Txt(root, "PlayerPos", "01", MenuFonts.Mono, 14f,
+                MenuTheme.Alpha(MenuTheme.S2, 1f), TextAlignmentOptions.Left,
+                1420f, playerY + 11f, 40f, 20f, 0f);
+            Txt(root, "PlayerName", "AKARI", MenuFonts.DisplayCondensedSemi, 22f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
+                1474f, playerY + 8f, 170f, 28f, 1f);
+            string total = _result != null
+                ? RaceResult.FormatTime(_result.TotalTime)
+                : "--:--.---";
+            Txt(root, "PlayerTime", total, MenuFonts.Mono, 16f,
+                MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Right,
+                1660f, playerY + 9f, 170f, 22f, 0f);
+            Rule(root, "PlayerRule", MenuTheme.Alpha(MenuTheme.A3, 0.55f), 1420f, 720f, 436f, 1f);
+
+            Txt(root, "LapTag", "LAP SPLITS", MenuFonts.LabelCondensed, 12f,
+                MenuTheme.Alpha(MenuTheme.A5, 1f), TextAlignmentOptions.Left,
+                1420f, 684f, 220f, 18f, 8f);
+            Txt(root, "LapTimeTag", "LAP TIME", MenuFonts.LabelCondensed, 10f,
+                MenuTheme.Alpha(MenuTheme.A4, 1f), TextAlignmentOptions.Right,
+                1660f, 684f, 170f, 18f, 6f);
+            Rule(root, "LapRule", MenuTheme.Alpha(MenuTheme.A3, 0.4f), 1420f, 676f, 436f, 1f);
+
+            string[] positions = { "L1", "L2", "L3" };
             string[] names = { "LAP 1", "LAP 2", "LAP 3" };
             int lapCount = _result != null ? _result.Laps.Length : 0;
             int bestIndex = -1;
@@ -186,26 +226,26 @@ namespace Sora.UI
 
             for (int i = 0; i < positions.Length; i++)
             {
-                float y = 720f - i * 46f;
+                float y = 636f - i * 44f;
                 bool winner = i == bestIndex;
                 if (winner)
                 {
-                    Img(root, "WinnerMark", MenuTheme.Alpha(MenuTheme.S2, 1f), 1408f, y, 3f, 40f);
-                    UiFactory.Panel(root, "WinnerRow", MenuTheme.Alpha(MenuTheme.S2, 0.10f),
-                        1420f, y - 2f, 64f, 1080f - (y + 42f));
+                    Img(root, "WinnerMark", MenuTheme.Alpha(MenuTheme.S2, 1f), 1408f, y, 3f, 38f);
+                    UiFactory.Panel(root, "WinnerRow", MenuTheme.Alpha(MenuTheme.S2, 0.08f),
+                        1420f, y - 2f, 64f, 1080f - (y + 40f));
                 }
 
-                Txt(root, "Pos" + i, positions[i], MenuFonts.Mono, 14f,
+                Txt(root, "Pos" + i, positions[i], MenuFonts.Mono, 12f,
                     MenuTheme.Alpha(winner ? MenuTheme.S2 : MenuTheme.A5, 1f),
                     TextAlignmentOptions.Left, 1420f, y + 10f, 40f, 20f, 0f);
-                Txt(root, "Name" + i, names[i], MenuFonts.DisplayCondensedSemi, 20f,
+                Txt(root, "Name" + i, names[i], MenuFonts.DisplayCondensedSemi, 18f,
                     MenuTheme.Alpha(MenuTheme.A6, 1f), TextAlignmentOptions.Left,
-                    1474f, y + 8f, 170f, 26f, 1f);
+                    1474f, y + 8f, 170f, 24f, 1f);
                 string lapTime = i < lapCount
                     ? RaceResult.FormatTime(_result.Laps[i])
                     : "--:--.---";
-                Txt(root, "Time" + i, lapTime, MenuFonts.Mono, 16f,
-                    MenuTheme.Alpha(MenuTheme.A6, winner ? 1f : 0.92f),
+                Txt(root, "Time" + i, lapTime, MenuFonts.Mono, 15f,
+                    MenuTheme.Alpha(MenuTheme.A6, winner ? 1f : 0.9f),
                     TextAlignmentOptions.Right, 1660f, y + 9f, 170f, 22f, 0f);
                 Rule(root, "ClassRowRule" + i, MenuTheme.Alpha(MenuTheme.A3, 0.5f),
                     1420f, y - 3f, 436f, 1f);

@@ -4,6 +4,7 @@ using Sora.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace Sora.UI.EditorTools
@@ -126,6 +127,13 @@ namespace Sora.UI.EditorTools
             var backdrop = Object.FindFirstObjectByType<MenuBackdrop>();
             if (backdrop != null) backdrop.BuildForTest();
 
+            var pilot = Object.FindFirstObjectByType<PilotStageController>();
+            if (pilot != null)
+            {
+                pilot.SetVisible(true);
+                pilot.RenderForCapture();
+            }
+
             var scaler = canvas.GetComponent<CanvasScaler>();
             if (scaler != null) scaler.enabled = false;
 
@@ -139,20 +147,67 @@ namespace Sora.UI.EditorTools
                 text.ForceMeshUpdate();
             Canvas.ForceUpdateCanvases();
 
-            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
-            cam.targetTexture = rt;
+            // Two passes: scene with post, then UI with post disabled. The runtime
+            // menu UI is Screen Space Overlay, so DOF/bloom must never touch it.
+            int oldMask = cam.cullingMask;
+            cam.cullingMask = ~(1 << 5);
+            var probe = Object.FindFirstObjectByType<ReflectionProbe>();
+            int oldProbeMask = probe != null ? probe.cullingMask : ~0;
+            if (probe != null)
+            {
+                probe.cullingMask = ~(1 << 5);
+                probe.RenderProbe();
+            }
+
+            var sceneRt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var uiRt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var finalRt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+
+            canvas.enabled = false;
+            cam.targetTexture = sceneRt;
             cam.aspect = width / (float)height;
             cam.Render();
 
-            RenderTexture.active = rt;
+            canvas.enabled = true;
+            foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = 5;
+
+            var uiGo = new GameObject("UI Capture Camera");
+            var uiCam = uiGo.AddComponent<Camera>();
+            uiCam.CopyFrom(cam);
+            uiCam.clearFlags = CameraClearFlags.SolidColor;
+            uiCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            uiCam.cullingMask = 1 << 5;
+            uiCam.targetTexture = uiRt;
+            uiCam.depth = cam.depth + 1;
+            var uiData = uiGo.AddComponent<UniversalAdditionalCameraData>();
+            uiData.renderPostProcessing = false;
+            canvas.worldCamera = uiCam;
+            Canvas.ForceUpdateCanvases();
+            uiCam.Render();
+
+            Graphics.Blit(sceneRt, finalRt);
+            var alphaMat = new Material(Shader.Find("Sora/BlitAlpha"));
+            Graphics.Blit(uiRt, finalRt, alphaMat);
+            Object.DestroyImmediate(alphaMat);
+
+            RenderTexture.active = finalRt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             tex.Apply();
             File.WriteAllBytes(Path.Combine(OutputDir, fileName), tex.EncodeToPNG());
 
+            canvas.worldCamera = cam;
+            canvas.enabled = true;
+            cam.cullingMask = oldMask;
+            if (probe != null) probe.cullingMask = oldProbeMask;
             cam.targetTexture = null;
             RenderTexture.active = null;
-            Object.DestroyImmediate(rt);
+
+            Object.DestroyImmediate(uiGo);
+            Object.DestroyImmediate(sceneRt);
+            Object.DestroyImmediate(uiRt);
+            Object.DestroyImmediate(finalRt);
             Object.DestroyImmediate(tex);
 
             Debug.Log("[MenuCapture] Wrote " + Path.Combine(OutputDir, fileName));

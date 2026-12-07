@@ -35,6 +35,7 @@ namespace Sora.UI.EditorTools
         const string PilotModelPath = "Assets/_Project/UI/Models/AnimeGirl/AnimeGirlKawaii.fbx";
         const string PilotTextureDir = "Assets/_Project/UI/Models/AnimeGirl/Textures";
         const string PilotMaterialDir = "Assets/_Project/UI/Models/AnimeGirl/Materials";
+        const string PilotPortraitMaterialPath = PilotMaterialDir + "/PilotPortraitUnlit.mat";
         const string PilotTexturePath = UiDir + "/RenderTextures/PilotStageRT.renderTexture";
         const string PilotPortraitPath = UiDir + "/Resources/PilotPortrait.png";
         const int PilotTextureWidth = 696;
@@ -380,14 +381,15 @@ namespace Sora.UI.EditorTools
         }
 
         static void BuildCharacterSelect() =>
-            BuildOverlayScene<CharacterSelectScreen>(CharacterSelectPath, BuildPilotStage);
+            BuildOverlayScene<CharacterSelectScreen>(CharacterSelectPath, () => BuildPilotStage());
 
         /// <summary>
         /// The 3D portrait lives on its own layer and render texture so the overlay
         /// canvas can keep its flat printed look. The main camera excludes the layer;
         /// only the stage camera sees the model.
         /// </summary>
-        static void BuildPilotStage()
+        static void BuildPilotStage(bool bakePortrait = true, bool frontFill = false,
+            Material portraitMaterial = null, bool applyArmPose = false)
         {
             EnsureFolder(UiDir + "/RenderTextures");
             EnsureFolder(PilotMaterialDir);
@@ -477,16 +479,24 @@ namespace Sora.UI.EditorTools
                 new Color(0.70f, 0.82f, 1f));
             MakePilotPointLight(lights.transform, "Rim", new Vector3(-1.3f, 1.6f, -1.5f), 0.80f,
                 5f, new Color(0.65f, 0.78f, 1f));
+            if (frontFill)
+            {
+                MakePilotPointLight(lights.transform, "Front", new Vector3(0f, 1.4f, 2.8f),
+                    1.10f, 8f, new Color(1f, 0.97f, 0.92f));
+                MakePilotLight(lights.transform, "FrontKey", new Vector3(16f, 180f, 0f),
+                    0.85f, new Color(1f, 0.98f, 0.94f));
+            }
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.008f, 0.009f, 0.012f);
             RenderSettings.fog = false;
 
             controller.Configure(camera, content, model, target);
+            if (portraitMaterial != null) controller.SetPortraitMaterial(portraitMaterial);
             EditorUtility.SetDirty(controller);
 
-            BuildPilotPortrait(controller);
-            controller.SetArmPose(false);
+            if (bakePortrait) BuildPilotPortrait(controller);
+            controller.SetArmPose(applyArmPose);
             controller.SetVisible(false);
 
             Debug.Log("[Sora] Pilot stage built: model=" + PilotModelPath +
@@ -741,7 +751,40 @@ namespace Sora.UI.EditorTools
             BuildOverlayScene<MusicScreen>(MusicPath);
 
         static void BuildResults() =>
-            BuildOverlayScene<ResultsScreen>(ResultsPath);
+            BuildOverlayScene<ResultsScreen>(ResultsPath, BuildResultsPilotStage);
+
+        static void BuildResultsPilotStage()
+        {
+            BuildPilotStage(false, true, EnsurePilotPortraitMaterial(), true);
+            RenderSettings.ambientLight = new Color(0.9f, 0.9f, 0.92f);
+        }
+
+        static Material EnsurePilotPortraitMaterial()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+            {
+                Debug.LogError("[Sora] URP Unlit shader not found for the pilot portrait.");
+                return null;
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(PilotPortraitMaterialPath);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, PilotPortraitMaterialPath);
+            }
+            else
+            {
+                material.shader = shader;
+            }
+
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Cull", 0f);
+            material.SetFloat("_AlphaClip", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
 
         static void BuildScene<T>(string scenePath, MenuBackdrop.BackdropMode mode) where T : MenuScreen
         {
